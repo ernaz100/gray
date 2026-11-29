@@ -62,9 +62,12 @@ SECONDS_GIVEN = 2  # "the first 2 s" of forecasting and of our history
 class Flex(nn.Module):
     """A transformer over one token per frame, and the text tokens."""
 
-    def __init__(self, part: str, width: int = 512, layers: int = 8, heads: int = 8, image_dim: int = 1024, text_dim: int = 768) -> None:
+    def __init__(self, part: str, width: int = 512, layers: int = 8, heads: int = 8, image_dim: int = 1024, text_dim: int = 768,
+                 grid_dim: int = 0, grid_every: int = 15) -> None:
         super().__init__()
-        self.part, self.width = part, width
+        self.part, self.width, self.grid_every = part, width, grid_every
+        if grid_dim:  # the 7 x 7 cells of a frame, each cut to 64 numbers, as one vector that keeps where things are in the image
+            self.grid_in = nn.Sequential(nn.LayerNorm(grid_dim), nn.Linear(grid_dim, 64), nn.Flatten(-2), nn.Linear(49 * 64, width), nn.SiLU(), nn.Linear(width, width))
         self.x_in = nn.Linear(SIZE[part], width)
         self.level_in = nn.Sequential(nn.Linear(256, width), nn.SiLU(), nn.Linear(width, width))
         self.image_in = nn.Sequential(nn.LayerNorm(image_dim), nn.Linear(image_dim, width))
@@ -80,13 +83,19 @@ class Flex(nn.Module):
         self.out = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, SIZE[part]))
 
     def forward(self, x: torch.Tensor, level: torch.Tensor, image: torch.Tensor, shown: torch.Tensor, exists: torch.Tensor,
-                text: torch.Tensor, text_valid: torch.Tensor, path: torch.Tensor | None = None, led: torch.Tensor | None = None) -> torch.Tensor:
+                text: torch.Tensor, text_valid: torch.Tensor, path: torch.Tensor | None = None, led: torch.Tensor | None = None,
+                grid: torch.Tensor | None = None) -> torch.Tensor:
         """x (B, L, 9 or 36) the part's frames, each mixed with noise at its level (B, L); image (B, L, D) and shown (B, L),
         which of them are given; exists (B, L), which frames the window has; text (B, S, 768), text_valid (B, S).
-        Body only: path (B, L, 9) the head poses and led (B, L), which of them are given. -> the clean frames (B, L, 9 or 36)."""
+        Body only: path (B, L, 9) the head poses and led (B, L), which of them are given.
+        grid (B, L / grid_every, 49, D): the image cells of every grid_every-th frame, used where that frame's image is shown.
+        -> the clean frames (B, L, 9 or 36)."""
         length, device = x.shape[1], x.device
         clock = self.time_in(time_embedding(torch.arange(length, device=device)[None] / RATE, self.width))
         tokens = self.x_in(x) + self.level_in(level_embedding(level)) + torch.where(shown[..., None], self.image_in(image), self.no_image) + clock
+        if grid is not None:
+            cells = self.grid_in(grid.float()) * shown[:, :: self.grid_every, None]
+            tokens = tokens + torch.zeros_like(tokens).index_copy(1, torch.arange(0, length, self.grid_every, device=device), cells.to(tokens.dtype))
         if self.part == "body":
             tokens = tokens + torch.where(led[..., None], self.path_in(path), self.no_path)
         has_text = text_valid.any(dim=1)
@@ -153,7 +162,7 @@ def flow_loss(model: Flex, batch: dict, stats: dict, given: dict | None = None, 
     level = torch.where(clean, 1.0, torch.rand(len(exists), 1, generator=generator, device=device))
     mixed = (1 - level[..., None]) * torch.randn(target.shape, generator=generator, device=device) + level[..., None] * target
     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
-        guess = model(mixed, level, batch["image"], given["shown"], exists, batch["text"], text_valid, own["head"], given.get("led"))
+        guess = model(mixed, level, batch["image"], given["shown"], exists, batch["text"], text_valid, own["head"], given.get("led"), batch.get("grid"))
     made = (exists & ~clean).float()
     return (((guess.float() - target) ** 2).mean(-1) * made).sum() / made.sum().clamp_min(1)
 
@@ -174,7 +183,7 @@ def sample(model: Flex, batch: dict, stats: dict, given: dict, steps: int = 20, 
     for step in range(steps):
         level = torch.where(clean, 1.0, step / steps)
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
-            guess = model(x, level, batch["image"], given["shown"], exists, batch["text"], batch["text_valid"], head, given.get("led")).float()
+            guess = model(x, level, batch["image"], given["shown"], exists, batch["text"], batch["text_valid"], head, given.get("led"), batch.get("grid")).float()
         x = torch.where(clean[..., None], target, x + (guess - x) / (1 - step / steps) / steps)  # the last step lands on the prediction
     return metres(x, stats, model.part)
 
@@ -229,7 +238,7 @@ def load(folder: Path, device: str, best: bool = True) -> tuple[Flex, dict, dict
     """A trained model, its statistics and its configuration."""
     saved = torch.load(folder / "best.pt" if best and (folder / "best.pt").is_file() else folder / "last.pt", map_location=device)
     config = saved["config"]
-    model = Flex(config["part"], config["width"], config["layers"], config["heads"], config["image_dim"]).to(device)
+    model = Flex(config["part"], config["width"], config["layers"], config["heads"], config["image_dim"], grid_dim=config.get("grid_dim", 0)).to(device)
     model.load_state_dict(saved["model"])
     return model.eval(), {key: value.to(device) for key, value in saved["stats"].items()}, config
 
@@ -239,7 +248,8 @@ def main() -> None:
     parser.add_argument("--part", choices=tuple(SIZE), required=True)
     parser.add_argument("--ee4d", type=Path, required=True, help="folder of gray/ee4d.py: UniEgoMotion's data (no text)")
     parser.add_argument("--frames", type=int, default=120, help="frames per window, 15 per second")
-    parser.add_argument("--image-dim", type=int, default=1024)
+    parser.add_argument("--images", default="image", help="the image feature per frame: image (UniEgoMotion's DINOv2), fisheye_dino3, pinhole_dino3, vjepa (gray/ee4d.py)")
+    parser.add_argument("--grids", default=None, help="also the 7 x 7 cells once per second: fisheye_grid, pinhole_grid or vjepa_grid")
     parser.add_argument("--save-dir", type=Path)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--steps", type=int, default=60000)
@@ -268,7 +278,9 @@ def main() -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     amp = args.amp and device == "cuda"
 
-    training, held = EeWindows(args.ee4d, "train", args.frames), EeWindows(args.ee4d, "val", args.frames, jitter=False)
+    training = EeWindows(args.ee4d, "train", args.frames, images=args.images, grids=args.grids)
+    held = EeWindows(args.ee4d, "val", args.frames, jitter=False, images=args.images, grids=args.grids)
+    args.image_dim, args.grid_dim = training.image.shape[-1], training.grid.shape[-1] if args.grids else 0
     print(f"{len(training):,d} training windows, {len(held):,d} held-out windows of up to {args.frames} frames, device {device}", flush=True)
     options = dict(batch_size=args.batch_size, num_workers=args.workers, persistent_workers=args.workers > 0, collate_fn=collate)
     picked = np.random.default_rng(args.seed).permutation(len(held))[: args.val_windows]
@@ -288,7 +300,7 @@ def main() -> None:
         stats = {f"{part}_mean": torch.cat(rows).mean(0).to(device) for part, rows in parts.items()}
         stats |= {f"{part}_std": torch.cat(rows).std(0).clamp_min(1e-2).to(device) for part, rows in parts.items()}
 
-    model = Flex(args.part, args.width, args.layers, args.heads, args.image_dim).to(device)
+    model = Flex(args.part, args.width, args.layers, args.heads, args.image_dim, grid_dim=args.grid_dim).to(device)
     print(f"{sum(p.numel() for p in model.parameters()) / 1e6:.1f} M parameters", flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda s: min(1.0, (s + 1) / args.warmup) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))

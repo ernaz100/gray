@@ -71,9 +71,12 @@ def write(args) -> None:
     missing = [key for key in keys if key.rsplit("_start_", 1)[0] not in index]
     if missing:
         sys.exit(f"{len(missing)} clips are from segments that are not in {args.ee4d} (python -m gray.ee4d convert --split val), such as {missing[0]}")
-    clips = EeWindows(args.ee4d, "val", starts=[(index[key.rsplit("_start_", 1)[0]], int(key.rsplit("_start_", 1)[1]) * 3 // 2) for key in keys])
-    planner, head_stats, _config = flex.load(args.head_run, device)
-    model, body_stats, _config = flex.load(args.body_run, device)
+    starts = [(index[key.rsplit("_start_", 1)[0]], int(key.rsplit("_start_", 1)[1]) * 3 // 2) for key in keys]
+    planner, head_stats, head_config = flex.load(args.head_run, device)
+    model, body_stats, body_config = flex.load(args.body_run, device)
+    sees = lambda config: {"images": config.get("images", "image"), "grids": config.get("grids")}  # noqa: E731  the image features a model was trained on
+    clips = EeWindows(args.ee4d, "val", starts=starts, **sees(body_config))
+    head_clips = clips if sees(head_config) == sees(body_config) else EeWindows(args.ee4d, "val", starts=starts, **sees(head_config))
     decoder = Decoder(device)
     layer = smplx.SMPLXLayer(str(args.uem / "smplx"), gender="NEUTRAL", use_pca=True, num_pca_comps=12)
     rest_pelvis = layer().joints[0, 0].double()  # of the average shape
@@ -124,6 +127,7 @@ def write(args) -> None:
     for start in range(0, len(keys), args.batch):
         some = keys[start : start + args.batch]
         batch = to_device(collate([clips[i] for i in range(start, start + len(some))]), device)
+        head_batch = batch if head_clips is clips else to_device(collate([head_clips[i] for i in range(start, start + len(some))]), device)
         exists = batch["exists"]
         recorded = flex.metres(flex.values(batch, head_stats)["head"], head_stats, "head")
         for task in args.tasks:
@@ -131,7 +135,7 @@ def write(args) -> None:
                 path, shown = recorded, exists
             else:
                 shown = flex.first(exists, OPENING[task])
-                path = flex.sample(planner, batch, head_stats, {"clean": shown, "shown": shown}, args.steps, generator, amp, args.head_noise)
+                path = flex.sample(planner, head_batch, head_stats, {"clean": shown, "shown": shown}, args.steps, generator, amp, args.head_noise)
             given = {"clean": torch.zeros_like(exists), "shown": shown, "led": exists}
             body = flex.sample(model, batch, body_stats, given, args.steps, generator, amp, args.body_noise, path=path)
             records[task] |= in_clip_frame(body, path, exists, some)

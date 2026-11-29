@@ -190,12 +190,23 @@ class EeWindows(torch.utils.data.Dataset):
 
     A window that reaches past the end of its segment is filled up with the last frame, and "exists" says which frames are real.
     ``starts``: (segment, first frame) pairs to use in place of the regular grid (for scoring on given clips).
+    ``images``: which image feature per frame, a file gray_<split>_<images>.npy: "image" (UniEgoMotion's DINOv2), or from
+    gray/ee4d_images.py "fisheye_dino3", "pinhole_dino3", "vjepa" (the newest time slice of the last clip at or before the frame).
+    ``grids``: also "grid", the 7 x 7 cells of every ``GRID_EVERY``-th frame of the window (frames/GRID_EVERY, 49, D):
+    "fisheye_grid", "pinhole_grid" or "vjepa_grid".
     """
 
     LEAST = 30  # a window has at least this many real frames (2 s)
+    GRID_EVERY = 15  # a grid once per second: a whole window of grids is 4.5 MB
 
-    def __init__(self, folder: Path, split: str, frames: int = 120, every: int = 15, jitter: bool = True, starts: list[tuple[int, int]] | None = None) -> None:
+    def __init__(self, folder: Path, split: str, frames: int = 120, every: int = 15, jitter: bool = True, starts: list[tuple[int, int]] | None = None,
+                 images: str = "image", grids: str | None = None) -> None:
         self.latent, self.pose, self.pelvis, self.yaw, self.image, self.names, self.start = arrays(folder, split)
+        self.clip = np.load(folder / f"gray_{split}_vjepa_rows.npy") if "vjepa" in (images, grids) or grids == "vjepa_grid" else None
+        if images != "image":
+            self.image = np.load(folder / f"gray_{split}_{'vjepa_slices' if images == 'vjepa' else images}.npy", mmap_mode="r")
+        self.images, self.grids = images, grids
+        self.grid = np.load(folder / f"gray_{split}_{grids}.npy", mmap_mode="r") if grids else None
         self.frames, self.every, self.jitter = frames, every, jitter and starts is None
         if starts is None:
             starts = [(i, s) for i, count in enumerate(np.diff(self.start)) for s in range(0, int(count) - self.LEAST + 1, every)]
@@ -211,9 +222,14 @@ class EeWindows(torch.utils.data.Dataset):
             s = min(s + int(torch.randint(0, self.every, (1,))), max(b - a - self.LEAST, 0))
         rows = a + s + np.arange(self.frames)
         exists, rows = rows < b, np.minimum(rows, b - 1)
-        return {"pose": torch.from_numpy(self.pose[rows].copy()), "image": torch.from_numpy(np.array(self.image[rows], dtype=np.float32)),
+        image = self.image[self.clip[rows], -1] if self.images == "vjepa" else self.image[rows]
+        item = {"pose": torch.from_numpy(self.pose[rows].copy()), "image": torch.from_numpy(np.array(image, dtype=np.float32)),
                 "body": body_rows(self.latent, self.pelvis, self.yaw, rows), "exists": torch.from_numpy(exists), "text": torch.zeros(0, 768),
                 "row": torch.tensor(segment), "first": torch.tensor(s)}
+        if self.grid is not None:
+            some = rows[:: self.GRID_EVERY]
+            item["grid"] = torch.from_numpy(np.array(self.grid[self.clip[some] if self.grids == "vjepa_grid" else some]))  # f16 until it is on the device
+        return item
 
 
 def unpack(args) -> None:
