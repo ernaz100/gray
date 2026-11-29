@@ -2,7 +2,7 @@
 # Image features for UniEgoMotion's data from the Ego-Exo4D videos (gray/ee4d_images.py): DINOv3 of the fisheye and the pinhole view
 # per frame ("frames"), V-JEPA 2 of the 2 s before every third frame ("clips"). Finished takes are skipped on a rerun.
 #
-#   sbatch -p apudev -t 15 -a 0 jobs/ee4d_images.sbatch frames --limit 900 <take> ...   # a test
+#   sbatch -p apudev -t 15 -a 0 jobs/ee4d_images.sbatch frames --limit 900 --takes <take> ...   # a test
 #   sbatch jobs/ee4d_images.sbatch frames                                               # everything, 16 tasks
 #   sbatch jobs/ee4d_images.sbatch clips
 #

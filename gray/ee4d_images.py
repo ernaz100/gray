@@ -234,7 +234,7 @@ def clips(args) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("step", choices=("prepare", "frames", "clips"))
-    parser.add_argument("takes", nargs="*", help="default: every take of the split")
+    parser.add_argument("--takes", nargs="+", default=None, help="default: every take of the split")
     parser.add_argument("--ee4d", type=Path, required=True)
     parser.add_argument("--videos", type=Path, default=VIDEOS)
     parser.add_argument("--weights", default=MODEL, help="Hugging Face name or local folder of the V-JEPA 2 model")
