@@ -105,6 +105,8 @@ Nothing.
 - [ ] Comparator: the moved-furniture test in Loc_08; connecting it to the chain; what to do after a surprise.
 - [ ] A scene that really changes (edited real frames, a renderer, or a robot).
 - [ ] Choosing among several drawn head paths.
+- [x] The comparator as the chooser, as in Navigation World Models (`gray/choose.py`, 30 Nov): no gain (17.3 and 16.7 against
+      17.5 %; free distances at now 14.3 %, the shortest draw 12.7 %, best of 8 4.9 %). Its uncertainty does not tell the draws of one moment apart.
 - [x] How far the planner's paths go at each noise setting (`gray/travel.py`): less noise shortens the path by a fifth but moves
       its end by 9 %; generated paths are a quarter shorter than recorded ones at the planner's setting.
 - [ ] How much of the "goes through something" rate is staircases, which the flat maps mark as blocked.

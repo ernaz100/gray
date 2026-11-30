@@ -1911,3 +1911,43 @@ A real clip finds its own render among the 60 renders in 93 % (each side centred
   not that a model trained on real features behaves the same on rendered ones; that needs head-v8 run on rendered
   clips (same moments, paths compared), which is the next test if the simulation is to use V-JEPA.
 
+
+### Can the comparator choose among drawn head paths? (`gray/choose.py`, 30 Nov, jobs 13885423 and 13885444)
+
+Question (owner, after the supervisor meeting): Navigation World Models (arXiv 2412.03572) draws several paths, lets a
+world model imagine the views along each and keeps the best. The comparator is such a model; can it choose among the
+draws of head-v5? Nothing trained. Planner setting (4 steps, half the noise), 8 draws, the 3,000 held-out moments of
+`gray/score.py` with the same seeds ("any draw" reproduces its 17.5 %). There is no goal image, so a draw is rated by
+how uncertain the comparator is about the views along it (compare-v2: class token; compare-v3: grid), by the free
+distances head-v5 predicts at now, or by those distances estimated again after 1, 2, 3 and 4 s from the imagined
+views. Control: the draw that gets least far.
+
+Moments that go 1 m or further (2,158):
+
+| How the draw is chosen | Goes through something | Gets 1 m or further | Gets | Named object (58) | Tells two draws of one moment apart |
+|---|---:|---:|---:|---:|---:|
+| Any draw | 17.5 % | 84.1 % | 1.78 m | 61.0 % | |
+| Most sure, class token | 17.3 % | 82.8 % | 1.76 m | 62.1 % | 0.51 |
+| Most sure, grid | 16.7 % | 82.9 % | 1.75 m | 62.1 % | 0.54 |
+| Free distances at now | 14.3 % | 82.1 % | 1.70 m | 53.4 % | 0.63 |
+| Free distances from the imagined views | 17.1 % | 84.0 % | 1.77 m | 56.9 % | 0.52 |
+| The shortest draw (control) | 12.7 % | 75.9 % | 1.56 m | 51.7 % | 0.67 |
+| Best of the 8 (needs the truth) | 4.9 % | | | | |
+
+Recorded paths: 7.3 %. Last column: of a clear and a colliding draw of the same moment, how often the clear one is
+rated better (0.5 is chance).
+
+- The comparator's uncertainty does not pick the clear draw (0.51 and 0.54). Over all draws it does go with
+  collisions (0.61), and colliding draws are less certain on average (log variance -0.66 against -0.76), but that is a
+  difference between moments, not between the draws of one moment: at half the noise the 8 draws are close together
+  and the comparator, which predicts an average view, rates them nearly alike.
+- The free distances estimated from imagined views are worse than those from the real view at now (17.1 against
+  14.3 %). The imagined views are averages, reduced to 64 components per cell, and head-v5 never saw such inputs.
+- The free distances at now are the only rating that helps (14.3 %), as found on 22 Nov, and they cost the named
+  object (53 against 61 %, 58 moments). Always taking the shortest draw does better on collisions (12.7 %) by going
+  less; no noise at all gives 13.9 % without any chooser.
+- So with the present models the NWM step does not work here. What NWM has and this lacks: a goal to rate against,
+  and a model that produces a definite view for a path (a sample) rather than an average with a variance trained only
+  on walked paths. Not tried: more spread among the draws (full noise, where the ceiling is 3.7 %), a comparator
+  trained on paths that were not walked (placed or turned paths, with the map as the target), and rating against
+  the text.
