@@ -87,11 +87,16 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 - [x] **A closed-loop test bed in unseen homes** (`replica/`, 30 Nov, user's proposal): Replica's 9 apartments with their own
       renderer, on the workstation. head-v5 gets to the named object in 31 % of 216 episodes (another object's sentence 23 %,
       none 7 %), 14 % of the steps would go into something. Reads Replica's pictures worse than held-out Nymeria (0.76 against 0.62 m).
-- [ ] Replica: baselines for the closed loop (walking straight ahead; the shortest path as the ceiling).
-- [ ] Replica: what a refused step does (slide along; or the planner is told), and a stop rule.
+- [x] Replica: baselines (`replica/baselines.py`, 30 Nov): straight 6 %, random wanderer 10 %, shortest way 96 %; head-v5 31 %.
+- [x] Replica: sliding along an obstacle (no change, 31 %); a stop rule cannot be read off the plan (1.6 m at the object, 1.9 m elsewhere).
 - [ ] Replica: the gap check with views that look where a person would go, to separate rendering from view direction.
 - [ ] Replica: the body along the walked head path (motion-v1), and its collisions.
-- [ ] Replica: the comparator in the loop; frl_apartment_0 to 5 are one flat in six arrangements (the moved-furniture test).
+- [x] Replica: the comparator in the loop, as what it is for (user, 30 Nov): the plan says what the camera should show, the camera
+      shows something else, and another plan is taken. Not mainly a detector of moved furniture. Result (compare-v2): the surprise
+      does not mark the seconds held at an obstacle (AUC 0.53 to 0.59), and another plan does not help even on a bumper's trigger.
+- [ ] Replica: an "other plan" worth taking (turn round, go round, look elsewhere); until then no trigger can help.
+- [ ] Replica: an expectation that tells getting on from not getting on: the grid comparator (compare-v3), or more than 1 s ahead.
+- [ ] Knowing it has arrived: a stop signal (training target or an own head), since the plan does not shorten at the object.
 - [ ] What the closed loop shows is missing in training: turning to look for something not in view, getting out of a dead end.
 
 ## Decided

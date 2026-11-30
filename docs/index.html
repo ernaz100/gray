@@ -261,7 +261,12 @@ td.best { font-weight: 600; }
     <tr><td><b>The object's</b></td><td class="best">31 %</td><td class="best">20 %</td><td>51 %</td><td>14.1 %</td></tr>
     <tr><td>Another object's</td><td>23 %</td><td>12 %</td><td>48 %</td><td>14.9 %</td></tr>
     <tr><td>None</td><td>7 %</td><td>6 %</td><td>28 %</td><td>6.7 %</td></tr>
+    <tr><td>Blind: straight ahead, at the planner's speed</td><td>6 %</td><td>6 %</td><td>19 %</td><td></td></tr>
+    <tr><td>Blind: straight, a new random direction when bumping</td><td>10 %</td><td>7 %</td><td>35 %</td><td></td></tr>
+    <tr><td>The shortest way (knows where the object is)</td><td>96 %</td><td>96 %</td><td>100 %</td><td></td></tr>
   </table>
+  <div class="callout"><div class="h">Sliding, stopping, and the comparator in the loop</div>
+    <p>Letting a blocked step slide along the obstacle changes nothing (31 %). The plan does not get shorter at the object (1.6 m against 1.9 m elsewhere), so the model does not know it has arrived. The comparator, used as intended (the plan says what the camera should show; if the camera shows something else, another plan is taken): it reads Replica as well as Nymeria (surprise 1.10), but does not see the plan fail (the seconds held at an obstacle are told from the free ones with AUC 0.53 to 0.59), and taking another plan does not help even when a bumper triggers it at exactly the right time (31.0 % against 31.0 %; on the comparator's surprise 31.5 %, at random 33.3 %). What is missing is the other plan: another draw of the same planner before the same obstacle is no way round it.</p></div>
   <div class="callout"><div class="h">How to read it</div>
     <p>This is the first test of what the project is for, and the model is far from it. A sentence makes it walk, and walking alone finds many objects; what the sentence says adds 8 points (95 %: 2 to 15). With the object ahead at the start it arrives in 51 %, with the object behind in 15 %: it does not turn to look. A fifth of the episodes stand at an obstacle for 3 s or more and never arrive. A third of the arrivals have left again by the end: there is no stop. Replica's pictures are also harder for it than a real unseen home (free distance in view 0.76 m off, against 0.62 m on held-out Nymeria homes), so the numbers carry a handicap of unknown size.</p></div>
   <div class="grid">

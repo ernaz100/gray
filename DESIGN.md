@@ -2100,3 +2100,62 @@ and the sink (27 against 7 %), and not for the cabinet, chair, television or tra
   the ceiling); what a refused step should do (slide, or tell the planner); a stop rule; the comparator in the loop,
   for which Replica's six arrangements of one flat are the moved-furniture test; and training on what this shows is
   missing (turning to look, getting out of a dead end).
+
+### Baselines, sliding and a stop rule (`replica/baselines.py`, `replica/loop.py --refused slide`, 30 Nov)
+
+The same 216 episodes, walked by rules that see nothing, at the planner's own speed while moving (0.46 m/s):
+
+| Who walks | There at some time | There at the end | Covered of the way |
+|---|---:|---:|---:|
+| Straight ahead | 6 % | 6 % | 19 % |
+| Straight, a new random direction when bumping | 10 % | 7 % | 35 % |
+| head-v5, no sentence | 7 % | 6 % | 28 % |
+| head-v5, another object's sentence | 23 % | 12 % | 49 % |
+| head-v5, the object's sentence | 31 % | 20 % | 51 % |
+| The shortest way over the floor (knows where the object is) | 96 % | 96 % | 100 % |
+
+- The planner is 21 points above the random wanderer (95 %: +14 to +28) and 65 below what can be reached. At 1 m/s the
+  wanderer is there at some time in 27 % of the episodes (and still there at the end in 10 %), so "at some time" is
+  generous to anything that covers ground; "at the end" is the stricter number.
+- **Sliding.** A step into something now keeps its part along the obstacle (the normal is the gradient of the distance
+  to the free space, smoothed over 10 cm). Nothing changes: 31 %, 20 %, 51 %. Of the steps 8.5 % are refused and 5.6 %
+  slide (14.1 % were refused before). The episodes held for 3 s or more are still 21 %, and 2 % of them arrive (39 % of
+  the others). The planner walks straight at the obstacle, so there is little to slide along. Sliding is the default from now on.
+- **A stop rule cannot be read off the plan.** Where the 5 s plan ends is 1.64 m from here (median) within 1 m of the
+  object, 1.81 m at 1 to 2 m, 1.89 m further away. Stopping at the first plan shorter than 0.5 m ends 13 % of the
+  episodes, 2 % at the object; shorter than 1 m: 43 % and 7 %. The model does not know it has arrived. "C walks towards
+  the sofa." has no end in it, and in Nymeria the next sentence begins at that point.
+
+### The comparator in the loop (`replica/loop.py --compare --pivot`, 30 Nov, `compare-v2`)
+
+The user's statement of what the comparator is for (30 Nov): the model thinks ahead what it should see, realises that it
+thought wrong when the scene looks different, and pivots to another plan. Not mainly a detector of moved furniture.
+Tested as that. With every plan the comparator of the class token says what the camera should show during the planned
+second; after the second is walked this is held against what the camera showed.
+
+Watching only (216 episodes, the object's sentence; identical to the run without it):
+
+- It reads Replica: the surprise has median 1.10 (5 to 95 %: 0.81 to 1.86), as on held-out Nymeria (1.10).
+- It does not see the plan fail. In the seconds in which 5 or more steps were refused or slid (16 % of the seconds) the
+  surprise is 1.18 against 1.10 in the free ones (AUC 0.59); for the first such second, when another plan would be
+  needed, the AUC is 0.53. The raw mismatch is no better (0.46). The surprise of an episode does not tell whether it arrives (0.53).
+- The expectation along the planned poses and along the poses really taken give the same signal (medians 1.10 and
+  1.10): within one second, having walked 0.4 m and standing before a cupboard give nearly the same class token.
+
+Acting on it. After a second that triggers, the next plan is another one: of 8 drawn with full noise, the one that ends
+furthest from where the last plan would have ended. Three triggers, each in about 16 % of the seconds:
+
+| Trigger | There at some time | At the end | Episodes held 3 s or more | Of the 46 episodes held without a pivot, arrive |
+|---|---:|---:|---:|---:|
+| None | 31.0 % | 20.4 % | 21.3 % | 2 % |
+| A bumper (5 or more steps of the second refused or slid) | 31.0 % | 20.4 % | 17.1 % | 4 % |
+| The comparator's surprise above 1.39 | 31.5 % | 22.2 % | 20.4 % | 7 % |
+| At random | 33.3 % | 22.2 % | 20.4 % | 9 % |
+
+- No trigger helps (against none: bumper 0.0, 95 %: -1.4 to +1.4; surprise +0.5, -2.3 to +3.7; random +2.3, -0.9 to +5.6).
+- The bumper is the perfect trigger for getting stuck and gives nothing. So the missing part is not noticing but the
+  other plan: another draw of the same planner in front of the same obstacle is no way round it. The comparator
+  cannot be shown to help before the planner has a second plan worth taking.
+- Two things would have to change for the idea to be testable: (1) a planner whose alternatives differ in kind (turn
+  round, go round, look elsewhere), which is the same lack as "does not search"; (2) an expectation that separates
+  "I got on" from "I did not": the image grid (`compare-v3`) or a horizon longer than one second, since the class token one second ahead does not.

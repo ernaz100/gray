@@ -152,6 +152,14 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
 - A sentence makes it walk, and walking finds many objects; what the sentence says adds 8 points (95 %: +2 to +15).
 - It does not search (object behind at the start: 15 %), gets stuck (a fifth of the episodes stand at an obstacle for
   3 s or more and never arrive), and does not stop (a third of the arrivals have left again by the end).
+- **Against blind walking** (same starts, same speed): straight ahead 6 %, a random wanderer 10 %, the shortest way 96 %.
+  The planner is 21 points above the wanderer and 65 below what can be reached.
+- **Sliding along an obstacle** in place of refusing the step changes nothing (31 %; the held fifth stays held).
+- **No stop rule in the plan:** at the object the 5 s plan still goes 1.6 m (1.9 m elsewhere).
+- **The comparator in the loop** (`compare-v2`; expectation, mismatch, another plan): it reads Replica (surprise 1.10 as
+  on Nymeria) but does not see the plan fail (AUC 0.53 to 0.59 for the seconds held at an obstacle), and taking another
+  plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
+  the other plan, not the noticing.
 - This is the first test of the stated goal, and the model is far from it. The open-loop numbers above did not show
   that. Replica's pictures are a handicap of unknown size.
 
