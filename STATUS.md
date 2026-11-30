@@ -126,6 +126,30 @@ with its uncertainty. Calibrated, and turning is explained away. Alarm rate one 
 on the same place another day, 91 % on a different scene. Too many false alarms when nothing
 changed. `compare-v4` (revisits as targets) stopped at 2,500 of 20,000 steps.
 
-## 7. Open
+## 7. In a closed loop, in homes it never saw (Replica, 30 Nov)
+
+`replica/`, on the workstation. The Replica scans rendered with their own renderer (full textures; Habitat only gives
+vertex colours, which the model cannot read), walkable floor from Habitat's navigation mesh, collisions by the rule of
+our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, and the first second is walked.
+
+- **Does it read the pictures?** Free distance in view, one frame, no text: 0.76 m error in Replica against 0.62 m on
+  held-out Nymeria homes and 0.34 m on a training home; in the 9 apartments it follows the truth (rank correlation 0.60
+  against 0.76), in the offices and single rooms it does not. The benchmark uses the apartments.
+- **Does it get there?** 216 episodes, "C walks towards the <object>.", the object 2 to 6 m of walking away, 12 s:
+
+| Sentence | There at some time | There at the end | Steps refused (would be inside something) |
+|---|---:|---:|---:|
+| The object's | 31 % | 20 % | 14.1 % |
+| Another object's (same starts) | 23 % | 12 % | 14.9 % |
+| None | 7 % | 6 % | 6.7 % |
+
+- A sentence makes it walk, and walking finds many objects; what the sentence says adds 8 points (95 %: +2 to +15).
+- It does not search (object behind at the start: 15 %), gets stuck (a fifth of the episodes stand at an obstacle for
+  3 s or more and never arrive), and does not stop (a third of the arrivals have left again by the end).
+- This is the first test of the stated goal, and the model is far from it. The open-loop numbers above did not show
+  that. Replica's pictures are a handicap of unknown size.
+
+## 8. Open
+
 
 See `BACKLOG.md` and section 8 of `HANDOFF.md`.

@@ -1951,3 +1951,101 @@ rated better (0.5 is chance).
   on walked paths. Not tried: more spread among the draws (full noise, where the ceiling is 3.7 %), a comparator
   trained on paths that were not walked (placed or turned paths, with the map as the target), and rating against
   the text.
+
+
+## A place to test the closed loop: Replica (from 30 Nov 2026, `replica/`, on the workstation)
+
+Question (owner): everything so far is scored open-loop, 5 s from a recorded start. What is missing is a place to put the
+model, name a goal and see whether it gets there without hitting things, in homes it never saw, with pictures close
+enough to Nymeria's that the model can read them. The owner proposed Replica (18 scans of real rooms, with labelled
+objects). `replica/README.md` says how it is set up and what each script does.
+
+### Does the planner read Replica's pictures? (`replica/gap.py`, 30 Nov)
+
+Before building on it: head-v5 says how far the way is free around the camera (its training target of 21 Nov), and in
+Replica the truth is known exactly. 1,080 views, 60 per scene: a random walkable point and heading, with the height, pitch
+and roll of a held-out Nymeria moment at now (median 1.59 m, looking 23 degrees down), the pinhole of `gray/pinhole.py`.
+Truth by the rule of `gray/ground.py`: the first 5 cm cell along a direction with scene geometry 0.3 to 1.5 m above the
+floor. The model is given the frame at now only, no history and no sentence (both happen in training). Error of the
+blocked distance in the three directions inside the view, as in the training log:
+
+| Pictures | Views | Error | Always the median | Rank correlation | Median truth / guess |
+|---|---:|---:|---:|---:|---:|
+| Nymeria, a training home (Loc_08) | 1,147 | 0.34 m | 0.90 m | 0.88 | 1.40 / 1.33 m |
+| Nymeria, held-out homes | 1,500 | 0.62 m | 1.17 m | 0.76 | 1.35 / 1.27 m |
+| Replica as Habitat draws it (vertex colours) | 1,080 | 0.91 m | 0.81 m | 0.36 | 1.40 / 0.86 m |
+| Replica, its own renderer (full textures) | 1,080 | 0.76 m | 0.81 m | 0.49 | 1.40 / 1.04 m |
+| ... the 9 apartments | 540 | 0.76 m | 0.91 m | 0.60 | 1.50 / 1.13 m |
+| ... hotel, offices, single rooms | 540 | 0.77 m | 0.71 m | 0.35 | 1.30 / 0.95 m |
+
+Errors are within 0.02 m over resampled views. With 2 s of history the held-out Nymeria error is 0.60 m (the training
+log's 0.61 m). Check of the pipeline: 150 real frames per split decoded from the videos and encoded again on the
+workstation give the same error as the stored features (cosine of the class tokens 0.99).
+
+- Current Habitat cannot draw Replica's HDR textures and shows one colour per vertex: smeared, and the model then does
+  worse than a constant guess. Replica's own renderer halves the gap to held-out Nymeria homes.
+- Brightness is not it: the renderer's default exposure, two lower ones and each picture scaled to Nymeria's mean (78 of
+  255) all give 0.76 to 0.77 m.
+- The apartments are readable (correlation 0.60, single scenes up to 0.78), the offices and single rooms are not
+  (no better than a constant guess). The benchmark uses the 9 apartments: 3 scans and 6 arrangements of one flat.
+- The model takes Replica's rooms for tighter than they are (1.04 against 1.40 m). Replica's truth is complete while
+  Nymeria's maps miss furniture, which would push the other way.
+- Not separated: the views look in random directions, people look where they go. Part of what is left may be that.
+
+
+### The closed loop (`replica/loop.py`, 30 Nov)
+
+The 9 apartments, 24 episodes each. An episode: a start on walkable floor with a random heading and an ordinary upright
+Nymeria head pose, 2 to 6 m of walking from the nearest object of a class (12 classes that Nymeria's sentences also name:
+sofa, table, chair, door, refrigerator, sink, kitchen counter, cabinet, television, trash bin, stairs, bed; in turn), and the
+sentence "C walks towards the <object>." Every second head-v5 plans 5 s from the frames it has seen so far (up to 2 s; one
+frame at the start) and the sentence, at the planner setting (4 steps, half the noise); the first second is walked at 15
+frames per second and every frame is rendered and encoded. A step whose head position would be in a blocked cell
+(geometry 0.3 to 1.5 m above the floor) or more than 0.6 m from walkable floor is refused: the camera turns as planned but
+stays. 12 s per episode; there is no stop signal. "There": within 1 m of the object's box, seen from above. The other
+sentence is that of another class in the same scene, scored against the original object; all three settings have the
+same starts and the same noise.
+
+| Sentence | There at some time | There at the end | Of the way covered | Steps refused | Episodes with a refused step | Walked |
+|---|---:|---:|---:|---:|---:|---:|
+| The object's | 31 % | 20 % | 51 % | 14.1 % | 43 % | 4.7 m |
+| Another object's | 23 % | 12 % | 48 % | 14.9 % | 40 % | 4.8 m |
+| None | 7 % | 6 % | 28 % | 6.7 % | 24 % | 2.6 m |
+
+216 episodes per row; the way is 3.5 m on average. The object's sentence against another's: +8 points at some time
+(95 %: +2 to +15), +8 at the end (+2 to +14); against none +24 (+18 to +30).
+
+| Where the object is at the start | Episodes | The object's | Another's | None |
+|---|---:|---:|---:|---:|
+| Ahead (within 40 degrees of the view direction) | 67 | 51 % | 42 % | 18 % |
+| To the side (40 to 100) | 56 | 34 % | 21 % | 5 % |
+| Behind | 93 | 15 % | 10 % | 1 % |
+| The way is 2 to 3.5 m | 122 | 38 % | 34 % | 11 % |
+| The way is 3.5 to 6 m | 94 | 22 % | 9 % | 2 % |
+
+(There at some time.) By class, the sentence helps for the kitchen counter (71 against 21 %), the sofa (17 against 3 %)
+and the sink (27 against 7 %), and not for the cabinet, chair, television or trash bin; 7 to 30 episodes per class.
+
+- The first number for the stated goal: in a home it never saw, told where to go, the planner gets there in 3 of 10
+  episodes and is still there at the end in 2 of 10.
+- A sentence makes it walk (4.7 against 2.6 m) and that alone finds many objects: with another object's sentence it
+  arrives in 23 %. What the sentence says adds 8 points. On Nymeria the open-loop measure was 61 % with the sentence
+  against 25 % with another (58 moments, 5 s, an object that the person did reach); here the object may be behind the
+  camera or in another room, which Nymeria's 5 s samples rarely are.
+- It does not search. When the object is behind, it arrives in 15 %; for ways over 3.5 m in 22 %. Nothing in training
+  asks for turning round to look; `gray/recall.py` counted how few moments need memory.
+- It gets stuck. 14 % of the steps are refused, in 43 % of the episodes; the 21 % of episodes with 3 s or more of
+  refused steps never arrive, the others arrive in 39 %. The plan after a refused step is made from the same place and
+  mostly runs into the same thing. Open-loop the planner went through something in 17.5 % of 5 s paths; over 12 s with
+  nothing to push it back out that compounds.
+- It does not stop: of the episodes that arrive, a third have left again by the end.
+- Limits: Replica's pictures are read worse than a real unseen home's (the section above), so this is the model with
+  a handicap. One flat in six arrangements is 6 of the 9 scenes. The head path alone is tested, the body is not
+  generated and its collisions are not counted. Refusing a step is harsher than a person, who slides along a wall.
+  Whether the object is in view at the start is approximated by the direction to it, not checked for walls in between.
+- Videos of two kept episodes per scene: workstation `gray/local/replica_env/runs/head-v5-b/`; one that arrives and one
+  that gets stuck are on the status page.
+- Next, in the order they look worth it: a baseline to put the numbers against (walking straight; the shortest path as
+  the ceiling); what a refused step should do (slide, or tell the planner); a stop rule; the comparator in the loop,
+  for which Replica's six arrangements of one flat are the moved-furniture test; and training on what this shows is
+  missing (turning to look, getting out of a dead end).

@@ -78,6 +78,16 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
   clip as the real clip 1 s later (grid 0.82 against 0.80; elsewhere 0.65); 93 % of clips find their own render.
 - [ ] head-v8 on rendered clips against real ones, same moments: do the planned paths stay the same?
 
+- [x] **A closed-loop test bed in unseen homes** (`replica/`, 30 Nov, user's proposal): Replica's 9 apartments with their own
+      renderer, on the workstation. head-v5 gets to the named object in 31 % of 216 episodes (another object's sentence 23 %,
+      none 7 %), 14 % of the steps would go into something. Reads Replica's pictures worse than held-out Nymeria (0.76 against 0.62 m).
+- [ ] Replica: baselines for the closed loop (walking straight ahead; the shortest path as the ceiling).
+- [ ] Replica: what a refused step does (slide along; or the planner is told), and a stop rule.
+- [ ] Replica: the gap check with views that look where a person would go, to separate rendering from view direction.
+- [ ] Replica: the body along the walked head path (motion-v1), and its collisions.
+- [ ] Replica: the comparator in the loop; frl_apartment_0 to 5 are one flat in six arrangements (the moved-furniture test).
+- [ ] What the closed loop shows is missing in training: turning to look for something not in view, getting out of a dead end.
+
 ## Decided
 
 - EgoPriMo: not taken further (no sampling with our settings, no retraining); user, 25 Nov.
