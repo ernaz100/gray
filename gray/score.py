@@ -74,6 +74,8 @@ def main() -> None:
     parser.add_argument("--guidance", type=float, default=1.0, help="weight of the text in sampling (gray.head.sample); other than 1 the result goes to score-guidance-<value>.json")
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--recall", type=Path, default=None, help="recall.npz of gray/recall.py: the measures are also given by when the place the person goes to was last in view; "
+                        "the result goes to a file of its own (...-recall.json)")
     args = parser.parse_args()
 
     if torch.version.hip:
@@ -118,6 +120,10 @@ def main() -> None:
         hit = g["blocked"] & moving
         return (float(f["wall"].any()), float(hit.any()), walked, float((~f["floor"] & ~f["unmapped"]).mean()), float(hit[:5].any()), float(hit[:10].any()))
 
+    last_seen = {}
+    if args.recall is not None:
+        found = np.load(args.recall)
+        last_seen = {int(r): (int(e), int(o)) for r, e, o in zip(found["row"], found["end_ago"], found["object_ago"])}
     generator = torch.Generator(device=device)
     rows = []
     for batch in loader:
@@ -151,6 +157,9 @@ def main() -> None:
             item = {"going": bool(listing["going"][row]), "walk": bool(WALK.search(text)), "walk_other": bool(WALK.search(text_other)), "recorded_reach": reach(truth),
                     "recorded": check(layout, ground, truth[::3]), "turned": check(layout, ground, turned(truth[::3], start)),
                     "stay_cm": float(np.linalg.norm(truth[:, :2] - start[:2], axis=1).mean() * 100)}
+            item["ago"], item["object_ago"] = last_seen.get(row, (-2, -2))
+            item["end_m"] = {key: np.linalg.norm(paths[:, -1, :2] - truth[-1, :2], axis=1).tolist() for key, paths in world.items()}  # how far each draw ends from where the person ends
+            item["end_stay_m"] = float(np.linalg.norm(start[:2] - truth[-1, :2]))
             each = np.array([check(layout, ground, path[::3]) for path in world["real"]])  # (K, 6)
             item["best_draw"] = float(each[:, 1].min())  # 0 if some draw goes through nothing
             if guess is not None:
@@ -231,9 +240,39 @@ def main() -> None:
               f"generated with other text {destination['other_within']:.1%}")
         print(f"  median distance to the object at the end: start {destination['start_m']:.2f} m, generated {destination['real_m']:.2f} m, with other text {destination['other_m']:.2f} m")
         result["destination"] = destination
+    if args.recall is not None:
+        bins = (("in view at now", 0, 0), ("not now, within the 2 s given", 1, HISTORY - 1), ("2 to 10 s before", HISTORY, 150), ("10 to 30 s before", 151, 450),
+                ("longer ago or never", 451, 10**9))
+        place = lambda ago, low, high: (low <= ago <= high) or (high == 10**9 and ago == -1)  # noqa: E731
+        print("\nby when the place the person is after 5 s was last in view (moments that go 1 m or further)")
+        print(f"  {'':32s} moments   ends within 1 m of it   with other text   median distance at the end   standing still   through something   one draw from the recorded path")
+        by_end = {}
+        for label, low, high in bins:
+            part = [r for r in rows if r["going"] and r["ago"] > -2 and place(r["ago"], low, high)]
+            if not part:
+                continue
+            by_end[label] = {"moments": len(part), "within": float(np.mean([np.mean(np.array(r["end_m"]["real"]) <= NEAR) for r in part])),
+                             "other_within": float(np.mean([np.mean(np.array(r["end_m"]["other"]) <= NEAR) for r in part])),
+                             "best_within": float(np.mean([min(r["end_m"]["real"]) <= NEAR for r in part])),
+                             "end_m": float(np.median([np.median(r["end_m"]["real"]) for r in part])), "stay_m": float(np.median([r["end_stay_m"] for r in part])),
+                             "blocked": float(np.mean([r["real"][1] for r in part])), "cm": float(np.mean([r["real_cm"][0] for r in part])),
+                             "recorded_blocked": float(np.mean([r["recorded"][1] for r in part]))}
+            v = by_end[label]
+            print(f"  {label:32s} {v['moments']:7,d} {v['within']:22.1%} {v['other_within']:17.1%} {v['end_m']:26.2f} m {v['stay_m']:14.2f} m {v['blocked']:19.1%} {v['cm']:32.1f} cm")
+        by_object = {}
+        print("  the named object (starts 1.5 m or further from it, ends within 1 m): paths ending within 1 m of it")
+        for label, low, high in (("in view at now or within the 2 s given", 0, HISTORY - 1), ("seen only before that, or never", HISTORY, 10**9)):
+            part = [r["target"] for r in rows if "target" in r and r["target"]["recorded"] <= NEAR and r["target"]["start"] >= AWAY and r["object_ago"] > -2 and place(r["object_ago"], low, high)]
+            if part:
+                by_object[label] = {"moments": len(part), "within": float(np.mean([np.mean(np.array(t["real"]) <= NEAR) for t in part])),
+                                    "other_within": float(np.mean([np.mean(np.array(t["other"]) <= NEAR) for t in part]))}
+                print(f"    {label:40s} {len(part):4d} moments: generated {by_object[label]['within']:.1%}, with other text {by_object[label]['other_within']:.1%}")
+        result["by last seen"] = {"where the head is after 5 s": by_end, "the named object": by_object}
     usual = 1 if config.get("one_step") else 20
     plain = args.guidance == 1.0 and args.steps == usual and args.temperature == 1.0
     target = args.run / ("score.json" if plain else f"score-guidance-{args.guidance:g}-steps-{args.steps}-temperature-{args.temperature:g}.json")
+    if args.recall is not None:
+        target = target.with_name(target.stem + "-recall.json")
     target.write_text(json.dumps(result, indent=1))
     print(f"\nwrote {target}", flush=True)
 
