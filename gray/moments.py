@@ -132,6 +132,7 @@ class Moments(Dataset):
     ``patches``: a folder of gray/patches.py; the item then has the image grid of the frame at now.
     ``images`` may be a folder of gray/vjepa.py (it has slices.npy): the 30 past image features are then the V-JEPA time
     slice each frame falls in, from the one clip of the 2 s up to now (pass the same folder as ``patches`` for its grid).
+    With such ``images`` and another folder as ``patches`` (a DINOv3 grid) the item also has "clip_grid" (49, 1024), the clip's own grid.
     ``everything``: all moments of the split, not only the navigation subset. ``wide``: with jitter, now is moved by up to this
     many frames either way instead of -5 to +15 (37 covers a whole sentence, so any frame of a narrated recording can be now).
     ``future``: the item also has "target" (75, 384), the image feature of the 75 frames after now (for gray/compare.py).
@@ -183,6 +184,8 @@ class Moments(Dataset):
                                 "text": np.load(folder / "text_tokens.npy", mmap_mode="r"), "length": np.load(folder / "text_lengths.npy")}
             if clips:
                 self._open[name]["clip_rows"] = np.load(self.images / name / "rows.npy")
+                if self.patches is not None and self.patches != self.images:  # the grid is another encoder's: the clip's own grid is given as well
+                    self._open[name]["clip_grid"] = np.load(self.images / name / "patches.npy", mmap_mode="r")
             if self.revisits is not None:
                 self._open[name]["again"] = np.load(self.revisits / f"{name}.npy")
             if self.body is not None:
@@ -212,6 +215,8 @@ class Moments(Dataset):
             past_image = a["image"][now - HISTORY + 1 : now + 1]
         out = {"pose": tensor(a["pose"][now - HISTORY + 1 : now + FUTURE + 1]), "image": tensor(past_image),
                "text": tensor(a["text"][sentence, : a["length"][sentence]]), "row": torch.tensor(row), "now": torch.tensor(now)}
+        if "clip_grid" in a:
+            out["clip_grid"] = tensor(a["clip_grid"][int(a["clip_rows"][now])])
         if self.patches is not None:
             at = int(a["rows"][now])
             if at < 0:

@@ -66,7 +66,7 @@ class HeadPath(nn.Module):
     """A transformer over the past frames, the future frames, the text tokens and (optionally) the image grid."""
 
     def __init__(self, width: int = 512, layers: int = 8, heads: int = 8, text_dim: int = 768, image_dim: int = 384, patches: bool = False, cells: int = 49,
-                 free: bool = False, depth: bool = False) -> None:
+                 free: bool = False, depth: bool = False, patch_dim: int | None = None, clip_grid: bool = False) -> None:
         super().__init__()
         self.width, self.heads = width, heads
         if depth:
@@ -83,15 +83,19 @@ class HeadPath(nn.Module):
         self.text_in = nn.Sequential(nn.LayerNorm(text_dim), nn.Linear(text_dim, width))
         self.no_text = nn.Parameter(torch.randn(width) * 0.02)
         if patches:
-            self.patch_in = nn.Sequential(nn.LayerNorm(image_dim), nn.Linear(image_dim, width))
+            self.patch_in = nn.Sequential(nn.LayerNorm(patch_dim or image_dim), nn.Linear(patch_dim or image_dim, width))
             self.patch_where = nn.Parameter(torch.randn(cells, width) * 0.02)
+        if clip_grid:  # a second grid at now, from the encoder of the past frames (V-JEPA next to a DINOv3 grid): 49 more tokens
+            self.clip_in = nn.Sequential(nn.LayerNorm(image_dim), nn.Linear(image_dim, width))
+            self.clip_where = nn.Parameter(torch.randn(cells, width) * 0.02)
+            self.clip_kind = nn.Parameter(torch.randn(width) * 0.02)
         layer = nn.TransformerEncoderLayer(width, heads, 4 * width, dropout=0.0, activation="gelu", batch_first=True, norm_first=True)
         self.blocks = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
         self.out = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 9))
 
     def forward(self, past: torch.Tensor, image: torch.Tensor, seen: torch.Tensor, x: torch.Tensor, level: torch.Tensor,
                 text: torch.Tensor, text_valid: torch.Tensor, patches: torch.Tensor | None = None, with_free: bool = False,
-                depth: torch.Tensor | None = None, rays: torch.Tensor | None = None):
+                depth: torch.Tensor | None = None, rays: torch.Tensor | None = None, clip_grid: torch.Tensor | None = None):
         """past (B, 30, 9), image (B, 30, 384), seen (B, 30) which past frames are given, x (B, 75, 9) noised future,
         level (B,), text (B, S, 768), text_valid (B, S), patches (B, 49, 384) -> the clean future (B, 75, 9);
         with ``with_free`` also the free distances (B, 32) in units of 5 m."""
@@ -112,6 +116,11 @@ class HeadPath(nn.Module):
             if hasattr(self, "depth_in"):
                 cells = cells + self.depth_in(depth[..., None] / 5.0)  # the depth of each cell, in units of 5 m
             sequence.append(cells.to(before.dtype))
+            padding.append(torch.zeros(sequence[-1].shape[:2], dtype=torch.bool, device=device))
+        if hasattr(self, "clip_in"):
+            if clip_grid is None:
+                raise ValueError("this model was built with clip_grid=True and needs the grid of the V-JEPA clip (images: a folder of gray/vjepa.py)")
+            sequence.append((self.clip_in(clip_grid) + self.clip_where + self.clip_kind).to(before.dtype))
             padding.append(torch.zeros(sequence[-1].shape[:2], dtype=torch.bool, device=device))
         if hasattr(self, "rays_in"):
             sequence.append((self.rays_in(rays / 5.0) + self.kind[3])[:, None].to(before.dtype))
@@ -143,8 +152,11 @@ def inputs(batch: dict[str, torch.Tensor], mean: torch.Tensor, std: torch.Tensor
 
 
 def geometry(batch: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
-    """The depth inputs of a batch, if it has them."""
-    return {"depth": batch["depth"], "rays": batch["rays"]} if "depth" in batch else {}
+    """The depth inputs and the second grid of a batch, if it has them."""
+    extra = {"depth": batch["depth"], "rays": batch["rays"]} if "depth" in batch else {}
+    if "clip_grid" in batch:
+        extra["clip_grid"] = batch["clip_grid"]
+    return extra
 
 
 def flow_loss(model: HeadPath, batch: dict, mean: torch.Tensor, std: torch.Tensor, text_drop: float = 0.0, random_history: bool = True,
@@ -275,7 +287,7 @@ def load(folder: Path, device: str) -> tuple[HeadPath, torch.Tensor, torch.Tenso
     saved = torch.load(folder / "last.pt", map_location=device)
     config = saved["config"]
     model = HeadPath(config["width"], config["layers"], config["heads"], patches=bool(config.get("patches")), free=bool(config.get("ground")),
-                     depth=bool(config.get("depth")), image_dim=int(config.get("image_dim", 384))).to(device)
+                     depth=bool(config.get("depth")), image_dim=int(config.get("image_dim", 384)), patch_dim=config.get("patch_dim"), clip_grid=bool(config.get("clip_grid"))).to(device)
     model.load_state_dict(saved["model"])
     return model.eval(), saved["mean"].to(device), saved["std"].to(device), config
 
@@ -291,6 +303,8 @@ def main() -> None:
     parser.add_argument("--placed", type=Path, default=None, help="folder of gray/hml.py with placed.npz (gray/place.py): also train on HumanML3D motions placed into recorded frames")
     parser.add_argument("--placed-share", type=float, default=0.3, help="share of the training samples drawn from them")
     parser.add_argument("--image-dim", type=int, default=384, help="numbers per image feature (1024 for --ee4d)")
+    parser.add_argument("--patch-dim", type=int, default=None, help="numbers per cell of the image grid, where it is from another encoder than the image features (384 for a DINOv3 grid next to V-JEPA clips)")
+    parser.add_argument("--clip-grid", action="store_true", help="with V-JEPA clips as --images and a DINOv3 grid as --patches: the model also gets the clip's own grid at now")
     parser.add_argument("--explore", type=int, default=1, help="train on the best of this many noises per sample (explorative training); 1 is ordinary training")
     parser.add_argument("--one-step", action="store_true", help="always start from pure noise: the model generates a path in one pass")
     parser.add_argument("--ground", type=Path, default=None, help="folder of gray/ground.py: the model also learns to say how far the way is free (training signal only)")
@@ -346,7 +360,7 @@ def main() -> None:
         mean, std = poses.mean((0, 1)).to(device), poses.std((0, 1)).clamp_min(1e-2).to(device)
 
     model = HeadPath(args.width, args.layers, args.heads, patches=args.patches is not None, free=args.ground is not None, depth=args.depth is not None,
-                     image_dim=args.image_dim).to(device)
+                     image_dim=args.image_dim, patch_dim=args.patch_dim, clip_grid=args.clip_grid).to(device)
     free_weight = args.free_weight if args.ground is not None else 0.0
     print(f"{sum(p.numel() for p in model.parameters()) / 1e6:.1f} M parameters", flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
