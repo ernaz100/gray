@@ -1912,6 +1912,57 @@ A real clip finds its own render among the 60 renders in 93 % (each side centred
   clips (same moments, paths compared), which is the next test if the simulation is to use V-JEPA.
 
 
+### head-v8 given rendered clips in place of real ones (`gray/rendered.py moments` and `plan`, 30 Nov, job 13885540)
+
+The test the section above ends on. 200 Loc_08 moments that go 1 m or further (training moments: Loc_08 is a training
+home); for each the 2 s clip rendered from the painted mesh scene along the recorded camera path and encoded as for
+head-v8 (grid cosine real against rendered 0.84). head-v8 plans each moment twice, once from the real features and once
+from the rendered ones, with the same past poses, text and noise (8 draws, planner setting: 4 steps, temperature 0.5).
+
+| | Real clip | Rendered clip |
+|---|---:|---:|
+| Mean distance to the recorded path | 39.8 cm | 47.4 cm |
+| Goes 1 m or further | 81.4 % | 78.4 % |
+| Path length | 1.92 m | 1.81 m |
+| Goes through something | 10.1 % | 10.9 % |
+| Two draws apart (path / end) | 14.9 / 27.0 cm | 15.0 / 27.3 cm |
+
+Same noise, real against rendered input: the path moves 27.0 cm on average, its end 48.3 cm.
+
+- The model keeps working on the render: paths are as varied, about as long, and go through things about as rarely.
+- The picture does matter: swapping it moves the path 1.8 times as far as drawing new noise does, and the paths are
+  7.6 cm (19 %) further from the recorded one.
+- Limits: one home, a training home (the model may know its real frames by heart, which favours the real side), 200
+  moments, open loop. No DINOv3 model was run the same way, so "V-JEPA transfers better than DINOv3" is still only
+  supported by the feature cosines.
+
+### The scores by when the destination was last in view (`gray/score.py --recall`, 30 Nov, jobs 13885418 and 13885419)
+
+head-v5 (DINOv3) and head-v8 (V-JEPA) at the planner setting, the 2,158 scored held-out moments that go 1 m or further,
+split by the bins of `gray/recall.py`. Share of drawn paths ending within 1 m of where the person was after 5 s (in
+brackets: with another moment's text), and going through something:
+
+| Place last in view | Moments | head-v5 ends within 1 m | head-v8 ends within 1 m | head-v5 through | head-v8 through |
+|---|---:|---:|---:|---:|---:|
+| In view at now | 799 | 63.7 % (25.7) | 65.4 % (27.9) | 12.1 % | 10.7 % |
+| Not now, within the 2 s given | 308 | 47.2 % (19.4) | 45.0 % (16.5) | 19.0 % | 20.0 % |
+| 2 to 10 s before | 459 | 45.5 % (18.8) | 47.0 % (19.0) | 19.6 % | 18.5 % |
+| 10 to 30 s before | 318 | 44.9 % (16.1) | 48.3 % (17.6) | 21.4 % | 21.9 % |
+| Longer ago or never | 274 | 41.0 % (14.0) | 39.5 % (15.5) | 24.0 % | 23.8 % |
+
+Named object reached (58 moments): in view at now or within the 2 s, 27 moments: head-v5 64.8 %, head-v8 58.3 %; seen
+only before, or never, 31 moments: 57.7 % and 46.0 %.
+
+- Both models are clearly worse when the destination is not in view at now: about 45 % against 64 %, and they go
+  through something about twice as often. This is where a memory could help; it is 63 % of the going moments.
+- Having seen the place within the 2 s given does not help: that row is like the rows of places seen longer ago.
+  Neither model uses its 2 s of history to remember a place that has just left the view.
+- head-v8 is not better than head-v5 on these moments (differences of 1 to 3 points on about 300 moments each, both
+  ways). V-JEPA's clip is the same 2 s; it gives no memory beyond that, and none within it that shows here.
+- The moments in view at now are also easier for other reasons (walking straight ahead; the other-text rate is higher
+  too), so the gap is an upper bound on what memory can give.
+- This table is the test for any memory added later (earlier keyframes with their poses, longer clips).
+
 ### Can the comparator choose among drawn head paths? (`gray/choose.py`, 30 Nov, jobs 13885423 and 13885444)
 
 Question (owner, after the supervisor meeting): Navigation World Models (arXiv 2412.03572) draws several paths, lets a

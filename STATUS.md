@@ -50,6 +50,12 @@ map (`gray/ground.py`: walls, plus what Aria measured in the same place in most 
 - V-JEPA 2 in place of DINOv3 (`head-v8`, 26 Nov): obstacles level, the unseen-room free distance
   slightly better (0.52 m), but the named object reached less often (52 % against 61 %, 58 moments).
   head-v5 stays the planner; both encoders together is the next thing to try.
+- Memory (30 Nov): when the place the person goes to is not in view at now (63 % of going moments), both
+  head-v5 and head-v8 end within 1 m of it in about 45 % of draws, against 64 % when it is in view. Seeing it
+  within the 2 s given does not help, and V-JEPA does not help either. This split is the test for a memory.
+- head-v8 on renders of the Loc_08 scene (30 Nov, 200 moments): it keeps working (goes through something in
+  10.9 % against 10.1 % on the real clips), with paths 7.6 cm further from the recorded ones.
+- `head-v9` (both encoders) is queued on Viper.
 
 ## 4. The body (`gray/motion.py`)
 

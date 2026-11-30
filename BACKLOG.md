@@ -72,11 +72,17 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 - [x] **How many moments need memory** (`gray/recall.py`, 27 Nov): in 46 % of held-out going moments the place gone to was
   last in view before the 2 s given (about 1,900 moments); 54 with a named object.
-- [ ] `gray/score.py` split by `runs/recall/recall.npz`: head-v5 and head-v8 on moments whose target is out of view.
+- [x] **Scores split by when the destination was last in view** (`gray/score.py --recall`, 30 Nov): both head-v5 and
+  head-v8 end within 1 m in about 45 % when the place is not in view at now, against 64 % when it is; having seen it within
+  the 2 s given does not help; head-v8 is not better than head-v5 there.
 - [ ] A memory to test on those moments: grids of earlier keyframes with their poses, or longer V-JEPA clips.
 - [x] **V-JEPA on the rendered Loc_08 scene** (`gray/rendered.py`, 27 Nov, 60 clips): the render is as near to the real
   clip as the real clip 1 s later (grid 0.82 against 0.80; elsewhere 0.65); 93 % of clips find their own render.
-- [ ] head-v8 on rendered clips against real ones, same moments: do the planned paths stay the same?
+- [x] **head-v8 on rendered clips against real ones** (`gray/rendered.py plan`, 30 Nov, 200 Loc_08 moments): it keeps
+  working (through something 10.9 against 10.1 %, goes 78 against 81 %), 7.6 cm further from the recorded path; the swap
+  moves the path 27 cm, two draws differ by 15 cm.
+- [ ] The same with a DINOv3 model (head-v5) and on a held-out home, to compare the two encoders on renders.
+- [ ] `head-v9`: both encoders (DINOv3 as in head-v5, plus V-JEPA history and grid); queued 30 Nov.
 
 - [x] **A closed-loop test bed in unseen homes** (`replica/`, 30 Nov, user's proposal): Replica's 9 apartments with their own
       renderer, on the workstation. head-v5 gets to the named object in 31 % of 216 episodes (another object's sentence 23 %,
