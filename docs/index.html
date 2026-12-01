@@ -225,6 +225,10 @@ td.best { font-weight: 600; }
 .vj-duo .row { grid-template-columns: minmax(120px, 230px) 1fr; }
 @media (max-width: 900px) { .vj-duo { grid-template-columns: 1fr; } }
 .vj-facts.row { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); max-width: 1300px; margin: .8rem 0 1.6rem; }
+.vj-table { width: 100%; }
+.vj-table tr.us td { background: var(--accent-bg); font-weight: 600; }
+.vj-table tr.cite td { color: var(--ink-2); }
+.vj-table td.wait { font-weight: 400; font-style: italic; color: var(--ink-2); }
 .vj-facts { display: grid; gap: .7rem; }
 .vj-fact { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .7rem .95rem; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .8rem; }
 .vj-big { font-size: 1.7rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -762,7 +766,34 @@ td.best { font-weight: 600; }
     </div>
   </div>
 
-  <h2><span class="vj-n">2</span>Real scene against our reconstruction</h2>
+  <h2><span class="vj-n">2</span>Against published models</h2>
+  <div class="vj-duo">
+    <div>
+      <table class="vj-table">
+        <tr><th>EgoPriMo · Nymeria, body generation</th><th>Joints</th><th>Travels</th><th>Through something</th></tr>
+        <tr class="cite"><td>EgoPriMo, paper (generation, its protocol)</td><td>47.7 cm</td><td></td><td></td></tr>
+        <tr><td>EgoPriMo, our reimplementation</td><td>76.5 cm</td><td>1.49 m</td><td>27.1 %</td></tr>
+        <tr><td>Ours, DINOv3, from one frame</td><td>52.3 cm</td><td>1.50 m</td><td>12.6 %</td></tr>
+        <tr class="us"><td>Ours, V-JEPA 2, from the frame at now*</td><td>48.3 cm</td><td>1.55 m</td><td>10.9 %</td></tr>
+        <tr><td>Ours, DINOv3, with the 2 s before</td><td>46.4 cm</td><td>1.53 m</td><td>12.5 %</td></tr>
+        <tr class="us"><td>Ours, V-JEPA 2, with the 2 s before</td><td>44.9 cm</td><td>1.59 m</td><td>12.2 %</td></tr>
+        <tr class="cite"><td>Standing still</td><td>83.9 cm</td><td>0</td><td></td></tr>
+      </table>
+      <p class="small">1,500 held-out moments, first 5 s, the frame at now and one sentence. Head path: head-v5 or head-v8; body: motion-v1 in both. *V-JEPA's features at now are computed from the 2 s clip. The paper's number is from its own protocol and is not comparable row by row.</p>
+    </div>
+    <div>
+      <table class="vj-table">
+        <tr><th>UniEgoMotion · Ego-Exo4D, joints</th><th>Reconstruction</th><th>Generation</th><th>Forecasting</th></tr>
+        <tr class="cite"><td>UniEgoMotion, paper</td><td>10.0 cm</td><td>22.6 cm</td><td>20.6 cm</td></tr>
+        <tr><td>UniEgoMotion, released model, scored here</td><td>10.0 cm</td><td>22.5 cm</td><td>20.5 cm</td></tr>
+        <tr><td>Ours, its DINOv2 features (v2)</td><td>10.4 cm</td><td>21.8 cm</td><td>19.6 cm</td></tr>
+        <tr class="us"><td>Ours, V-JEPA 2 (v3)</td><td colspan="3" class="wait">training queued on Viper, to start 2 December</td></tr>
+      </table>
+      <p class="small">The paper's protocol and metric script, 4,405 validation clips, 22 body joints. Generation is scored over 0 to 2 s, forecasting over 2 to 4 s. No text in this data.</p>
+    </div>
+  </div>
+
+  <h2><span class="vj-n">3</span>Real scene against our reconstruction</h2>
   <div class="card shot vj-sheet"><a href="img/vjepa-render.jpg"><img src="img/vjepa-render.jpg" alt="Eight real frames above the renders of the reconstructed scene from the same camera poses" loading="lazy"></a>
     <span class="vj-rowlab top">real</span><span class="vj-rowlab bottom">reconstruction, same camera pose</span></div>
   <div class="vj-duo">
@@ -784,7 +815,7 @@ td.best { font-weight: 600; }
     <div class="vj-fact"><div class="vj-big">+7.6 cm</div><div class="vj-what">further from the recorded path when planned from the render</div><div class="vj-tag warn">the picture matters</div></div>
   </div>
 
-  <h2><span class="vj-n">3</span>Acting in the reconstructed scene</h2>
+  <h2><span class="vj-n">4</span>Acting in the reconstructed scene</h2>
   <div class="vj-legend">
     <span><b>Left</b>&nbsp; what the planner sees: the reconstruction, rendered</span>
     <span><b>Middle</b>&nbsp; the body walking the plan in the scene</span>
@@ -801,7 +832,7 @@ td.best { font-weight: 600; }
   </div>
   <p class="small">Loc_08, a training home. Only the head path is planned from the render; the body model follows it and still gets the real frames of the 2 s before. Clips drawn at random among moments whose plan goes 1.5 m or further.</p>
 
-  <h2><span class="vj-n">4</span>Samples in unseen homes</h2>
+  <h2><span class="vj-n">5</span>Samples in unseen homes</h2>
   <div class="vj-legend">
     <span><i style="background:#0a8f0a"></i>our plan</span>
     <span><i style="background:#d03b3b"></i>our plan, through something</span>
@@ -859,6 +890,7 @@ td.best { font-weight: 600; }
     <tr><td>Ends within 1 m of the place, place in view at now</td><td>63.7 %</td><td>65.4 %</td><td>63.1 %</td></tr>
     <tr><td>... place not in view at now (1,359 moments)</td><td>45.0 %</td><td>45.4 %</td><td>43.5 %</td></tr>
   </table>
+    <ul class="tight"><li>EgoPriMo's paper (arXiv 2606.08495, Nymeria, MPJPE): reconstruction 17.60 cm, generation 47.7 cm, forecasting 45.6 cm; trained on Nymeria only, generation 56.0 cm. Its protocol differs from the table above (other clips, 8 s windows, its own alignment).</li></ul>
     <h4>Cosine to the real clip</h4>
   <table>
     <tr><th>Cosine to the real clip (in brackets: after removing the mean over the real clips)</th><th>All tokens averaged</th><th>8 time slices (the history)</th><th>7 x 7 grid at now</th></tr>

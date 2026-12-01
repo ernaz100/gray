@@ -1986,6 +1986,27 @@ Planner setting (4 steps, temperature 0.5), the same 3,000 held-out moments:
 - head-v5 stays the planner. The encoder is not what limits the model on these measures; three encoders' worth of
   inputs land on the same numbers.
 
+### head-v8 against the EgoPriMo reimplementation (1 Dec, job 13903556, `gray/versus_egoprimo.py`)
+
+The comparison of 25 Nov with head-v8 (V-JEPA) in place of head-v5; the body model is motion-v1 in both and keeps its
+DINOv3 inputs. The same 1,500 held-out moments (the EgoPriMo and recorded rows come out as before: 76.5 cm, 27.1 %).
+
+| | Joints | Aligned | Pelvis travels | Goes through something |
+|---|---:|---:|---:|---:|
+| EgoPriMo reimplementation | 76.5 cm | 10.2 cm | 1.49 m | 27.1 % |
+| Ours, head-v5, from one frame | 52.3 cm | 8.0 cm | 1.50 m | 12.6 % |
+| Ours, head-v8, from the frame at now | 48.3 cm | 8.0 cm | 1.55 m | 10.9 % |
+| Ours, head-v5, with the 2 s before | 46.4 cm | 6.6 cm | 1.53 m | 12.5 % |
+| Ours, head-v8, with the 2 s before | 44.9 cm | 6.5 cm | 1.59 m | 12.2 % |
+| Ours, head-v8, from the frame at now, full sample | 57.3 cm | 9.2 cm | 2.12 m | 25.3 % |
+
+- head-v8 is 1.5 cm nearer with the 2 s before, which is the fair row. "From the frame at now" is not one frame for
+  head-v8: its features at now are computed from the 2 s clip, so its 4 cm lead there is partly the extra input.
+- The paper's EgoPriMo numbers (MPJPE: reconstruction 17.60, generation 47.7, forecasting 45.6 cm) are from its own
+  protocol and are not comparable with these rows.
+- Started the same day: `ee-head-v3` and `ee-motion-v3` (`gray/flex.py --images vjepa`, jobs 13903542 to 13903544 and
+  13903547 to 13903549), for the UniEgoMotion tasks with V-JEPA features. Not yet run.
+
 ### Can the comparator choose among drawn head paths? (`gray/choose.py`, 30 Nov, jobs 13885423 and 13885444)
 
 Question (owner, after the supervisor meeting): Navigation World Models (arXiv 2412.03572) draws several paths, lets a
