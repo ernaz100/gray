@@ -784,7 +784,24 @@ td.best { font-weight: 600; }
     <div class="vj-fact"><div class="vj-big">+7.6 cm</div><div class="vj-what">further from the recorded path when planned from the render</div><div class="vj-tag warn">the picture matters</div></div>
   </div>
 
-  <h2><span class="vj-n">3</span>Samples in unseen homes</h2>
+  <h2><span class="vj-n">3</span>Acting in the reconstructed scene</h2>
+  <div class="vj-legend">
+    <span><b>Left</b>&nbsp; what the planner sees: the reconstruction, rendered</span>
+    <span><b>Middle</b>&nbsp; the body walking the plan in the scene</span>
+    <span><b>Right</b>&nbsp; the reconstruction from the planned camera</span>
+  </div>
+  <div class="picker">
+    <h3 hidden>Clips</h3>
+    <div class="card" style="max-width: 1300px; margin: .8rem 0 1.1rem;"><video src="media/vjepa-scene-0.mp4" controls preload="metadata" playsinline></video>
+      <div class="cap"><div class="h">Around the bed: head-v8 in the reconstruction</div><div class="p">"C is walking to the bedroom, then … turns left while walking at the foot of the bed …" Pelvis travels 2.97 m; the plan goes through nothing on the map and is 19 cm from the recorded path.</div></div></div>
+    <div class="card" style="max-width: 1300px; margin: .8rem 0 1.1rem;"><video src="media/vjepa-scene-1.mp4" controls preload="metadata" playsinline></video>
+      <div class="cap"><div class="h">In the kitchen: head-v8 in the reconstruction</div><div class="p">"C is walking in the kitchen then stops walking and turns to the left …" Pelvis travels 1.91 m; the plan goes through nothing and is 21 cm from the recorded path.</div></div></div>
+    <div class="card" style="max-width: 1300px; margin: .8rem 0 1.1rem;"><video src="media/vjepa-scene-2.mp4" controls preload="metadata" playsinline></video>
+      <div class="cap"><div class="h">At the bedside table: head-v8 in the reconstruction</div><div class="p">"C is leaning towards the bedside table while holding the lamp …" The sentence is not about walking; the plan still goes 1.35 m, 31 cm from the recorded path.</div></div></div>
+  </div>
+  <p class="small">Loc_08, a training home. Only the head path is planned from the render; the body model follows it and still gets the real frames of the 2 s before. Clips drawn at random among moments whose plan goes 1.5 m or further.</p>
+
+  <h2><span class="vj-n">4</span>Samples in unseen homes</h2>
   <div class="vj-legend">
     <span><i style="background:#0a8f0a"></i>our plan</span>
     <span><i style="background:#d03b3b"></i>our plan, through something</span>
@@ -1197,13 +1214,14 @@ document.querySelectorAll('.picker').forEach(picker => {
   const button = (text, act, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (cls) b.className = cls; b.addEventListener('click', act); return b; };
   const groupBar = bar('Group'), sampleBar = bar('Sample');
   picker.prepend(groupBar, sampleBar);
+  if (groups.length < 2) groupBar.hidden = true;
   picker.classList.add('on');
   const flat = groups.flatMap((g, gi) => g.cards.map((_, ci) => [gi, ci]));
   let at = 0;
   const show = (index) => {
     at = (index + flat.length) % flat.length;
     const [gi, ci] = flat[at];
-    groups.forEach((g, i) => { g.head.hidden = i !== gi; g.cards.forEach((card, j) => { card.hidden = !(i === gi && j === ci); }); });
+    groups.forEach((g, i) => { g.head.hidden = i !== gi || groups.length < 2; g.cards.forEach(card => card.querySelectorAll('video').forEach(v => v.pause())); g.cards.forEach((card, j) => { card.hidden = !(i === gi && j === ci); }); });
     [...groupBar.querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-pressed', i === gi));
     sampleBar.querySelectorAll('button').forEach(b => b.remove());
     sampleBar.append(button('\u2190', () => show(at - 1), 'step'));
