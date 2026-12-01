@@ -1963,6 +1963,29 @@ only before, or never, 31 moments: 57.7 % and 46.0 %.
   too), so the gap is an upper bound on what memory can give.
 - This table is the test for any memory added later (earlier keyframes with their poses, longer clips).
 
+### head-v9: DINOv3 and V-JEPA together (30 Nov to 1 Dec, training 13885031 to 13885035, scored by 13900265 and 13900266)
+
+head-v5's inputs unchanged (DINOv3 7 x 7 grid at now, `--ground`), with V-JEPA replacing the per-frame DINOv3 feature of
+the 30 past frames (time slices, 1024-d) and V-JEPA's 7 x 7 grid at now added as 49 further tokens
+(`--images @data/vjepa --patches @data/grids --image-dim 1024 --patch-dim 384 --clip-grid`). 40,000 steps as before.
+Planner setting (4 steps, temperature 0.5), the same 3,000 held-out moments:
+
+| | head-v5 (DINOv3) | head-v8 (V-JEPA) | head-v9 (both) |
+|---|---:|---:|---:|
+| Goes through something, going moments | 17.5 % | 17.0 % | 17.6 % |
+| One draw from the recorded path, all moments | 47.4 cm | 46.6 cm | 47.4 cm |
+| Free-distance error, walkable / blocked | 0.57 / 0.61 m | 0.52 / 0.57 m | 0.57 / 0.61 m |
+| Named object reached (58 moments) | 61.0 % | 51.7 % | 57.8 % |
+| Median distance to the object at the end | 0.68 m | 1.00 m | 0.83 m |
+| Ends within 1 m of the place, in view at now | 63.7 % | 65.4 % | 63.1 % |
+| ... place not in view at now (1,359 moments) | 45.0 % | 45.4 % | 43.5 % |
+
+- Both encoders together give nothing over DINOv3 alone: obstacles and path distance are the same as head-v5, the named
+  object is between the two (within what 58 moments can tell), and it does not keep head-v8's better free distance.
+- No gain on moments that need memory either, as expected: the clip is still the 2 s.
+- head-v5 stays the planner. The encoder is not what limits the model on these measures; three encoders' worth of
+  inputs land on the same numbers.
+
 ### Can the comparator choose among drawn head paths? (`gray/choose.py`, 30 Nov, jobs 13885423 and 13885444)
 
 Question (owner, after the supervisor meeting): Navigation World Models (arXiv 2412.03572) draws several paths, lets a

@@ -67,7 +67,6 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 - [x] **V-JEPA 2 in place of DINOv3** (`gray/vjepa.py`, `head-v8`, 26 Nov): level on obstacles (17.0 against 17.5 %),
   free distance on unseen homes slightly better (0.52 against 0.57 m), named object worse (52 against 61 %, 58 moments).
-- [ ] Both encoders together: DINOv3 grid at now plus V-JEPA history (and/or V-JEPA grid as extra tokens).
 - [ ] V-JEPA as the comparator's target space (features meant to be predictable; fewer false alarms from texture?).
 
 - [x] **How many moments need memory** (`gray/recall.py`, 27 Nov): in 46 % of held-out going moments the place gone to was
@@ -82,7 +81,8 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
   working (through something 10.9 against 10.1 %, goes 78 against 81 %), 7.6 cm further from the recorded path; the swap
   moves the path 27 cm, two draws differ by 15 cm.
 - [ ] The same with a DINOv3 model (head-v5) and on a held-out home, to compare the two encoders on renders.
-- [ ] `head-v9`: both encoders (DINOv3 as in head-v5, plus V-JEPA history and grid); queued 30 Nov.
+- [x] **`head-v9`: both encoders** (1 Dec): no gain over head-v5 (through something 17.6 against 17.5 %, named object
+  58 against 61 %, same free distance). The encoder is not the limit; head-v5 stays the planner.
 
 - [x] **A closed-loop test bed in unseen homes** (`replica/`, 30 Nov, user's proposal): Replica's 9 apartments with their own
       renderer, on the workstation. head-v5 gets to the named object in 31 % of 216 episodes (another object's sentence 23 %,

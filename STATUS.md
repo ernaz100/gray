@@ -55,7 +55,8 @@ map (`gray/ground.py`: walls, plus what Aria measured in the same place in most 
   within the 2 s given does not help, and V-JEPA does not help either. This split is the test for a memory.
 - head-v8 on renders of the Loc_08 scene (30 Nov, 200 moments): it keeps working (goes through something in
   10.9 % against 10.1 % on the real clips), with paths 7.6 cm further from the recorded ones.
-- `head-v9` (both encoders) is queued on Viper.
+- Both encoders together (`head-v9`, 1 Dec): the same as head-v5 on obstacles (17.6 %) and path distance,
+  named object 58 %. No gain; the encoder is not what limits the model. head-v5 stays the planner.
 
 ## 4. The body (`gray/motion.py`)
 
