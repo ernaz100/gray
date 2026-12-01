@@ -761,11 +761,14 @@ td.best { font-weight: 600; }
     <span class="vj-rowlab top">real</span><span class="vj-rowlab bottom">reconstruction, same camera pose</span></div>
   <div class="vj-split">
     <div class="chart" data-chart="vjsim">
-      <h4>How similar are the features to the real clip's?</h4>
-      <p class="csub">Cosine of the image grid the model is given. 60 clips, Loc_08.</p>
+      <h4>How similar are the features to the real ones?</h4>
+      <p class="csub">Cosine to the real view, Loc_08. With V-JEPA the reconstruction is as close as the next second; with DINOv3 it is nearly as far as another place.</p>
+      <div class="clegend"><span>V-JEPA 2</span><span class="s2">DINOv3</span></div>
       <div class="rows"></div>
+      <p class="small" style="margin:.6rem 0 0">Not the same test: V-JEPA is the 7 x 7 grid of 60 clips rendered in Blender; DINOv3 is the class token of 3,239 frames rendered with pyrender (19 Nov).</p>
     </div>
     <div class="vj-facts">
+      <div class="vj-fact"><div class="vj-big">0.82 <small>vs 0.45</small></div><div class="vj-what">reconstruction against real: V-JEPA 2 vs DINOv3</div><div class="vj-tag warn">DINOv3 is not similar</div></div>
       <div class="vj-fact"><div class="vj-big">93 %</div><div class="vj-what">of real clips pick out their own render among 60</div><div class="vj-tag good">chance 1.7 %</div></div>
       <div class="vj-fact"><div class="vj-big">10.9 <small>vs 10.1 %</small></div><div class="vj-what">through something, planned from the render vs the real clip</div><div class="vj-tag same">keeps working</div></div>
       <div class="vj-fact"><div class="vj-big">+7.6 cm</div><div class="vj-what">further from the recorded path when planned from the render</div><div class="vj-tag warn">the picture matters</div></div>
@@ -850,6 +853,7 @@ td.best { font-weight: 600; }
   </table>
     <ul class="tight">
       <li>V-JEPA features: one clip of 16 frames over the 2 s up to now, ViT-L at 256 x 256; the last time slice as a 7 x 7 grid, the 8 slices as history (<code>gray/vjepa.py</code>).</li>
+      <li>DINOv3 on the reconstruction (19 Nov): class token, 3,239 held-out poses, painted mesh rendered with pyrender: next real frame 0.80, render 0.45, elsewhere 0.34. V-JEPA with all tokens averaged, the nearest to a class token: 0.97, 0.91, 0.83.</li>
       <li>Reconstruction test: one home, and a training home; 60 clips and 200 moments; open loop. No DINOv3 model was run on rendered clips.</li>
       <li>Samples: EgoPriMo (our reimplementation) is given only the frame at now and the sentence; ours also gets the 2 s before. Groups from <code>gray/recall.py</code>, which checks walls, not furniture.</li>
     </ul>
@@ -1139,14 +1143,17 @@ paired("vjepa", [
   ["Reaches the named object", 61.0, 51.7, "58 moments"],
 ], 100, " %", "DINOv3", "V-JEPA 2");
 for (const box of document.querySelectorAll('[data-chart="vjsim"] .rows')) {
-  for (const [label, value, main] of [["Its reconstruction, same camera path", 0.82, true], ["The real clip 1 s later", 0.80, false], ["The real clip, blurred", 0.84, false], ["Somewhere else in the home", 0.65, false]]) {
-    const row = document.createElement("div"); row.className = "row";
-    const text = document.createElement("div"); text.className = "name"; text.textContent = label; if (main) { text.style.color = "var(--ink)"; text.style.fontWeight = "600"; }
+  for (const [label, ours, dino] of [["The reconstruction, same camera pose", 0.82, 0.45], ["The real view 1 s later", 0.80, 0.80], ["Somewhere else in the home", 0.65, 0.34]]) {
+    const row = document.createElement("div"); row.className = "row pair";
+    const text = document.createElement("div"); text.className = "name"; text.textContent = label;
     const track = document.createElement("div"); track.className = "track";
-    const b = document.createElement("div"); b.className = "bar" + (main ? "" : " mute"); b.style.width = (value * 86) + "%";
-    const v = document.createElement("div"); v.className = "val"; v.style.left = (value * 86) + "%"; v.textContent = value.toFixed(2);
-    track.append(b, v); row.append(text, track); box.append(row);
-    hover(row, label + ": cosine " + value.toFixed(2) + " to the real clip (7 x 7 grid at now).");
+    for (const [value, cls, vcls] of [[ours, "", ""], [dino, "s2", "v2"]]) {
+      const b = document.createElement("div"); b.className = "bar " + cls; b.style.width = (value * 86) + "%";
+      const v = document.createElement("div"); v.className = "val " + vcls; v.style.left = (value * 86) + "%"; v.textContent = value.toFixed(2);
+      track.append(b, v);
+    }
+    row.append(text, track); box.append(row);
+    hover(row, label + ": cosine to the real view, V-JEPA 2 " + ours.toFixed(2) + ", DINOv3 " + dino.toFixed(2) + ".");
   }
 }
 single("dest", [
