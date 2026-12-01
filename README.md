@@ -34,7 +34,7 @@ model generates the body along it. A sample ("moment") starts where a narration 
 | Checks of the body model: sampling settings, the chain with the head-path model, rolling forward | `gray/chain.py` | `chain.sbatch` | `runs/<name>/chain.json` |
 | Prompt the chain at a spot in a recorded home (worker for the Loc_08 viewer; `--demo` without it) | `gray/scene_worker.py` | `scene.sbatch` | `runs/scene-demo/` |
 | Workstation: serve the Loc_08 viewer and forward prompts to the worker | `gray/scene_server.py` | | |
-| Head paths to judge by eye: per held-out sample the view, colour-coded plans, other prompts, other noise (cluster or workstation) | `gray/gallery.py` | `gallery.sbatch` | `runs/<name>/gallery/` |
+| Head paths to judge by eye: per held-out sample the view with the paths drawn in, 8 colour-coded plans against the recorded path, EgoPriMo's paths, and where they all end (cluster or workstation) | `gray/gallery.py` | `gallery.sbatch` | `runs/<name>/gallery/` |
 | HumanML3D in the form of our samples: body latents, root path, and a head path made from the head joint; counts of candidate subsets | `gray/hml.py` | | `hml3d/hml.npz` |
 | Workstation: videos of generated motion on the room map | `gray/animate.py` | | |
 | Workstation: a video with the views the models were given, the body as a mesh in the home's scene, and the planned camera's view (Blender) | `gray/film.py`, `gray/film_blender.py`, `gray/seen.py` | | |
