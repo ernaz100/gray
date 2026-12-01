@@ -38,6 +38,7 @@ model generates the body along it. A sample ("moment") starts where a narration 
 | HumanML3D in the form of our samples: body latents, root path, and a head path made from the head joint; counts of candidate subsets | `gray/hml.py` | | `hml3d/hml.npz` |
 | Workstation: videos of generated motion on the room map | `gray/animate.py` | | |
 | Workstation: a video with the views the models were given, the body as a mesh in the home's scene, and the planned camera's view (Blender) | `gray/film.py`, `gray/film_blender.py`, `gray/seen.py` | | |
+| Workstation: videos of a head-path model that plans from rendered clips of the reconstruction (head-v8), the body as a mesh in the Loc_08 scene (Blender) | `gray/rendered_film.py` (uses `gray/film.py`) | | workstation |
 | For every frame a later frame from nearly the same pose (targets for the comparator) | `gray/revisits.py` | `revisits.sbatch` | `revisits/<id>.npy` |
 | Does the comparator notice another frame than the true one? | `gray/alarm.py` | `alarm.sbatch` | `runs/<name>/alarm*.json` |
 | How far generated head paths go at each sampling setting | `gray/travel.py` | `once.sbatch` | `runs/<name>/travel.json` |

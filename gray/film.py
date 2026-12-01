@@ -41,42 +41,18 @@ def to_blender(points: np.ndarray) -> np.ndarray:
     return np.stack([points[..., 0], -points[..., 2], points[..., 1]], axis=-1)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--static", type=Path, required=True, help="the folder with the scene (scene.glb)")
-    parser.add_argument("--data", type=Path, required=True, help="the worker's data folder (videos/ and lens.json are used here)")
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--text", required=True)
-    parser.add_argument("--pos", type=float, nargs=3)
-    parser.add_argument("--fwd", type=float, nargs=3)
-    parser.add_argument("--spot", type=int, default=0)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--name", default=None)
-    parser.add_argument("--server", default="http://127.0.0.1:8771")
-    parser.add_argument("--scene", default="scene.glb")
-    parser.add_argument("--blender", default="blender")
-    args = parser.parse_args()
+def compose(reply: dict, rest: dict, views: dict, work: Path, target: Path, scene: Path, blender: str, words: dict, first_scene: Path | None = None) -> None:
+    """Render one reply of gray/scene_worker.py (or a dictionary like it) and write the video.
 
+    ``rest``: the rest-pose body mesh (Mesh.static of the worker). ``views``: the 400 x 400 pictures the models were given, by
+    how many frames before now (0, 15, 29). ``words``: the column title "given", the label "now" of the large picture, the line
+    "also" under the pictures, and "lines" for the right column. ``first_scene``: another scene file for the view from the
+    planned camera, rendered with its own colours as gray/rendered.py does (the painted reconstruction); "first" in ``words``
+    are then the two lines under that view.
+    """
     from PIL import Image, ImageDraw, ImageFont
 
-    from gray.seen import Seen
-
-    static, data = args.static.expanduser(), args.data.expanduser()
-    if args.pos is None:
-        tracks = [t for t in sorted((data / "tracks").glob("*.npz")) if (data / "videos" / t.stem / "preview_rgb.mp4").exists()]
-        track = np.load(tracks[(7 * args.spot) % len(tracks)])
-        valid = np.flatnonzero(track["valid"])
-        pose = track["pose"][valid[(len(valid) * (1 + args.spot % 9)) // 11]]
-        row3 = np.cross(pose[3:6], pose[6:9])  # third row of the camera-to-ground rotation; its third column is where the camera looks
-        args.pos, args.fwd = [float(pose[0]), float(pose[1] + track["floor"][0]), float(pose[2])], [float(pose[5]), 0.0, float(row3[2])]
-    reply = ask(args.server, "/api/generate", {"pos": args.pos, "fwd": args.fwd, "text": args.text, "seed": args.seed})
-    if "error" in reply:
-        raise SystemExit(reply["error"])
-    rest = ask(args.server, "/api/body")
-    name = args.name or "-".join(args.text.lower().replace(".", "").split()[:6])
-    work = args.out.expanduser() / name
     work.mkdir(parents=True, exist_ok=True)
-
     count, floor = reply["frames"], reply["floor_m"]
     skin = np.array(reply["skin"]).reshape(count, 22, 3, 4)
     vertices = np.array(rest["vertices_mm"], dtype=np.float64).reshape(-1, 3) / 1000
@@ -99,14 +75,16 @@ def main() -> None:
     eye = [float(centre[0] + side[0] * reach * 0.75), float(centre[1] + side[1] * reach * 0.75), float(floor + reach * 1.25)]
     np.save(work / "verts.npy", to_blender(posed).astype(np.float32))
     np.save(work / "faces.npy", np.array(rest["faces"]).reshape(-1, 3))
-    (work / "scene.json").write_text(json.dumps({"scene": str(static / args.scene), "path": path.tolist(), "axes": blender_axes.reshape(-1, 9).tolist(), "floor": floor,
+    (work / "scene.json").write_text(json.dumps({"scene": str(scene), "path": path.tolist(), "axes": blender_axes.reshape(-1, 9).tolist(), "floor": floor,
                                                   "centre": centre.tolist(), "eye": eye, "third_size": [760, 760], "first_size": [400, 400], "view": VIEW}))
     (work / "reply.json").write_text(json.dumps({key: value for key, value in reply.items() if key not in ("skin", "image_jpeg", "recorded_jpeg")}))
-    subprocess.run([args.blender, "-b", "-P", str(Path(__file__).with_name("film_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
-
-    seen = Seen(data / "videos", data / "lens.json")
-    match = reply["match"]
-    views = {back: Image.fromarray(seen.view(match["sequence"], match["feature"] - back, 400)) for back in (0, 15, 29)}
+    subprocess.run([blender, "-b", "-P", str(Path(__file__).with_name("film_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
+    if first_scene is not None:
+        own = work / "first_own"
+        own.mkdir(exist_ok=True)
+        (own / "scene.json").write_text(json.dumps({"scene": str(first_scene), "at": path.tolist(), "axes": blender_axes.reshape(-1, 9).tolist(),
+                                                    "names": [f"../first/{f:04d}.png" for f in range(len(path))], "view": VIEW, "size": 400, "gamma": 2.2}))
+        subprocess.run([blender, "-b", "-P", str(Path(__file__).with_name("rendered_blender.py")), "--", str(own)], check=True, stdout=subprocess.DEVNULL)
 
     found = subprocess.run(["fc-match", "-f", "%{file}", "sans"], capture_output=True, text=True).stdout.strip()
 
@@ -126,39 +104,84 @@ def main() -> None:
     for f in range(count):
         page = Image.new("RGB", (wide, high), paper)
         draw = ImageDraw.Draw(page)
-        draw.text((30, 22), "Given to the models", font=font(22, True), fill=ink)
+        draw.text((30, 22), words["given"], font=font(22, True), fill=ink)
         draw.text((470, 22), "Generated: head path and body", font=font(22, True), fill=ink)
         draw.text((1250, 22), "From the planned camera", font=font(22, True), fill=ink)
         y = 66
         draw.text((30, y), "Prompt", font=font(14), fill=soft)
-        for line in textwrap.wrap(f"\"{reply['text']}\"", 34):
-            y += 26
-            draw.text((30, y), line, font=font(20, True), fill=ink)
+        prompt = textwrap.wrap(f"\"{reply['text']}\"", 34)
+        small = len(prompt) > 3  # a long sentence is set smaller, so that the pictures below keep their place
+        prompt = textwrap.wrap(f"\"{reply['text']}\"", 46)[:4] if small else prompt
+        y += 26 - (19 if small else 26)
+        for line in prompt:
+            y += 19 if small else 26
+            draw.text((30, y), line, font=font(15 if small else 20, True), fill=ink)
         y += 44
-        draw.text((30, y), "Camera view now", font=font(14), fill=soft)
+        draw.text((30, y), words["now"], font=font(14), fill=soft)
         page.paste(views[0], (30, y + 22))
         y += 22 + 400 + 14
         draw.text((30, y), "1 s before", font=font(14), fill=soft)
         draw.text((235, y), "2 s before", font=font(14), fill=soft)
         page.paste(views[15].resize((195, 195)), (30, y + 22))
         page.paste(views[29].resize((195, 195)), (235, y + 22))
-        draw.text((30, high - 40), "plus its own head poses and body of those 2 s", font=font(13), fill=soft)
+        draw.text((30, high - 40), words["also"], font=font(13), fill=soft)
         page.paste(Image.open(work / "third" / f"{f:04d}.png").convert("RGB"), (470, 66))
         draw.text((470, 836), "orange: planned camera path (and its trace on the floor); blue: generated body. Walls are drawn see-through.", font=font(13), fill=soft)
         page.paste(Image.open(work / "first" / f"{min(f // 2, len(camera) - 1):04d}.png").convert("RGB"), (1250, 66))
-        draw.text((1250, 476), "the scene model rendered from the planned", font=font(13), fill=soft)
-        draw.text((1250, 494), "camera poses (body hidden)", font=font(13), fill=soft)
+        under = words.get("first", ("the scene model rendered from the planned", "camera poses (body hidden)"))
+        draw.text((1250, 476), under[0], font=font(13), fill=soft)
+        draw.text((1250, 494), under[1], font=font(13), fill=soft)
         seconds = f / reply["fps"]
         draw.text((1250, 560), f"{seconds:0.1f} s", font=font(40, True), fill=ink)
         draw.rectangle((1250, 620, 1650, 628), fill=(225, 224, 217))
         draw.rectangle((1250, 620, 1250 + int(400 * (f + 1) / count), 628), fill=(42, 120, 214))
-        for i, line in enumerate((f"pelvis travels {reply['travel_m']} m in 5 s", f"head joint {reply['head_to_camera_cm']} cm from the planned camera",
-                                  f"starts from a recorded frame {match['distance_m']} m from the spot", "head path: head-v5   body: motion-v1")):
+        for i, line in enumerate((f"pelvis travels {reply['travel_m']} m in 5 s", f"head joint {reply['head_to_camera_cm']} cm from the planned camera", *words["lines"])):
             draw.text((1250, 650 + 24 * i), line, font=font(15), fill=soft)
         page.save(work / "frames" / f"{f:04d}.png")
-    target = args.out.expanduser() / f"{name}.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(reply["fps"]), "-i", str(work / "frames" / "%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", str(target)], check=True)
     print(f"wrote {target}", flush=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--static", type=Path, required=True, help="the folder with the scene (scene.glb)")
+    parser.add_argument("--data", type=Path, required=True, help="the worker's data folder (videos/ and lens.json are used here)")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--text", required=True)
+    parser.add_argument("--pos", type=float, nargs=3)
+    parser.add_argument("--fwd", type=float, nargs=3)
+    parser.add_argument("--spot", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--name", default=None)
+    parser.add_argument("--server", default="http://127.0.0.1:8771")
+    parser.add_argument("--scene", default="scene.glb")
+    parser.add_argument("--blender", default="blender")
+    args = parser.parse_args()
+
+    from gray.seen import Seen
+
+    static, data = args.static.expanduser(), args.data.expanduser()
+    if args.pos is None:
+        tracks = [t for t in sorted((data / "tracks").glob("*.npz")) if (data / "videos" / t.stem / "preview_rgb.mp4").exists()]
+        track = np.load(tracks[(7 * args.spot) % len(tracks)])
+        valid = np.flatnonzero(track["valid"])
+        pose = track["pose"][valid[(len(valid) * (1 + args.spot % 9)) // 11]]
+        row3 = np.cross(pose[3:6], pose[6:9])  # third row of the camera-to-ground rotation; its third column is where the camera looks
+        args.pos, args.fwd = [float(pose[0]), float(pose[1] + track["floor"][0]), float(pose[2])], [float(pose[5]), 0.0, float(row3[2])]
+    reply = ask(args.server, "/api/generate", {"pos": args.pos, "fwd": args.fwd, "text": args.text, "seed": args.seed})
+    if "error" in reply:
+        raise SystemExit(reply["error"])
+    rest = ask(args.server, "/api/body")
+    name = args.name or "-".join(args.text.lower().replace(".", "").split()[:6])
+    work = args.out.expanduser() / name
+    from PIL import Image
+
+    seen = Seen(data / "videos", data / "lens.json")
+    match = reply["match"]
+    views = {back: Image.fromarray(seen.view(match["sequence"], match["feature"] - back, 400)) for back in (0, 15, 29)}
+    compose(reply, rest, views, work, args.out.expanduser() / f"{name}.mp4", static / args.scene, args.blender,
+            {"given": "Given to the models", "now": "Camera view now", "also": "plus its own head poses and body of those 2 s",
+             "lines": (f"starts from a recorded frame {match['distance_m']} m from the spot", "head path: head-v5   body: motion-v1")})
 
 
 if __name__ == "__main__":
