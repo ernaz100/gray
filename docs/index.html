@@ -219,6 +219,12 @@ td.best { font-weight: 600; }
 .vj-split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: stretch; margin: .8rem 0 1.6rem; max-width: 1300px; }
 .vj-split .chart { margin: 0; max-width: none; }
 @media (max-width: 900px) { .vj-split { grid-template-columns: 1fr; } }
+.vj-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: .8rem 0 .5rem; max-width: 1300px; }
+.vj-duo .chart { margin: 0; max-width: none; }
+.vj-duo h4 .vj-tag { margin-left: .5rem; font-size: .74rem; vertical-align: 1px; }
+.vj-duo .row { grid-template-columns: minmax(120px, 230px) 1fr; }
+@media (max-width: 900px) { .vj-duo { grid-template-columns: 1fr; } }
+.vj-facts.row { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); max-width: 1300px; margin: .8rem 0 1.6rem; }
 .vj-facts { display: grid; gap: .7rem; }
 .vj-fact { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .7rem .95rem; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .8rem; }
 .vj-big { font-size: 1.7rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -759,20 +765,23 @@ td.best { font-weight: 600; }
   <h2><span class="vj-n">2</span>Real scene against our reconstruction</h2>
   <div class="card shot vj-sheet"><a href="img/vjepa-render.jpg"><img src="img/vjepa-render.jpg" alt="Eight real frames above the renders of the reconstructed scene from the same camera poses" loading="lazy"></a>
     <span class="vj-rowlab top">real</span><span class="vj-rowlab bottom">reconstruction, same camera pose</span></div>
-  <div class="vj-split">
-    <div class="chart" data-chart="vjsim">
-      <h4>How similar are the features to the real ones?</h4>
-      <p class="csub">Cosine to the real view, Loc_08. With V-JEPA the reconstruction is as close as the next second; with DINOv3 it is nearly as far as another place.</p>
-      <div class="clegend"><span>V-JEPA 2</span><span class="s2">DINOv3</span></div>
+  <div class="vj-duo">
+    <div class="chart" data-chart="vjsim-v">
+      <h4>V-JEPA 2 <span class="vj-tag good">real and reconstruction are similar</span></h4>
+      <p class="csub">Cosine to the features of the real view. The reconstruction is as close as the next second.</p>
       <div class="rows"></div>
-      <p class="small" style="margin:.6rem 0 0">Not the same test: V-JEPA is the 7 x 7 grid of 60 clips rendered in Blender; DINOv3 is the class token of 3,239 frames rendered with pyrender (19 Nov).</p>
     </div>
-    <div class="vj-facts">
-      <div class="vj-fact"><div class="vj-big">0.82 <small>vs 0.45</small></div><div class="vj-what">reconstruction against real: V-JEPA 2 vs DINOv3</div><div class="vj-tag warn">DINOv3 is not similar</div></div>
-      <div class="vj-fact"><div class="vj-big">93 %</div><div class="vj-what">of real clips pick out their own render among 60</div><div class="vj-tag good">chance 1.7 %</div></div>
-      <div class="vj-fact"><div class="vj-big">10.9 <small>vs 10.1 %</small></div><div class="vj-what">through something, planned from the render vs the real clip</div><div class="vj-tag same">keeps working</div></div>
-      <div class="vj-fact"><div class="vj-big">+7.6 cm</div><div class="vj-what">further from the recorded path when planned from the render</div><div class="vj-tag warn">the picture matters</div></div>
+    <div class="chart" data-chart="vjsim-d">
+      <h4>DINOv3 <span class="vj-tag warn">real and reconstruction are not similar</span></h4>
+      <p class="csub">Cosine to the features of the real view. The reconstruction is nearly as far as another place.</p>
+      <div class="rows"></div>
     </div>
+  </div>
+  <p class="small">Loc_08. V-JEPA 2: the 7 x 7 grid of 60 clips, rendered in Blender. DINOv3: the class token of 3,239 frames, rendered with pyrender (19 Nov). Not the same test.</p>
+  <div class="vj-facts row">
+    <div class="vj-fact"><div class="vj-big">93 %</div><div class="vj-what">of real V-JEPA clips pick out their own render among 60</div><div class="vj-tag good">chance 1.7 %</div></div>
+    <div class="vj-fact"><div class="vj-big">10.9 <small>vs 10.1 %</small></div><div class="vj-what">through something, head-v8 planning from the render vs the real clip</div><div class="vj-tag same">keeps working</div></div>
+    <div class="vj-fact"><div class="vj-big">+7.6 cm</div><div class="vj-what">further from the recorded path when planned from the render</div><div class="vj-tag warn">the picture matters</div></div>
   </div>
 
   <h2><span class="vj-n">3</span>Samples in unseen homes</h2>
@@ -1142,18 +1151,18 @@ paired("vjepa", [
   ["Ends near the place, not in view", 45.0, 45.4, "1,359 moments"],
   ["Reaches the named object", 61.0, 51.7, "58 moments"],
 ], 100, " %", "DINOv3", "V-JEPA 2");
-for (const box of document.querySelectorAll('[data-chart="vjsim"] .rows')) {
-  for (const [label, ours, dino] of [["The reconstruction, same camera pose", 0.82, 0.45], ["The real view 1 s later", 0.80, 0.80], ["Somewhere else in the home", 0.65, 0.34]]) {
-    const row = document.createElement("div"); row.className = "row pair";
-    const text = document.createElement("div"); text.className = "name"; text.textContent = label;
-    const track = document.createElement("div"); track.className = "track";
-    for (const [value, cls, vcls] of [[ours, "", ""], [dino, "s2", "v2"]]) {
-      const b = document.createElement("div"); b.className = "bar " + cls; b.style.width = (value * 86) + "%";
-      const v = document.createElement("div"); v.className = "val " + vcls; v.style.left = (value * 86) + "%"; v.textContent = value.toFixed(2);
-      track.append(b, v);
+for (const [name, rows] of [["vjsim-v", [["Real against reconstruction", 0.82, true], ["Real against real 1 s later", 0.80], ["Real against elsewhere in the home", 0.65]]],
+                           ["vjsim-d", [["Real against reconstruction", 0.45, true], ["Real against real 1 s later", 0.80], ["Real against elsewhere in the home", 0.34]]]]) {
+  for (const box of document.querySelectorAll('[data-chart="' + name + '"] .rows')) {
+    for (const [label, value, main] of rows) {
+      const row = document.createElement("div"); row.className = "row";
+      const text = document.createElement("div"); text.className = "name"; text.textContent = label; if (main) { text.style.color = "var(--ink)"; text.style.fontWeight = "600"; }
+      const track = document.createElement("div"); track.className = "track";
+      const b = document.createElement("div"); b.className = "bar" + (main ? (name === "vjsim-d" ? " s2" : "") : " mute"); b.style.width = (value * 86) + "%";
+      const v = document.createElement("div"); v.className = "val"; v.style.left = (value * 86) + "%"; v.textContent = value.toFixed(2); if (main) v.style.fontWeight = "600";
+      track.append(b, v); row.append(text, track); box.append(row);
+      hover(row, label + ": cosine " + value.toFixed(2) + ".");
     }
-    row.append(text, track); box.append(row);
-    hover(row, label + ": cosine to the real view, V-JEPA 2 " + ours.toFixed(2) + ", DINOv3 " + dino.toFixed(2) + ".");
   }
 }
 single("dest", [
