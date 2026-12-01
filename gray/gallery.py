@@ -110,7 +110,8 @@ def egoprimo(run: Path, batch: dict, listing: dict, cache: Path, draws: int, dev
         image[b, 0] = torch.from_numpy(np.array(np.load(cache / name / "dino.npy", mmap_mode="r")[int(batch["now"][b])], dtype=np.float32))
         sentence[b] = torch.from_numpy(np.array(np.load(cache / name / "text_sentence.npy", mmap_mode="r")[int(listing["sentence"][row])], dtype=np.float32))
     given = {"motion": torch.zeros(size, ego.TOKENS, 36), "image": image, "head": torch.zeros(size, ego.TOKENS, 9), "has_text": torch.ones(size, dtype=torch.bool),
-             "text": batch["text"][:, : ego.MAX_TEXT].cpu(), "sentence": sentence, "text_valid": batch["text_valid"][:, : ego.MAX_TEXT].cpu()}
+             "text": batch["text"][:, : ego.MAX_TEXT].cpu(), "sentence": sentence, "text_valid": batch["text_valid"][:, : ego.MAX_TEXT].cpu(),
+             "length": torch.full((size,), ego.TOKENS), "image_ok": torch.ones(size, dtype=torch.bool), "head_ok": torch.ones(size, dtype=torch.bool)}  # a whole Nymeria window
     given = ego.to_device(given, device)
     here = batch["pose"][:, NOW].double().cpu().numpy()
     yaw = frames.heading(batch["pose"][:, NOW, 3:]).double().cpu().numpy()
