@@ -38,6 +38,7 @@ map (`gray/ground.py`: walls, plus what Aria measured in the same place in most 
 | `head-v5`, 4 steps | 28.5 % | 61.6 % |
 | **`head-v5`, 4 steps, half the starting noise (the planner)** | **17.5 %** | **61.0 %** |
 | `head-v8`: V-JEPA 2 clips in place of all DINOv3 inputs, planner | 17.0 % | 51.7 % |
+| `head-v9`: DINOv3 as in head-v5 plus V-JEPA history and grid, planner | 17.6 % | 57.8 % |
 | Recorded paths | 7.3 % | |
 
 - It goes when told in 85.5 % of the cases (people 92.0 %), reaches a named object in 61 %
