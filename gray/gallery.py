@@ -3,24 +3,24 @@
 
     python -m gray.gallery --run <runs>/head-v5 --out <folder>
 
-For some held-out moments that go 1 m or further and have a map, one picture each. ``--named`` of them are moments whose
-sentence names an object the map has and where the person really walks up to it (starts 1.5 m or further away, ends within
-1 m, as gray/score.py), so that one can see whether a path gets to its goal.
+For some held-out moments that go 1 m or further and have a map, one picture each. With the file of gray/recall.py
+(``--recall``) they are picked in groups, so that the limits show: the sentence names an object the map has and the person
+walks up to it (as gray/score.py), and that object is in view at now / not at now but within the 2 s the model is given /
+only seen before that / never seen before; and moments without such an object where the place the person ends is not in
+view during the 2 s given. Without the file: ``--named`` moments with such an object, and others.
 
-    view      the camera view at now with the sentence. Drawn into it, on the floor: our plans, EgoPriMo's paths and what the
-              person did, as far as they are in front of the camera; and the top of the named object. Below it what the camera
-              really showed 1 and 2.5 s later.
-    ours      the home from above (gray/ground.py) with ``--draws`` generated paths for the recorded sentence, sampled as the
-              planner is used (4 steps, half the starting noise). A path is green if it goes through nothing and red if it does
-              (a point in a blocked cell while moving, as gray/score.py). The recorded path is dashed. Furniture of the
-              annotated map (gray/layout.py) is outlined and labelled; the named object is blue.
-    EgoPriMo  the same map with as many draws of the EgoPriMo reimplementation (--ego-run; the head joint of its body), given
-              the frame at now and the sentence as in gray/versus_egoprimo.py. Dotted where a path goes through something.
-              Left out when the run or STEER's code is not there.
-    the end   what the camera really showed 5 s later, and the 2 m around where the person ended with the end of every path.
+    view          the camera view at now with the sentence and the group, and what the camera really showed 1 and 2.5 s later
+    ours          the home from above (gray/ground.py) with ``--draws`` generated paths for the recorded sentence, sampled as the
+                  planner is used (4 steps, half the starting noise). A path is green if it goes through nothing and red if it
+                  does (a point in a blocked cell while moving, as gray/score.py). The ground truth (the recorded path) is
+                  dashed. Furniture of the annotated map (gray/layout.py) is outlined and labelled; the named object is blue.
+    EgoPriMo      the same map with as many draws of the EgoPriMo reimplementation (--ego-run; the head joint of its body), given
+                  the frame at now and the sentence as in gray/versus_egoprimo.py. Dotted where a path goes through something.
+                  Left out when the run or STEER's code is not there.
+    the end       what the camera really showed 5 s later, and the 2 m around the end of the ground truth with the end of every path
 
 <out>/card-<n>.png and <out>/gallery.json (per moment: the sentence, how many paths are clear, the distance of each path's
-end to the named object and to where the person ended).
+end to the named object and to the end of the ground truth).
 """
 
 from __future__ import annotations
@@ -42,13 +42,17 @@ from gray.joint import to_device
 from gray.layout import CELL, HEAD, Layout
 from gray.moments import HISTORY, Moments, collate
 from gray.navigate import AWAY, NEAR, targets
-from gray.seen import VIEW, Seen
+from gray.seen import Seen
 from gray.tracks import to_world
 
 MOVING = 0.5  # metres per second, as gray/score.py
 GREEN, RED, ORANGE, BLUE = "#0a8f0a", "#d03b3b", "#e07b00", "#1f6fd0"
 SIDE = 448  # pixels of the camera view
-CLOSE = 2.0  # metres around where the person ended, in the last panel
+CLOSE = 2.0  # metres around the end of the ground truth, in the last panel
+# (what the card says, which target of gray/recall.py, frames before now it was last in view from .. to (-1: never), how many cards)
+GROUPS = (("the named object is in view now", "object_ago", 0, 0, 3), ("the named object is not in view now, but was within the 2 s given", "object_ago", 1, HISTORY - 1, 2),
+          ("the named object was last in view before the 2 s given", "object_ago", HISTORY, 10**9, 3), ("the named object was never in view before", "object_ago", -1, -1, 2),
+          ("no named object; where the ground truth ends was not in view in the 2 s given", "end_ago", HISTORY, 10**9, 2))
 
 
 def through(ground: Ground, path: np.ndarray) -> bool:
@@ -56,30 +60,6 @@ def through(ground: Ground, path: np.ndarray) -> bool:
     points = path[::3]
     moving = np.linalg.norm(np.diff(points[:, :2], axis=0, prepend=points[:1, :2]), axis=1) / 0.2 > MOVING
     return bool((ground.flags(points)["blocked"] & moving).any())
-
-
-def to_ground(position: np.ndarray, floor: float) -> np.ndarray:
-    """World positions (..., 3), +z up -> the track's ground frame (x, height above ``floor``, z); the inverse of gray.tracks.to_world."""
-    return np.stack([position[..., 0], position[..., 2] - floor, -position[..., 1]], axis=-1)
-
-
-class Camera:
-    """The pinhole view of gray/seen.py at one head pose (9,) of a track: where ground points lie in the picture."""
-
-    def __init__(self, pose: np.ndarray) -> None:
-        axes = frames.matrix(torch.from_numpy(pose[3:].astype(np.float64))).numpy()  # camera axes in columns
-        self.centre, self.forward = pose[:3].astype(np.float64), axes[:, 2]
-        # the picture is upright whichever way the sensor is mounted: its down is the sensor axis that points most downward
-        self.down = min((axes[:, 0], -axes[:, 0], axes[:, 1], -axes[:, 1]), key=lambda axis: axis[1])
-        self.right = np.cross(self.down, self.forward)
-        self.focal = SIDE / 2 / math.tan(math.radians(VIEW) / 2)
-
-    def pixels(self, points: np.ndarray) -> np.ndarray:
-        """Ground points (N, 3) -> pixels (N, 2); NaN for points not in front of the camera."""
-        offset = points - self.centre
-        depth = offset @ self.forward
-        depth = np.where(depth > 0.15, depth, np.nan)
-        return (SIDE - 1) / 2 + self.focal * np.stack([offset @ self.right, offset @ self.down], axis=1) / depth[:, None]
 
 
 def egoprimo(run: Path, batch: dict, listing: dict, cache: Path, draws: int, device: str, amp: bool) -> np.ndarray | None:
@@ -137,7 +117,8 @@ def main() -> None:
     parser.add_argument("--data", type=Path, default=None, help="a folder with cache/, tracks/, pinhole/, grids/, moments/, ground/, layout/, videos/ and lens.json: "
                         "use it in place of the cluster's paths (a workstation copy of some held-out recordings); only recordings that are there are used")
     parser.add_argument("--moments", type=int, default=12)
-    parser.add_argument("--named", type=int, default=8, help="how many of them name an object the map has that the person walks up to")
+    parser.add_argument("--named", type=int, default=8, help="without --recall: how many of them name an object the map has that the person walks up to")
+    parser.add_argument("--recall", type=Path, default=Path("/ptmp/enazaren/gray/runs/recall/recall.npz"), help="when each moment's goal was last in view (gray/recall.py), to pick the moments in groups")
     parser.add_argument("--draws", type=int, default=8)
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
@@ -190,26 +171,38 @@ def main() -> None:
         numbers = d["furniture"][int(d["level"][window])][at[:, 1], at[:, 0]] - 1
         return cells, d["furniture_high"][numbers], " / ".join(sorted({str(c).lower() for c in d["furniture_category"][numbers]}))
 
-    # moments whose named object the person really walks up to, then others
     rng = np.random.default_rng(args.seed)
-    aimed, plain, looked = [], [], 0
-    for i in rng.permutation(len(data)):
-        row = int(data.rows[i])
-        if len(aimed) >= args.named and len(plain) >= args.moments - args.named:
-            break
-        if listing["destination"][row] != "" and len(aimed) < args.named and looked < 5000:
-            looked += 1
-            found = goal(row)
-            if found is not None:
-                track, now = recording(str(listing["sequence"][row]))[1], int(listing["now"][row])
-                gap = [float(np.linalg.norm(found[0] - to_world(track["pose"][f, :3], track["floor"][f])[:2], axis=1).min()) for f in (now, now + 75)]
-                if gap[0] >= AWAY and gap[1] <= NEAR:
-                    aimed.append(int(i))
-                    continue
-        if len(plain) < args.moments - args.named:
-            plain.append(int(i))
-    picked = aimed + plain + [int(i) for i in rng.permutation(len(data)) if i not in aimed and i not in plain][: args.moments - len(aimed) - len(plain)]
-    print(f"{len(aimed)} moments with a named object the person walks up to ({looked:,d} sentences with a destination looked at), {len(picked) - len(aimed)} others", flush=True)
+    picked, group = [], []
+    if args.recall.exists() and args.data is None:  # in groups, by when the goal was last in view
+        seen_before = np.load(args.recall)
+        ago = {key: dict(zip(seen_before["row"].tolist(), seen_before[key].tolist())) for key in ("object_ago", "end_ago")}
+        order = rng.permutation(len(data))
+        for title, key, low, high, count in GROUPS:
+            fits = [int(i) for i in order if int(i) not in picked and low <= ago[key].get(int(data.rows[i]), -2) <= high
+                    and (key == "object_ago" or ago["object_ago"].get(int(data.rows[i]), -2) == -2) and (key == "end_ago" or goal(int(data.rows[i])) is not None)][:count]
+            picked += fits
+            group += [title] * len(fits)
+            print(f"{len(fits)} moments: {title}", flush=True)
+    else:  # moments whose named object the person really walks up to, then others
+        aimed, plain, looked = [], [], 0
+        for i in rng.permutation(len(data)):
+            row = int(data.rows[i])
+            if len(aimed) >= args.named and len(plain) >= args.moments - args.named:
+                break
+            if listing["destination"][row] != "" and len(aimed) < args.named and looked < 5000:
+                looked += 1
+                found = goal(row)
+                if found is not None:
+                    track, now = recording(str(listing["sequence"][row]))[1], int(listing["now"][row])
+                    gap = [float(np.linalg.norm(found[0] - to_world(track["pose"][f, :3], track["floor"][f])[:2], axis=1).min()) for f in (now, now + 75)]
+                    if gap[0] >= AWAY and gap[1] <= NEAR:
+                        aimed.append(int(i))
+                        continue
+            if len(plain) < args.moments - args.named:
+                plain.append(int(i))
+        picked = aimed + plain
+        group = ["the sentence names an object the person walks up to"] * len(aimed) + [""] * len(plain)
+        print(f"{len(aimed)} moments with a named object the person walks up to ({looked:,d} sentences with a destination looked at), {len(plain)} others", flush=True)
     batch = to_device(collate([data[i] for i in picked]), device)
     size = len(picked)
     generator = torch.Generator(device=device)
@@ -245,7 +238,7 @@ def main() -> None:
         extent = (d["origin"][0], d["origin"][0] + image.shape[1] * CELL, d["origin"][1], d["origin"][1] + image.shape[0] * CELL)
         everything = np.concatenate([future[:, :2], *[p[:, :2] for p in mine + other]])
         half = max(2.5, float(np.abs(everything - here[:2]).max()) + 0.6)
-        found = goal(row)
+        found = goal(row) if not group[b].startswith("no named object") else None
         cells = found[0] if found is not None else None
         named = found[2] if found is not None else ""
         pieces = None  # the furniture of the annotated map on this storey
@@ -288,30 +281,13 @@ def main() -> None:
         figure = plt.figure(figsize=(25, 7.6))
         grid = figure.add_gridspec(4, 19, hspace=0.35, wspace=0.6)
 
-        # the camera view at now, with the paths on the floor and the top of the named object
         view = figure.add_subplot(grid[:3, 0:5])
         try:
             view.imshow(seen.view(name, now, SIDE))
-            camera = Camera(pose[b, NOW])
-            if found is not None:
-                top = camera.pixels(to_ground(np.concatenate([cells, found[1][:, None]], axis=1), floor[now]))
-                view.scatter(top[:, 0], top[:, 1], s=7, color=BLUE, alpha=0.45, linewidths=0)
-
-            def trail(path, **style):
-                on_floor = to_ground(path, floor[now]) * np.array([1.0, 0.0, 1.0])
-                view.plot(*camera.pixels(on_floor).T, **style)
-
-            for path, hit in zip(other, other_hits):
-                trail(path, color=ORANGE, linewidth=1.6, alpha=0.9, linestyle=":" if hit else "-")
-            for path, hit in zip(mine, hits):
-                trail(path, color=RED if hit else GREEN, linewidth=1.8, alpha=0.9)
-            trail(future, color="white", linewidth=3.2)
-            trail(future, color="black", linewidth=1.8, linestyle="--")
-            view.set(xlim=(0, SIDE - 1), ylim=(SIDE - 1, 0))
         except Exception as error:  # noqa: BLE001
             view.text(0.1, 0.5, f"no frame: {type(error).__name__}")
         view.axis("off")
-        view.set_title("camera view now, the paths drawn on the floor" + (f"; blue: the {named}" if named else ""), fontsize=11, loc="left")
+        view.set_title("camera view now", fontsize=11, loc="left")
         later = figure.add_subplot(grid[3, 0:5])
         try:
             later.imshow(np.concatenate([seen.view(name, now + ahead, 224) for ahead in (15, 37)], axis=1))
@@ -329,7 +305,7 @@ def main() -> None:
         line(ours_axis, future, color="black", linewidth=2.2, linestyle="--")
         ours_axis.plot([], [], color=GREEN, linewidth=2.2, label="plan, clear")
         ours_axis.plot([], [], color=RED, linewidth=2.2, label="plan, goes through something")
-        ours_axis.plot([], [], color="black", linewidth=2.2, linestyle="--", label="what the person did")
+        ours_axis.plot([], [], color="black", linewidth=2.2, linestyle="--", label="ground truth")
         if cells is not None:
             ours_axis.scatter([], [], s=30, color=BLUE, alpha=0.5, label=f"named: {named}")
         ours_axis.legend(fontsize=9, loc="upper right", framealpha=0.9)
@@ -343,7 +319,7 @@ def main() -> None:
             line(ego_axis, future, color="black", linewidth=2.2, linestyle="--")
             ego_axis.plot([], [], color=ORANGE, linewidth=2.2, label="its head, clear")
             ego_axis.plot([], [], color=ORANGE, linewidth=2.2, linestyle=":", label="its head, goes through something")
-            ego_axis.plot([], [], color="black", linewidth=2.2, linestyle="--", label="what the person did")
+            ego_axis.plot([], [], color="black", linewidth=2.2, linestyle="--", label="ground truth")
             ego_axis.legend(fontsize=9, loc="upper right", framealpha=0.9)
         else:
             ego_axis.axis("off")
@@ -358,7 +334,7 @@ def main() -> None:
         last.axis("off")
         last.set_title("what the camera really showed at the end (5 s)", fontsize=11, loc="left")
         close = figure.add_subplot(grid[2:, 15:19])
-        room(close, f"where the paths end ({CLOSE:g} m around the person's end)", centre=end[:2], reach=CLOSE, labels=8)
+        room(close, f"where the paths end ({CLOSE:g} m around the ground truth's end)", centre=end[:2], reach=CLOSE, labels=8)
         close.plot(future[:, 0], future[:, 1], color="black", linewidth=1.5, linestyle="--")
         close.add_patch(plt.Circle(end[:2], NEAR, fill=False, color="black", linewidth=0.8, linestyle=":"))
         outside = 0
@@ -367,13 +343,14 @@ def main() -> None:
                 outside += bool(np.abs(path[-1, :2] - end[:2]).max() > CLOSE)
                 close.scatter(path[-1, 0], path[-1, 1], s=46, marker=marker, color=colour or (RED if hit else GREEN), edgecolor="white", linewidths=0.6, zorder=5)
         close.scatter(end[0], end[1], s=170, marker="*", color="black", edgecolor="white", zorder=6)
-        close.set_xlabel(f"star: the person; circles: ours; diamonds: EgoPriMo; dotted: {NEAR:g} m" + (f"; {outside} ends outside" if outside else ""), fontsize=8)
+        close.set_xlabel(f"star: ground truth; circles: ours; diamonds: EgoPriMo; dotted: {NEAR:g} m" + (f"; {outside} ends outside" if outside else ""), fontsize=8)
 
-        figure.suptitle("\n".join(textwrap.wrap(f"\"{sentence}\"", 160)[:2]), fontsize=15, x=0.125, ha="left", y=0.99)
+        figure.suptitle("\n".join(textwrap.wrap(f"\"{sentence}\"", 160)[:2] + ([group[b].replace("the named object", f"the {named}" if named else "the named object")] if group[b] else [])),
+                        fontsize=15, x=0.125, ha="left", y=1.03 if group[b] else 0.99)
         figure.savefig(args.out / f"card-{b:02d}.png", dpi=70, bbox_inches="tight", facecolor="white")
         plt.close(figure)
         apart = lambda paths: [float(np.linalg.norm(p[-1, :2] - end[:2])) for p in paths]  # noqa: E731
-        report.append({"card": f"card-{b:02d}.png", "sequence": name, "location": location[name], "sentence": sentence, "named": named, "draws": len(hits),
+        report.append({"card": f"card-{b:02d}.png", "sequence": name, "location": location[name], "sentence": sentence, "group": group[b], "named": named, "draws": len(hits),
                        "clear": clear, "end_to_named_m": ends, "end_to_recorded_end_m": apart(mine), "travel_m": [length(p) for p in mine],
                        "egoprimo_clear": sum(not h for h in other_hits) if other else None, "egoprimo_end_to_named_m": other_ends,
                        "egoprimo_end_to_recorded_end_m": apart(other) if other else None, "egoprimo_travel_m": [length(p) for p in other] if other else None,
