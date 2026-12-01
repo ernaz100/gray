@@ -198,6 +198,14 @@ svg.diag text.alarm { fill: #d98a1f; font: 600 12.5px system-ui, sans-serif; }
 .legend .k-given::before { background: var(--accent); box-shadow: 0 0 0 2px var(--ink); }
 /* end summary diagrams */
 td.best { font-weight: 600; }
+.picker-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .5rem 0; }
+.picker-bar .lab { font-size: .8rem; color: var(--muted); min-width: 4.2rem; }
+.picker-bar button { font: inherit; font-size: .86rem; padding: .3rem .75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.picker-bar button:hover { background: var(--accent-bg); }
+.picker-bar button[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.picker-bar button.step { padding: .3rem .6rem; }
+.picker.on h3 { margin-top: .9rem; }
+.picker [hidden] { display: none !important; }
 .card.shot { max-width: 1500px; margin: .8rem 0 1.1rem; }
 .card.shot img { cursor: zoom-in; }
 </style></head>
@@ -483,6 +491,7 @@ td.best { font-weight: 600; }
   </div>
   <p class="small">Twelve samples were drawn at random from four held-out homes; eight are shown, chosen to cover what goes well and what does not. Click a picture for full size.</p>
 
+  <div class="picker">
   <h3>Goes well</h3>
   <div class="card shot"><a href="img/gallery/card-00.jpg"><img src="img/gallery/card-00.jpg" alt="Towards the kitchen area: 6 of 6 plans clear" loading="lazy"></a>
     <div class="cap"><div class="h">Towards the kitchen area: 6 of 6 plans clear</div><div class="p">The plans head where the person went, a little straighter. The other prompts fan out to the left, right and back from the same view.</div></div></div>
@@ -502,6 +511,7 @@ td.best { font-weight: 600; }
     <div class="cap"><div class="h">Beside a staircase: 0 of 6 clear</div><div class="p">The plans curve towards the stairs. The map is flat and marks a staircase as blocked, so the count is not reliable here; but the person went the other way.</div></div></div>
   <div class="card shot"><a href="img/gallery/card-03.jpg"><img src="img/gallery/card-03.jpg" alt="On the stairs: 1 of 6 clear" loading="lazy"></a>
     <div class="cap"><div class="h">On the stairs: 1 of 6 clear</div><div class="p">The person is walking up the stairs. Same caveat: the flat map cannot say whether a path on a staircase is valid.</div></div></div>
+  </div>
 
   <h2>Samples by whether the goal is in view: the V-JEPA model against EgoPriMo</h2>
   <div class="keys" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
@@ -512,7 +522,8 @@ td.best { font-weight: 600; }
   </div>
   <p class="small">Twelve held-out moments, picked at random within five groups by when the goal was last in view (<code>gray/recall.py</code>; the test checks walls, not furniture). "At the goal": the path ends within 1 m of the named object. Two or three samples per group show kinds of failure, not rates. Made on 1 December with <code>gray/gallery.py</code>. Click a picture for full size.</p>
 
-  <h3>The named object is in view now</h3>
+  <div class="picker">
+  <h3 data-short="In view now">The named object is in view now</h3>
   <div class="card shot"><a href="img/gallery-v8/card-00.jpg"><img src="img/gallery-v8/card-00.jpg" alt="The table: ours 0 of 8 at the goal, EgoPriMo 4 of 8" loading="lazy"></a>
     <div class="cap"><div class="h">The table: ours 0 of 8 at the goal, EgoPriMo 4 of 8</div><div class="p">Loc_11. Go through nothing: ours 8 of 8, EgoPriMo 4 of 8.</div></div></div>
   <div class="card shot"><a href="img/gallery-v8/card-01.jpg"><img src="img/gallery-v8/card-01.jpg" alt="The table: ours 8 of 8 at the goal, EgoPriMo 3 of 8" loading="lazy"></a>
@@ -520,13 +531,13 @@ td.best { font-weight: 600; }
   <div class="card shot"><a href="img/gallery-v8/card-02.jpg"><img src="img/gallery-v8/card-02.jpg" alt="The wallart: ours 1 of 8 at the goal, EgoPriMo 0 of 8" loading="lazy"></a>
     <div class="cap"><div class="h">The wallart: ours 1 of 8 at the goal, EgoPriMo 0 of 8</div><div class="p">Loc_39. Go through nothing: ours 8 of 8, EgoPriMo 8 of 8. The goal is a false match: the lookup took a piece of wall art for the wall the sentence mentions.</div></div></div>
 
-  <h3>The named object is not in view now, but was within the 2 s given</h3>
+  <h3 data-short="Only within the 2 s given">The named object is not in view now, but was within the 2 s given</h3>
   <div class="card shot"><a href="img/gallery-v8/card-03.jpg"><img src="img/gallery-v8/card-03.jpg" alt="The bed: ours 8 of 8 at the goal, EgoPriMo 0 of 8" loading="lazy"></a>
     <div class="cap"><div class="h">The bed: ours 8 of 8 at the goal, EgoPriMo 0 of 8</div><div class="p">Loc_32. Go through nothing: ours 8 of 8, EgoPriMo 4 of 8.</div></div></div>
   <div class="card shot"><a href="img/gallery-v8/card-04.jpg"><img src="img/gallery-v8/card-04.jpg" alt="The refrigerator: ours 0 of 8 at the goal, EgoPriMo 0 of 8" loading="lazy"></a>
     <div class="cap"><div class="h">The refrigerator: ours 0 of 8 at the goal, EgoPriMo 0 of 8</div><div class="p">Loc_18. Go through nothing: ours 1 of 8, EgoPriMo 2 of 8. The refrigerator is out of view to the right; all 8 plans go the other way, 7 of them through furniture.</div></div></div>
 
-  <h3>The named object was last in view before the 2 s given</h3>
+  <h3 data-short="Seen earlier">The named object was last in view before the 2 s given</h3>
   <div class="card shot"><a href="img/gallery-v8/card-05.jpg"><img src="img/gallery-v8/card-05.jpg" alt="The table: ours 8 of 8 at the goal, EgoPriMo 5 of 8" loading="lazy"></a>
     <div class="cap"><div class="h">The table: ours 8 of 8 at the goal, EgoPriMo 5 of 8</div><div class="p">Loc_39. Go through nothing: ours 8 of 8, EgoPriMo 7 of 8.</div></div></div>
   <div class="card shot"><a href="img/gallery-v8/card-06.jpg"><img src="img/gallery-v8/card-06.jpg" alt="The couch: ours 8 of 8 at the goal, EgoPriMo 2 of 8" loading="lazy"></a>
@@ -534,17 +545,18 @@ td.best { font-weight: 600; }
   <div class="card shot"><a href="img/gallery-v8/card-07.jpg"><img src="img/gallery-v8/card-07.jpg" alt="The chair: ours 0 of 8 at the goal, EgoPriMo 1 of 8" loading="lazy"></a>
     <div class="cap"><div class="h">The chair: ours 0 of 8 at the goal, EgoPriMo 1 of 8</div><div class="p">Loc_11. Go through nothing: ours 8 of 8, EgoPriMo 6 of 8.</div></div></div>
 
-  <h3>The named object was never in view before</h3>
+  <h3 data-short="Never seen before">The named object was never in view before</h3>
   <div class="card shot"><a href="img/gallery-v8/card-08.jpg"><img src="img/gallery-v8/card-08.jpg" alt="The bed: ours 0 of 8 at the goal, EgoPriMo 3 of 8" loading="lazy"></a>
     <div class="cap"><div class="h">The bed: ours 0 of 8 at the goal, EgoPriMo 3 of 8</div><div class="p">Loc_32. Go through nothing: ours 8 of 8, EgoPriMo 6 of 8. The group label looks wrong here: a bed is visible in the camera image. The map has two beds, and the in-view test checks one cell of the object against the map&#x27;s walls.</div></div></div>
   <div class="card shot"><a href="img/gallery-v8/card-09.jpg"><img src="img/gallery-v8/card-09.jpg" alt="The bed: ours 8 of 8 at the goal, EgoPriMo 5 of 8" loading="lazy"></a>
     <div class="cap"><div class="h">The bed: ours 8 of 8 at the goal, EgoPriMo 5 of 8</div><div class="p">Loc_25. Go through nothing: ours 8 of 8, EgoPriMo 1 of 8.</div></div></div>
 
-  <h3>No named object; where the ground truth ends was not in view in the 2 s given</h3>
+  <h3 data-short="No named object">No named object; where the ground truth ends was not in view in the 2 s given</h3>
   <div class="card shot"><a href="img/gallery-v8/card-10.jpg"><img src="img/gallery-v8/card-10.jpg" alt="No named object: ours ends 0.9 m from the ground truth&#x27;s end, EgoPriMo 1.3 m" loading="lazy"></a>
     <div class="cap"><div class="h">No named object: ours ends 0.9 m from the ground truth&#x27;s end, EgoPriMo 1.3 m</div><div class="p">Loc_18. Go through nothing: ours 8 of 8, EgoPriMo 6 of 8.</div></div></div>
   <div class="card shot"><a href="img/gallery-v8/card-11.jpg"><img src="img/gallery-v8/card-11.jpg" alt="No named object: ours ends 0.4 m from the ground truth&#x27;s end, EgoPriMo 2.0 m" loading="lazy"></a>
     <div class="cap"><div class="h">No named object: ours ends 0.4 m from the ground truth&#x27;s end, EgoPriMo 2.0 m</div><div class="p">Loc_11. Go through nothing: ours 8 of 8, EgoPriMo 7 of 8.</div></div></div>
+  </div>
 
   <h2>What the samples show</h2>
   <div class="keys" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
@@ -1035,5 +1047,42 @@ single("body", [
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
   document.querySelectorAll("svg.diag.anim").forEach(svg => { svg.pauseAnimations(); svg.setCurrentTime(9.5); });
 }
+</script>
+<script>
+// Sample pickers: one sample at a time, chosen by group and by sample. Without this script every sample is listed.
+document.querySelectorAll('.picker').forEach(picker => {
+  const groups = [];
+  [...picker.children].forEach(el => {
+    if (el.tagName === 'H3') groups.push({ head: el, cards: [] });
+    else if (groups.length) groups[groups.length - 1].cards.push(el);
+  });
+  if (!groups.length) return;
+  const bar = (label) => { const d = document.createElement('div'); d.className = 'picker-bar'; const l = document.createElement('span'); l.className = 'lab'; l.textContent = label; d.append(l); return d; };
+  const button = (text, act, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (cls) b.className = cls; b.addEventListener('click', act); return b; };
+  const groupBar = bar('Group'), sampleBar = bar('Sample');
+  picker.prepend(groupBar, sampleBar);
+  picker.classList.add('on');
+  const flat = groups.flatMap((g, gi) => g.cards.map((_, ci) => [gi, ci]));
+  let at = 0;
+  const show = (index) => {
+    at = (index + flat.length) % flat.length;
+    const [gi, ci] = flat[at];
+    groups.forEach((g, i) => { g.head.hidden = i !== gi; g.cards.forEach((card, j) => { card.hidden = !(i === gi && j === ci); }); });
+    [...groupBar.querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-pressed', i === gi));
+    sampleBar.querySelectorAll('button').forEach(b => b.remove());
+    sampleBar.append(button('\u2190', () => show(at - 1), 'step'));
+    groups[gi].cards.forEach((card, j) => {
+      const title = (card.querySelector('.h')?.textContent || '').split(':')[0];
+      const b = button(`${j + 1} \u00b7 ${title}`, () => show(flat.findIndex(([a, c]) => a === gi && c === j)));
+      b.setAttribute('aria-pressed', j === ci);
+      sampleBar.append(b);
+    });
+    sampleBar.append(button('\u2192', () => show(at + 1), 'step'));
+    const count = document.createElement('button'); count.disabled = true; count.className = 'step'; count.style.border = 'none'; count.style.background = 'none';
+    count.textContent = `${at + 1} of ${flat.length}`; sampleBar.append(count);
+  };
+  groups.forEach((g, gi) => groupBar.append(button(`${g.head.dataset.short || g.head.textContent} (${g.cards.length})`, () => show(flat.findIndex(([a]) => a === gi)))));
+  show(0);
+});
 </script>
 </body></html>
