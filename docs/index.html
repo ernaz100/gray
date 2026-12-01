@@ -206,6 +206,36 @@ td.best { font-weight: 600; }
 .picker-bar button.step { padding: .3rem .6rem; }
 .picker.on h3 { margin-top: .9rem; }
 .picker [hidden] { display: none !important; }
+.vj-hero { background: linear-gradient(135deg, var(--accent-bg), transparent 70%); border: 1px solid var(--border); border-radius: 14px; padding: 1.3rem 1.5rem 1.4rem; margin: .2rem 0 1.6rem; }
+.vj-kicker { font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.vj-hero h2 { font-size: clamp(1.3rem, 2.4vw, 1.9rem); line-height: 1.2; margin: .35rem 0 1rem; max-width: 46ch; }
+.vj-verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .7rem; }
+.vj-verdict { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--muted); border-radius: 10px; padding: .6rem .85rem; }
+.vj-verdict b { display: block; font-size: 1rem; }
+.vj-verdict span { font-size: .84rem; color: var(--ink-2); }
+.vj-verdict.same, .vj-tag.same { --tone: #2a78d6; } .vj-verdict.good, .vj-tag.good { --tone: #1a9a4b; } .vj-verdict.warn, .vj-tag.warn { --tone: #d9822b; }
+.vj-verdict { border-left-color: var(--tone, var(--muted)); }
+.vj-n { display: inline-grid; place-items: center; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: var(--ink); color: var(--page); font-size: .85rem; margin-right: .55rem; vertical-align: 1px; }
+.vj-split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: stretch; margin: .8rem 0 1.6rem; max-width: 1300px; }
+.vj-split .chart { margin: 0; max-width: none; }
+@media (max-width: 900px) { .vj-split { grid-template-columns: 1fr; } }
+.vj-facts { display: grid; gap: .7rem; }
+.vj-fact { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .7rem .95rem; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .8rem; }
+.vj-big { font-size: 1.7rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.vj-big small { font-size: .9rem; font-weight: 500; color: var(--muted); }
+.vj-what { grid-column: 1; font-size: .84rem; color: var(--ink-2); }
+.vj-tag { grid-column: 2; grid-row: 1 / span 2; font-size: .76rem; font-weight: 600; color: var(--tone); border: 1px solid var(--tone); border-radius: 999px; padding: .15rem .6rem; white-space: nowrap; }
+.vj-sheet { position: relative; max-width: 1300px; overflow: hidden; }
+.vj-rowlab { position: absolute; left: .6rem; background: rgba(0,0,0,.62); color: #fff; font-size: .78rem; font-weight: 600; padding: .15rem .55rem; border-radius: 999px; }
+.vj-rowlab.top { top: .6rem; } .vj-rowlab.bottom { top: calc(50% + .6rem); }
+.vj-legend { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; align-items: center; font-size: .84rem; color: var(--ink-2); margin: .5rem 0 .8rem; }
+.vj-legend i { display: inline-block; width: 22px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.vj-legend i.dash { height: 0; border-top: 3px dashed var(--ink); border-radius: 0; }
+.vj-legend .vj-note { color: var(--muted); }
+.vj-more { margin: 1.6rem 0 0; border-top: 1px solid var(--hairline); padding-top: .8rem; max-width: 1000px; }
+.vj-more summary { cursor: pointer; font-weight: 600; font-size: .92rem; color: var(--ink-2); }
+.vj-more h4 { margin: 1rem 0 .3rem; font-size: .9rem; }
+.bar.mute { background: var(--axis); }
 .card.shot { max-width: 1500px; margin: .8rem 0 1.1rem; }
 .card.shot img { cursor: zoom-in; }
 </style></head>
@@ -712,86 +742,55 @@ td.best { font-weight: 600; }
 </section>
 
 <section data-tab="V-JEPA" id="vjepa" hidden>
-  <p class="lead">Can a video encoder replace the image encoder? <code>head-v8</code> is the head-path model with every DINOv3 input replaced by V-JEPA 2 features of the same 2 seconds. <b>It performs the same as the DINOv3 model, and its features of our reconstructed scene stay close to those of the real recording.</b> It is not better, so <code>head-v5</code> (DINOv3) stays the planner.</p>
-
-  <div class="tiles">
-    <div class="tile"><div class="label">Goes through something</div><div class="value">17.0 %</div><div class="note">DINOv3: 17.5 %</div></div>
-    <div class="tile"><div class="label">One draw from the recorded path</div><div class="value">46.6 cm</div><div class="note">DINOv3: 47.4 cm</div></div>
-    <div class="tile"><div class="label">Reaches the named object</div><div class="value">51.7 %</div><div class="note">DINOv3: 61.0 %; 58 moments</div></div>
-    <div class="tile"><div class="label">Render against real, image grid</div><div class="value">0.82</div><div class="note">cosine; the real clip 1 s later: 0.80</div></div>
+  <div class="vj-hero">
+    <div class="vj-kicker">head-v8 · video encoder in place of the image encoder</div>
+    <h2>V-JEPA 2 does the job of DINOv3, and holds up on our reconstructed scene.</h2>
+    <div class="vj-verdicts">
+      <div class="vj-verdict same"><b>Same performance</b><span>level on obstacles and path distance</span></div>
+      <div class="vj-verdict good"><b>Survives the render</b><span>reconstruction looks like the real scene to it</span></div>
+      <div class="vj-verdict warn"><b>Not better</b><span>weaker on named objects; DINOv3 stays the planner</span></div>
+    </div>
   </div>
 
-  <h2>What was changed</h2>
-  <p>For every frame that can be "now", one clip is encoded with V-JEPA 2 ViT-L (<code>facebook/vjepa2-vitl-fpc64-256</code>): 16 frames covering the 2 s up to now, the same pinhole view as for DINOv3, at 256 x 256 (<code>gray/vjepa.py</code>). From its tokens the model gets the last time slice as a 7 x 7 image grid at now, and the 8 time slices averaged over the image as the history. Everything else is as in <code>head-v5</code>: free distance as a training target, 40,000 steps. <code>head-v9</code> gives the model both encoders: the DINOv3 grid, plus the V-JEPA history and grid.</p>
-
-  <h2>The same performance as with DINOv3</h2>
-  <div class="chart" data-chart="vjepa">
-    <h4>DINOv3 against V-JEPA 2, the same 3,000 held-out moments</h4>
-    <p class="csub">Planner setting (4 sampling steps, half the starting noise). Homes never seen in training.</p>
-    <div class="clegend"><span>head-v5, DINOv3</span><span class="s2">head-v8, V-JEPA 2</span></div>
-    <div class="rows"></div>
+  <h2><span class="vj-n">1</span>Against DINOv3</h2>
+  <div class="vj-split">
+    <div class="chart" data-chart="vjepa">
+      <h4>3,000 held-out moments, homes never seen</h4>
+      <div class="clegend"><span>DINOv3 (head-v5)</span><span class="s2">V-JEPA 2 (head-v8)</span></div>
+      <div class="rows"></div>
+    </div>
+    <div class="vj-facts">
+      <div class="vj-fact"><div class="vj-big">17.0 <small>vs 17.5 %</small></div><div class="vj-what">paths that go through something</div><div class="vj-tag same">level</div></div>
+      <div class="vj-fact"><div class="vj-big">52 <small>vs 61 %</small></div><div class="vj-what">reach the object the sentence names</div><div class="vj-tag warn">worse · 58 moments</div></div>
+      <div class="vj-fact"><div class="vj-big">0.52 <small>vs 0.57 m</small></div><div class="vj-what">error reading free space in unseen rooms</div><div class="vj-tag good">slightly better</div></div>
+    </div>
   </div>
-  <table>
-    <tr><th></th><th>head-v5 (DINOv3)</th><th>head-v8 (V-JEPA 2)</th><th>head-v9 (both)</th></tr>
-    <tr><td>Goes through something, moments that go 1 m or further</td><td>17.5 %</td><td>17.0 %</td><td>17.6 %</td></tr>
-    <tr><td>One draw from the recorded path, all moments</td><td>47.4 cm</td><td>46.6 cm</td><td>47.4 cm</td></tr>
-    <tr><td>Goes 1 m or further when the recorded person does</td><td>84.2 %</td><td>84.4 %</td><td></td></tr>
-    <tr><td>Free-distance error on unseen homes, walkable / blocked</td><td>0.57 / 0.61 m</td><td>0.52 / 0.57 m</td><td>0.57 / 0.61 m</td></tr>
-    <tr><td>Named object reached (58 moments)</td><td class="best">61.0 %</td><td>51.7 %</td><td>57.8 %</td></tr>
-    <tr><td>Median distance to the object at the end</td><td class="best">0.68 m</td><td>1.00 m</td><td>0.83 m</td></tr>
-    <tr><td>Ends within 1 m of the place, place in view at now</td><td>63.7 %</td><td>65.4 %</td><td>63.1 %</td></tr>
-    <tr><td>... place not in view at now (1,359 moments)</td><td>45.0 %</td><td>45.4 %</td><td>43.5 %</td></tr>
-  </table>
-  <div class="callout"><div class="h">How to read it</div>
-    <ul class="tight">
-      <li><b>Level on obstacles and distance.</b> The differences (0.3 to 0.5 points, about 1 cm) are within what another seed would change.</li>
-      <li><b>Worse at finding the named object</b> (52 against 61 %). Only 58 moments, but it fits what V-JEPA is trained for: motion and layout more than what objects are.</li>
-      <li><b>Slightly better at reading unseen rooms</b> (free-distance error 0.52 against 0.57 m), the first input change that moved this measure at all.</li>
-      <li><b>No memory.</b> Both models drop from about 64 % to 45 % when the place the person goes to is not in view at now. The clip is the same 2 s.</li>
-      <li><b>Both encoders together give nothing more</b> (<code>head-v9</code>). The encoder is not what limits the model.</li>
-    </ul></div>
 
-  <h2>Features of the reconstructed scene against the real recording</h2>
-  <p>60 clips drawn at random from the recordings of Loc_08. For each frame the real pinhole view, and the painted mesh reconstruction of the home rendered in Blender from the same recorded camera pose. Both are encoded with V-JEPA 2 exactly as for <code>head-v8</code> (<code>gray/rendered.py</code>).</p>
-  <div class="card shot"><a href="img/vjepa-render.jpg"><img src="img/vjepa-render.jpg" alt="Eight real frames above the renders of the reconstructed scene from the same camera poses" loading="lazy"></a>
-    <div class="cap"><div class="h">Real frames (top) and the reconstruction rendered from the same camera pose (bottom)</div><div class="p">The renders lack the ceiling (black), people and hands, small objects and the real light; walls carry blotches from the painting.</div></div></div>
-  <table>
-    <tr><th>Cosine to the real clip (in brackets: after removing the mean over the real clips)</th><th>All tokens averaged</th><th>8 time slices (the history)</th><th>7 x 7 grid at now</th></tr>
-    <tr><td><b>The render along the same camera path</b></td><td>0.914 (0.53)</td><td class="best">0.905 (0.65)</td><td class="best">0.822 (0.62)</td></tr>
-    <tr><td>The real clip 1 s later</td><td>0.973 (0.82)</td><td>0.879 (0.52)</td><td>0.798 (0.56)</td></tr>
-    <tr><td>The real clip blurred (sigma 2 px)</td><td>0.824 (0.42)</td><td>0.832 (0.56)</td><td>0.841 (0.69)</td></tr>
-    <tr><td>A real clip from elsewhere in the home</td><td>0.832 (-0.04)</td><td>0.751 (0.04)</td><td>0.651 (0.24)</td></tr>
-    <tr><td>The render of elsewhere</td><td>0.818 (-0.01)</td><td>0.735 (0.04)</td><td>0.641 (0.23)</td></tr>
-  </table>
-  <p class="small">A real clip finds its own render among the 60 renders in 93 % (chance 1.7 %). The brackets matter because all clips of one home share most of the vector.</p>
-
-  <h3>Does the model plan the same from the render?</h3>
-  <p>200 Loc_08 moments that go 1 m or further. <code>head-v8</code> plans each twice, from the real clip and from the rendered one, with the same past poses, sentence and noise (8 draws).</p>
-  <table>
-    <tr><th></th><th>Real clip</th><th>Rendered clip</th></tr>
-    <tr><td>Mean distance to the recorded path</td><td>39.8 cm</td><td>47.4 cm</td></tr>
-    <tr><td>Goes 1 m or further</td><td>81.4 %</td><td>78.4 %</td></tr>
-    <tr><td>Path length</td><td>1.92 m</td><td>1.81 m</td></tr>
-    <tr><td>Goes through something</td><td>10.1 %</td><td>10.9 %</td></tr>
-    <tr><td>Two draws apart (path / end)</td><td>14.9 / 27.0 cm</td><td>15.0 / 27.3 cm</td></tr>
-  </table>
-  <div class="callout"><div class="h">How to read it</div>
-    <ul class="tight">
-      <li><b>The render is as near to the real clip as the real clip one second later</b>, for the two inputs the model is given (time slices, grid), and far from "elsewhere". It keeps where things are.</li>
-      <li><b>The model keeps working on the render:</b> paths are as varied, about as long, and go through things about as rarely. They are 7.6 cm (19 %) further from the recorded path.</li>
-      <li><b>Closer than DINOv3 was</b> on the same scene (class token: render 0.45, next second 0.80, elsewhere 0.34), but that was measured with other poses and another renderer, so it is not the same test. No DINOv3 model was run on rendered clips.</li>
-      <li><b>Limits:</b> one home, and a training home whose recordings the scene was painted from; 60 clips and 200 moments; open loop.</li>
-    </ul></div>
-
-  <h2>Samples in unseen homes, by whether the goal is in view</h2>
-  <div class="keys" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
-    <div class="key"><b>Left</b><span>the camera view at now with the sentence and the group above; below it what the camera really showed 1 and 2.5 s later.</span></div>
-    <div class="key"><b>Ours</b><span>8 plans of <code>head-v8</code> (V-JEPA 2 inputs), sampled as the planner is used. Green goes through nothing, red goes through something. Dashed: the ground truth. Furniture of the annotated map is outlined; the named object is blue.</span></div>
-    <div class="key"><b>EgoPriMo</b><span>8 draws of our reimplementation (the head joint of its body); dotted where a path goes through something. It is given only the frame at now and the sentence; ours also gets the 2 s before.</span></div>
-    <div class="key"><b>The end</b><span>what the camera really showed after 5 s, and the 2 m around the ground truth's end with the end of every path (circles ours, diamonds EgoPriMo, dotted circle 1 m).</span></div>
+  <h2><span class="vj-n">2</span>Real scene against our reconstruction</h2>
+  <div class="card shot vj-sheet"><a href="img/vjepa-render.jpg"><img src="img/vjepa-render.jpg" alt="Eight real frames above the renders of the reconstructed scene from the same camera poses" loading="lazy"></a>
+    <span class="vj-rowlab top">real</span><span class="vj-rowlab bottom">reconstruction, same camera pose</span></div>
+  <div class="vj-split">
+    <div class="chart" data-chart="vjsim">
+      <h4>How similar are the features to the real clip's?</h4>
+      <p class="csub">Cosine of the image grid the model is given. 60 clips, Loc_08.</p>
+      <div class="rows"></div>
+    </div>
+    <div class="vj-facts">
+      <div class="vj-fact"><div class="vj-big">93 %</div><div class="vj-what">of real clips pick out their own render among 60</div><div class="vj-tag good">chance 1.7 %</div></div>
+      <div class="vj-fact"><div class="vj-big">10.9 <small>vs 10.1 %</small></div><div class="vj-what">through something, planned from the render vs the real clip</div><div class="vj-tag same">keeps working</div></div>
+      <div class="vj-fact"><div class="vj-big">+7.6 cm</div><div class="vj-what">further from the recorded path when planned from the render</div><div class="vj-tag warn">the picture matters</div></div>
+    </div>
   </div>
-  <p class="small">Twelve held-out moments, picked at random within five groups by when the goal was last in view (<code>gray/recall.py</code>; the test checks walls, not furniture). "At the goal": the path ends within 1 m of the named object. Two or three samples per group show kinds of failure, not rates. Made on 1 December with <code>gray/gallery.py</code>. Click a picture for full size.</p>
 
+  <h2><span class="vj-n">3</span>Samples in unseen homes</h2>
+  <div class="vj-legend">
+    <span><i style="background:#0a8f0a"></i>our plan</span>
+    <span><i style="background:#d03b3b"></i>our plan, through something</span>
+    <span><i style="background:#e07b00"></i>EgoPriMo</span>
+    <span><i class="dash"></i>ground truth</span>
+    <span><i style="background:#1f6fd0;opacity:.5;height:10px;border-radius:2px"></i>named object</span>
+    <span class="vj-note">8 paths each · "at the goal" = ends within 1 m</span>
+  </div>
   <div class="picker">
   <h3 data-short="In view now">The named object is in view now</h3>
   <div class="card shot"><a href="img/gallery-v8/card-00.jpg"><img src="img/gallery-v8/card-00.jpg" alt="The table: ours 0 of 8 at the goal, EgoPriMo 4 of 8" loading="lazy"></a>
@@ -827,6 +826,44 @@ td.best { font-weight: 600; }
   <div class="card shot"><a href="img/gallery-v8/card-11.jpg"><img src="img/gallery-v8/card-11.jpg" alt="No named object: ours ends 0.4 m from the ground truth&#x27;s end, EgoPriMo 2.0 m" loading="lazy"></a>
     <div class="cap"><div class="h">No named object: ours ends 0.4 m from the ground truth&#x27;s end, EgoPriMo 2.0 m</div><div class="p">Loc_11. Go through nothing: ours 8 of 8, EgoPriMo 7 of 8.</div></div></div>
   </div>
+
+  <details class="vj-more"><summary>Numbers and limits</summary>
+    <h4>Against DINOv3, planner setting</h4>
+  <table>
+    <tr><th></th><th>head-v5 (DINOv3)</th><th>head-v8 (V-JEPA 2)</th><th>head-v9 (both)</th></tr>
+    <tr><td>Goes through something, moments that go 1 m or further</td><td>17.5 %</td><td>17.0 %</td><td>17.6 %</td></tr>
+    <tr><td>One draw from the recorded path, all moments</td><td>47.4 cm</td><td>46.6 cm</td><td>47.4 cm</td></tr>
+    <tr><td>Goes 1 m or further when the recorded person does</td><td>84.2 %</td><td>84.4 %</td><td></td></tr>
+    <tr><td>Free-distance error on unseen homes, walkable / blocked</td><td>0.57 / 0.61 m</td><td>0.52 / 0.57 m</td><td>0.57 / 0.61 m</td></tr>
+    <tr><td>Named object reached (58 moments)</td><td class="best">61.0 %</td><td>51.7 %</td><td>57.8 %</td></tr>
+    <tr><td>Median distance to the object at the end</td><td class="best">0.68 m</td><td>1.00 m</td><td>0.83 m</td></tr>
+    <tr><td>Ends within 1 m of the place, place in view at now</td><td>63.7 %</td><td>65.4 %</td><td>63.1 %</td></tr>
+    <tr><td>... place not in view at now (1,359 moments)</td><td>45.0 %</td><td>45.4 %</td><td>43.5 %</td></tr>
+  </table>
+    <h4>Cosine to the real clip</h4>
+  <table>
+    <tr><th>Cosine to the real clip (in brackets: after removing the mean over the real clips)</th><th>All tokens averaged</th><th>8 time slices (the history)</th><th>7 x 7 grid at now</th></tr>
+    <tr><td><b>The render along the same camera path</b></td><td>0.914 (0.53)</td><td class="best">0.905 (0.65)</td><td class="best">0.822 (0.62)</td></tr>
+    <tr><td>The real clip 1 s later</td><td>0.973 (0.82)</td><td>0.879 (0.52)</td><td>0.798 (0.56)</td></tr>
+    <tr><td>The real clip blurred (sigma 2 px)</td><td>0.824 (0.42)</td><td>0.832 (0.56)</td><td>0.841 (0.69)</td></tr>
+    <tr><td>A real clip from elsewhere in the home</td><td>0.832 (-0.04)</td><td>0.751 (0.04)</td><td>0.651 (0.24)</td></tr>
+    <tr><td>The render of elsewhere</td><td>0.818 (-0.01)</td><td>0.735 (0.04)</td><td>0.641 (0.23)</td></tr>
+  </table>
+    <h4>head-v8 planning from real and from rendered clips (200 Loc_08 moments)</h4>
+  <table>
+    <tr><th></th><th>Real clip</th><th>Rendered clip</th></tr>
+    <tr><td>Mean distance to the recorded path</td><td>39.8 cm</td><td>47.4 cm</td></tr>
+    <tr><td>Goes 1 m or further</td><td>81.4 %</td><td>78.4 %</td></tr>
+    <tr><td>Path length</td><td>1.92 m</td><td>1.81 m</td></tr>
+    <tr><td>Goes through something</td><td>10.1 %</td><td>10.9 %</td></tr>
+    <tr><td>Two draws apart (path / end)</td><td>14.9 / 27.0 cm</td><td>15.0 / 27.3 cm</td></tr>
+  </table>
+    <ul class="tight">
+      <li>V-JEPA features: one clip of 16 frames over the 2 s up to now, ViT-L at 256 x 256; the last time slice as a 7 x 7 grid, the 8 slices as history (<code>gray/vjepa.py</code>).</li>
+      <li>Reconstruction test: one home, and a training home; 60 clips and 200 moments; open loop. No DINOv3 model was run on rendered clips.</li>
+      <li>Samples: EgoPriMo (our reimplementation) is given only the frame at now and the sentence; ours also gets the 2 s before. Groups from <code>gray/recall.py</code>, which checks walls, not furniture.</li>
+    </ul>
+  </details>
 </section>
 
 <section data-tab="Reading the room" id="room" hidden>
@@ -1106,11 +1143,22 @@ paired("headref", [
 ], 100, " %", "model", "people");
 paired("vjepa", [
   ["Goes through something (lower is better)", 17.5, 17.0, "moments that go 1 m or further"],
-  ["Goes when the recorded person does", 84.2, 84.4, ""],
-  ["Ends within 1 m of the place, in view at now", 63.7, 65.4, "799 moments"],
-  ["... place not in view at now", 45.0, 45.4, "1,359 moments"],
+  ["Goes when the person does", 84.2, 84.4, ""],
+  ["Ends near the place, in view now", 63.7, 65.4, "799 moments"],
+  ["Ends near the place, not in view", 45.0, 45.4, "1,359 moments"],
   ["Reaches the named object", 61.0, 51.7, "58 moments"],
 ], 100, " %", "DINOv3", "V-JEPA 2");
+for (const box of document.querySelectorAll('[data-chart="vjsim"] .rows')) {
+  for (const [label, value, main] of [["Its reconstruction, same camera path", 0.82, true], ["The real clip 1 s later", 0.80, false], ["The real clip, blurred", 0.84, false], ["Somewhere else in the home", 0.65, false]]) {
+    const row = document.createElement("div"); row.className = "row";
+    const text = document.createElement("div"); text.className = "name"; text.textContent = label; if (main) { text.style.color = "var(--ink)"; text.style.fontWeight = "600"; }
+    const track = document.createElement("div"); track.className = "track";
+    const b = document.createElement("div"); b.className = "bar" + (main ? "" : " mute"); b.style.width = (value * 86) + "%";
+    const v = document.createElement("div"); v.className = "val"; v.style.left = (value * 86) + "%"; v.textContent = value.toFixed(2);
+    track.append(b, v); row.append(text, track); box.append(row);
+    hover(row, label + ": cosine " + value.toFixed(2) + " to the real clip (7 x 7 grid at now).");
+  }
+}
 single("dest", [
   ["The person (all, by how the test is built)", 100, "the test only counts samples in which the person reached the object"],
   ["Model, given the recorded sentence", 61, ""],
