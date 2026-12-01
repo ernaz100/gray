@@ -323,7 +323,7 @@ def main() -> None:
         # our plans
         clear = sum(not h for h in hits)
         ours_axis = figure.add_subplot(grid[:, 5:10])
-        room(ours_axis, f"ours: {clear} of {len(hits)} go through nothing{reached(ends)}")
+        room(ours_axis, f"ours: {clear} of {len(hits)} clear{reached(ends)}")
         for path, hit in zip(mine, hits):
             line(ours_axis, path, color=RED if hit else GREEN, linewidth=2.2, alpha=0.9)
         line(ours_axis, future, color="black", linewidth=2.2, linestyle="--")
@@ -337,7 +337,7 @@ def main() -> None:
         # EgoPriMo's paths
         ego_axis = figure.add_subplot(grid[:, 10:15])
         if other:
-            room(ego_axis, f"EgoPriMo (reimplemented): {sum(not h for h in other_hits)} of {len(other)} go through nothing{reached(other_ends)}")
+            room(ego_axis, f"EgoPriMo: {sum(not h for h in other_hits)} of {len(other)} clear{reached(other_ends)}")
             for path, hit in zip(other, other_hits):
                 line(ego_axis, path, color=ORANGE, linewidth=2.2, alpha=0.9, linestyle=":" if hit else "-")
             line(ego_axis, future, color="black", linewidth=2.2, linestyle="--")
