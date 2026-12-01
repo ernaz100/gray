@@ -80,8 +80,12 @@ def main() -> None:
     decoder = Decoder(device)
     cache, tracks = Path(config["cache"]), Path(config["tracks"])
     listing = dict(np.load(config["moments"]))
-    data = Moments(Path(config["moments"]), tracks, Path(config["images"]), cache, held=True, patches=Path(config["patches"]), body=Path(body_config["body"]),
+    data = Moments(Path(config["moments"]), tracks, Path(body_config["images"]), cache, held=True, patches=Path(body_config["patches"]), body=Path(body_config["body"]),
                    only=listing["has_map"])
+    # a head-path model trained on other image features (V-JEPA clips) is given those; the body model keeps its own
+    other = None
+    if (config["images"], config["patches"]) != (body_config["images"], body_config["patches"]):
+        other = Moments(Path(config["moments"]), tracks, Path(config["images"]), cache, held=True, patches=Path(config["patches"]), only=listing["has_map"])
     order = np.random.default_rng(args.seed).permutation(len(data))
     location = {m["sequence_id"]: m["location"] for m in json.loads((cache / "index.json").read_text())["sequences"]}
     files: dict[str, dict] = {}
@@ -93,16 +97,20 @@ def main() -> None:
     blocked = {name: [] for name in names}
     slides = {name: [] for name in names}
     generator = torch.Generator(device=device)
-    items, done = [], 0
+    items, seen, done = [], [], 0
     for position, i in enumerate(order):
         item = data[int(i)]
         if bool(item["body_known"]):
             items.append(item)
+            if other is not None:
+                seen.append(other[int(i)])
         if len(items) < args.batch and done + len(items) < args.moments and position < len(order) - 1:
             continue
         if not items:
             break
         batch = to_device(collate(items), device)
+        for_head = to_device(collate(seen), device) if other is not None else batch
+        assert (for_head["row"] == batch["row"]).all() and (for_head["now"] == batch["now"]).all()
         size = batch["pose"].shape[0]
         rows_ = batch["row"].tolist()
         # what EgoPriMo is given: its own image feature of the frame at now, the sentence
@@ -115,7 +123,8 @@ def main() -> None:
             image[b, 0] = torch.from_numpy(np.array(files[name]["dino"][int(batch["now"][b])], dtype=np.float32))
             sentence[b] = torch.from_numpy(np.array(files[name]["said"][int(listing["sentence"][row])], dtype=np.float32))
         theirs = {"motion": torch.zeros(size, ego.TOKENS, 36), "image": image, "head": torch.zeros(size, ego.TOKENS, 9), "has_text": torch.ones(size, dtype=torch.bool),
-                  "text": batch["text"][:, : ego.MAX_TEXT].cpu(), "sentence": sentence, "text_valid": batch["text_valid"][:, : ego.MAX_TEXT].cpu()}
+                  "text": batch["text"][:, : ego.MAX_TEXT].cpu(), "sentence": sentence, "text_valid": batch["text_valid"][:, : ego.MAX_TEXT].cpu(),
+                  "length": torch.full((size,), ego.TOKENS), "image_ok": torch.ones(size, dtype=torch.bool), "head_ok": torch.ones(size, dtype=torch.bool)}  # a whole Nymeria window
         theirs = ego.to_device(theirs, device)
         with torch.no_grad():
             out = ego.sample(ego_model, theirs, torch.ones(size, dtype=torch.long, device=device), args.ego_steps, seed=args.seed + done, amp=amp)
@@ -127,7 +136,7 @@ def main() -> None:
         for label, steps, head_noise, body_noise, history, warm in (("ours, cold, usual sampling", 4, 0.5, 0.3, 1, False), ("ours, cold, full sample", 20, 1.0, 1.0, 1, False),
                                                                      ("ours, with the 2 s before, usual sampling", 4, 0.5, 0.3, HISTORY, True)):
             generator.manual_seed(args.seed + done)
-            path = head.sample(planner, batch, head_mean, head_std, steps, generator, amp, history=history, temperature=head_noise, poses=True)
+            path = head.sample(planner, for_head, head_mean, head_std, steps, generator, amp, history=history, temperature=head_noise, poses=True)
             made[label] = motion.sample(model, batch, stats, steps, generator, amp, warm, body_noise, head=torch.cat([past[:, :HISTORY], path], dim=1), history=history)
         joints = {name: decoder.joints(body.float()) for name, body in made.items()}  # (B, 75, 22, 3), anchored at now
         real = joints["recorded"].double()
@@ -154,7 +163,7 @@ def main() -> None:
                 moving = np.linalg.norm(np.diff(world[:, :2], axis=0, prepend=world[:1, :2]), axis=1) / 0.2 > MOVING
                 blocked[name].append(bool((grounds[where].flags(world)["blocked"] & moving).any()))
         done += size
-        items = []
+        items, seen = [], []
         print(f"  {done:,d} moments", flush=True)
         if done >= args.moments:
             break
@@ -168,8 +177,10 @@ def main() -> None:
         result[name] = r
         left = f"{r['joints_m']:6.3f} {r['aligned_m']:8.3f} {r['head_m']:7.3f} {r['pelvis_m']:7.3f}" if name != "recorded" else " " * 31
         print(f"  {name:44s} {left} | {r['travel_m']:5.2f} m {r['over_1m']:11.0%} {r['through']:17.1%} {r['slide_cm_s']:11.1f}")
-    (args.body_run / "versus_egoprimo.json").write_text(json.dumps(result, indent=1))
-    print(f"\nwrote {args.body_run / 'versus_egoprimo.json'}", flush=True)
+    result["head_run"], result["body_run"], result["moments"] = args.head_run.name, args.body_run.name, done
+    target = args.body_run / ("versus_egoprimo.json" if other is None else f"versus_egoprimo-{args.head_run.name}.json")
+    target.write_text(json.dumps(result, indent=1))
+    print(f"\nwrote {target}", flush=True)
 
 
 if __name__ == "__main__":
