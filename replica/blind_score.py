@@ -79,7 +79,9 @@ def main() -> None:
     ego, uem = np.load(args.out / "egoprimo.npz"), np.load(args.out / "uem.npz")
     scenes: dict[str, Scene] = {}
     depths: dict[str, np.ndarray] = {}
-    ours = {label: np.load(args.out / file) for label, file in (("Ours, one look", "ours_once.npz"), ("Ours, looks again", "ours_loop.npz")) if (args.out / file).exists()}
+    ours = {label: np.load(args.out / file) for label, file in (("Ours, one look", "ours_once.npz"), ("Ours, looks again", "ours_loop.npz"),
+                                                                 ("Ours V-JEPA, one look", "ours_once_v8.npz"), ("Ours V-JEPA, looks again", "ours_loop_v8.npz")) if (args.out / file).exists()}
+    there = {}  # per model: clips whose pelvis comes within 1 m of the named object, in the first 5 s and at any time
     result = {k: [] for k in ("EgoPriMo", "UniEgoMotion", *ours)}
     paths = {k: [] for k in result}
     short = {k: 0 for k in result}  # clips that go into something within the first 5 s
@@ -107,6 +109,8 @@ def main() -> None:
                 if early:
                     short[model] += 1
                     short_unseen[model] += seen(scene, camera, np.array(early["at"]))[0] != "in view"
+            near = scene.to_object(pelvis[:, :2], str(starts["object"][i])) <= 1.0
+            row["there_5s"], row["there"] = bool(near[: 5 * fps].any()), bool(near.any())
             row["travel_5s_m"] = round(float(np.linalg.norm(np.diff(pelvis[: 5 * fps, :2], axis=0), axis=1).sum()), 2)
             result[model].append(row)
             paths[model].append(pelvis[:, :2])
@@ -114,7 +118,7 @@ def main() -> None:
     for model, rows in result.items():
         hits = [r for r in rows if r["hit"]]
         kinds = {k: sum(r["hit"]["first_view"] == k for r in hits) for k in ("in view", "hidden", "out of view")}
-        summary[model] = {"clips": len(rows), "seconds": 5 if model == "Ours, one look" else 8, "go_into_something": len(hits), **kinds, "travel_m_mean": round(float(np.mean([r["travel_m"] for r in rows])), 2),
+        summary[model] = {"clips": len(rows), "seconds": 5 if "one look" in model else 8, "there": sum(r["there"] for r in rows), "there_5s": sum(r["there_5s"] for r in rows), "go_into_something": len(hits), **kinds, "travel_m_mean": round(float(np.mean([r["travel_m"] for r in rows])), 2),
                           "first_5s": {"go_into_something": short[model], "not_shown": short_unseen[model], "travel_m_mean": round(float(np.mean([r["travel_5s_m"] for r in rows])), 2)}}
         print(model, summary[model])
     (args.out / "blind.json").write_text(json.dumps({"rule": {"deep_m": DEEP, "hold_s": HOLD, "moving_m_s": MOVING}, "summary": summary, "clips": result}, indent=1))

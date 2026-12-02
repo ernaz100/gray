@@ -2315,3 +2315,24 @@ reconstruction 38.9 / 11.1), the scoring is the paper's and its EgoPriMo rows be
   model, no text. Patched to count steps: 785,400 (the original's 350 epochs of Ego-Exo4D), learning rate drop at 6/7, a
   resume state every 1,000 steps. An epoch of the mix is 8,602 steps; 9.3 steps per second.
 - Not yet: scoring. Held-out Nymeria clips: `gray.nymeria_uem truth`.
+
+### DINOv3 against V-JEPA 2 as the planner's features, on the same 216 starts (2 Dec 2026, `replica/blind_ours.py --planner head-v8`)
+
+Question (owner): did V-JEPA features already help with generalisation? head-v8 (V-JEPA 2 clips of the 2 s up to now, 256 x 256,
+as `gray/vjepa.py`) in place of head-v5; the body model is motion-v1 (DINOv3) in both. Before 2 s have been walked, the first
+picture stands in for the frames before it. Also scored for every model: does the pelvis come within 1 m of the named object.
+
+| Looks again, 8 s, of 216 | Go into something | Within 1 m of the object | Walked |
+|---|---:|---:|---:|
+| head-v5 (DINOv3) | 31 | 41 | 3.94 m |
+| head-v8 (V-JEPA 2) | 20 | 31 | 3.52 m |
+
+- Paired over the starts (bootstrap): going into something 5.1 points fewer with V-JEPA (95 %: 0.0 to 10.2), reaching the object
+  4.6 points fewer (95 %: -0.9 to 9.7). It walks less far. No clear gain; the same picture as on held-out Nymeria homes
+  (obstacles level, named object reached less often).
+- One look (5 s): head-v8 goes into something in 85 clips against 36 for head-v5, 59 of them out of the first view. It is given
+  a clip of one repeated picture there, which it never saw in training (always 2 s of moving video); not a fair test of it.
+- Within 1 m of the object, others: EgoPriMo reimplementation 27 in 8 s, UniEgoMotion 0, ours one look 6 in 5 s (either planner).
+  Without refused steps, so not the 31 % of the benchmark of 30 Nov.
+- One draw per start.
+

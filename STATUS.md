@@ -169,6 +169,9 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
 - **Ours on those starts, same rule** (2 Dec, `replica/blind_ours.py`, no step refused): in the first 5 s it goes into something
   in 36 of 216 clips with one look (EgoPriMo 95, UniEgoMotion 6) and in 18 when it looks and plans again every second; over 8 s
   31 against EgoPriMo's 131, at the same distance walked (3.9 against 4.0 m).
+- **V-JEPA 2 as the planner's features there** (2 Dec, head-v8 for head-v5, same starts, looking again, 8 s): goes into something in
+  20 clips against 31, within 1 m of the named object in 31 against 41, walks 3.5 against 3.9 m. Neither difference is clear
+  (paired 95 %: 0.0 to 10.2 and -0.9 to 9.7 points). No sign yet that V-JEPA generalises better.
 - This is the first test of the stated goal, and the model is far from it. The open-loop numbers above did not show
   that. Replica's pictures are a handicap of unknown size.
 

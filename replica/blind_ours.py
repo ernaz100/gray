@@ -55,6 +55,7 @@ def main() -> None:
     parser.add_argument("--seconds", type=int, default=8, help="loop: how long")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--planner", default="head-v5", help="head-v5 (DINOv3 per frame) or a run on V-JEPA 2 clips (head-v8)")
     args = parser.parse_args()
     from data.nymeria import to_actionplan as ap
     from dinov3.hub.backbones import dinov3_vits16
@@ -63,7 +64,12 @@ def main() -> None:
     device = "cuda"
     starts = np.load(args.out / "starts.npz")
     count = min(len(starts["scene"]), args.limit or 10**9)
-    planner, head_mean, head_std, _ = head.load(D / "runs/head-v5", device)
+    planner, head_mean, head_std, plan_config = head.load(D / "runs" / args.planner, device)
+    clips = int(plan_config.get("image_dim", 384)) == 1024  # a planner on V-JEPA 2 clips (gray/vjepa.py)
+    if clips:
+        from transformers import AutoModel
+
+        vjepa = AutoModel.from_pretrained("facebook/vjepa2-vitl-fpc64-256").to(device).eval()
     body_model, stats, _ = motion.load(D / "runs/motion-v1", device)
     codec, mesh = MotionCodec().to(device), Mesh(ap.MODEL, ap.rodrigues)
     backbone = dinov3_vits16(weights=str(D / "weights/dinov3_vits16.pth")).to(device).eval()
@@ -77,6 +83,22 @@ def main() -> None:
         f = backbone.forward_features((torch.from_numpy(np.asarray(pictures, dtype=np.float32)).to(device).permute(0, 3, 1, 2) / 255 - norm_mean) / norm_std)
         grid = torch.nn.functional.avg_pool2d(f["x_norm_patchtokens"].float().reshape(-1, 14, 14, 384).permute(0, 3, 1, 2), 2).flatten(2).permute(0, 2, 1)
         return f["x_norm_clstoken"].float(), grid
+
+    @torch.no_grad()
+    def clip_of(shots: list[np.ndarray]) -> tuple[torch.Tensor, torch.Tensor]:
+        """The pictures so far (one per frame, 256) -> what gray/vjepa.py gives for the 2 s up to the last: image (30, 1024), grid (49, 1024)."""
+        picked = [shots[max(len(shots) - 1 - back, 0)] for back in range(30, -1, -2)]  # now - 30, now - 28, ..., now; the first picture stands in for what is before it
+        video = torch.from_numpy(np.stack(picked)).to(device).permute(0, 3, 1, 2)[None].float()
+        mean5, std5 = norm_mean.view(1, 1, 3, 1, 1), norm_std.view(1, 1, 3, 1, 1)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            out = vjepa(pixel_values_videos=(video / 255 - mean5) / std5, skip_predictor=True).last_hidden_state.float()
+        out = out.reshape(1, 8, 16, 16, -1)
+        grid = torch.nn.functional.adaptive_avg_pool2d(out[:, -1].permute(0, 3, 1, 2), 7).flatten(2).permute(0, 2, 1)[0]
+        slices = out.mean((2, 3))[0]
+        return slices[(torch.arange(HISTORY, device=device) + 1) // 4], grid
+
+    def mid(picture: np.ndarray) -> np.ndarray:
+        return np.asarray(Image.fromarray(picture).resize((256, 256), Image.LANCZOS))
 
     def small(picture: np.ndarray) -> np.ndarray:
         return np.asarray(Image.fromarray(picture).resize((224, 224), Image.LANCZOS))
@@ -106,8 +128,13 @@ def main() -> None:
         nobody = {"body": torch.zeros(1, HISTORY + FUTURE, 36, device=device), "body_known": torch.zeros(1, dtype=torch.bool, device=device)}
         nobody["body"][..., 35] = 1.0
         first = {"pose": still, "image": token[:1].expand(HISTORY, -1)[None], "patches": grid[:1], "text": text[None], "text_valid": valid, **nobody}
+        shots = [mid(starts["picture"][i])]
         if args.mode == "once":
-            path = head.sample(planner, first, head_mean, head_std, 4, generator, amp=True, history=1, temperature=0.5, poses=True)  # (1, 75, 9) anchored at now
+            seen_first = first
+            if clips:
+                image_c, grid_c = clip_of(shots)
+                seen_first = dict(first, image=image_c[None], patches=grid_c[None])
+            path = head.sample(planner, seen_first, head_mean, head_std, 4, generator, amp=True, history=1, temperature=0.5, poses=True)  # (1, 75, 9) anchored at now
             drawn = motion.sample(body_model, first, stats, 4, generator, True, False, 0.3, head=torch.cat([head.anchored(first)[:, :HISTORY], path], dim=1), history=1)
             joints_out[i], skin_out[i] = body_out(drawn[0], pose0)
             track_out[i] = np.concatenate([pose0[None], place(path[0].cpu().numpy().astype(np.float64), heading(pose0), pose0[0], pose0[2])])
@@ -125,6 +152,9 @@ def main() -> None:
                 image = torch.cat([image[:1].expand(HISTORY - known, -1), image])
                 pose = torch.from_numpy(np.concatenate([past, np.repeat(past[-1:], FUTURE, 0)]).astype(np.float32)).to(device)
                 batch = {"pose": pose[None], "image": image[None], "patches": grids[-1][None], "text": text[None], "text_valid": valid}
+                if clips:
+                    image_c, grid_c = clip_of(shots)
+                    batch["image"], batch["patches"] = image_c[None], grid_c[None]
                 plan = head.sample(planner, batch, head_mean, head_std, 4, generator, amp=True, history=known, temperature=0.5, poses=True)[0].cpu().numpy().astype(np.float64)
                 plan = place(plan, heading(track[-1]), track[-1][0], track[-1][2])
                 seen = []
@@ -132,7 +162,9 @@ def main() -> None:
                     now = plan[step].copy()
                     now[1] = float(np.clip(now[1], 1.0, 2.0))
                     track.append(now)
-                    seen.append(small(renderer(camera_of(now, scene.floor))))
+                    shot = renderer(camera_of(now, scene.floor))
+                    seen.append(small(shot))
+                    shots.append(mid(shot))
                 new_tokens, new_grids = encode(np.stack(seen))
                 tokens += list(new_tokens)
                 grids += list(new_grids)
@@ -165,11 +197,12 @@ def main() -> None:
             print(f"{i + 1} of {count}", flush=True)
     if renderer:
         renderer.close()
-    np.savez_compressed(args.out / f"ours_{args.mode}.npz", joints=joints_out, skin=skin_out, track=track_out, vertices=mesh.vertices.astype(np.float32), faces=mesh.faces,
+    tail = "" if args.planner == "head-v5" else "_" + args.planner.replace("head-", "")
+    np.savez_compressed(args.out / f"ours_{args.mode}{tail}.npz", joints=joints_out, skin=skin_out, track=track_out, vertices=mesh.vertices.astype(np.float32), faces=mesh.faces,
                         joints4=mesh.joints4, weights4=mesh.weights4.astype(np.float32), fps=30)
     travel = np.linalg.norm(np.diff(joints_out[:, :, 0, [0, 2]], axis=1), axis=-1).sum(1)
     gap = np.linalg.norm(joints_out[:, 1::2, 15][:, :, [0, 2]] - track_out[:, 1:, [0, 2]], axis=-1).mean()
-    print(f"wrote ours_{args.mode}.npz; pelvis travels {travel.mean():.2f} m on average in {length / 30:g} s; head joint to camera, seen from above {gap * 100:.0f} cm")
+    print(f"wrote ours_{args.mode}{tail}.npz; pelvis travels {travel.mean():.2f} m on average in {length / 30:g} s; head joint to camera, seen from above {gap * 100:.0f} cm")
 
 
 if __name__ == "__main__":
