@@ -311,6 +311,7 @@ def stats(args) -> None:
 
     data = EE4D_Motion_Dataset(data_dir=str(args.to / "mix"), split="train", repre_type="v4_beta", cond_traj=True, cond_img_feat=False, cond_betas=False,
                                window=80, img_feat_type="dinov2", do_normalization=False)
+    torch.multiprocessing.set_sharing_strategy("file_system")  # thousands of tensors from the workers at once run out of file descriptors otherwise
     starts = np.array(data.idx_to_sidx_fidx)
     picked = np.flatnonzero(starts[:, 1] % 80 == 0)  # windows of 80 frames start every 20: every fourth covers each frame once
     loader = torch.utils.data.DataLoader(torch.utils.data.Subset(data, picked.tolist()), batch_size=64, num_workers=args.workers, collate_fn=lambda rows: rows)
