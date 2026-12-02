@@ -15,7 +15,8 @@ What UniEgoMotion reads per segment, and where it comes from here:
     smpl_params   SMPL-X at 10 per second: root and 21 joint rotations (6D), shape, translation, hands.
                   Nymeria gives SMPL(-H) parameters (body/xdata_smpl_neutral.npz). The 22 rotations are taken as they are;
                   the SMPL-X shape is fitted so that its rest skeleton has the lengths of the person's SMPL-H skeleton;
-                  the translation puts the SMPL-X pelvis where the SMPL-H pelvis is; hands are the mean hand.
+                  (with a ridge, so the shape values stay small); the translation puts the SMPL-X pelvis where the SMPL-H pelvis is;
+                  hands are Ego-Exo4D's mean hand pose.
     kp3d          the SMPL-X joints of those parameters (UniEgoMotion's evaluate_smpl), z up
     aria_traj     the RGB camera per frame, rotation (6D) and position, in UniEgoMotion's camera axes (x right, y down,
                   z forward in the upright image; gray/ee4d.py ``OURS`` is the same relation the other way round)
@@ -54,6 +55,8 @@ UEM = Path("/ptmp/enazaren/uem/code")
 SEGMENT = 600  # frames at 10 per second
 OURS = np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])  # the sensor's camera axes in UniEgoMotion's, as columns
 SIZE = 336
+RIDGE = 3e-4  # on the shape fit, in m^2 per unit of shape
+EE4D = Path("/ptmp/enazaren/uem/ee4d/ee4d_motion_uniegomotion")
 
 
 def recordings() -> tuple[list[dict], dict]:
@@ -65,7 +68,7 @@ def recordings() -> tuple[list[dict], dict]:
 def _body(job: tuple[dict, dict, str]) -> tuple[str, dict]:
     meta, info, out = job
     name = meta["sequence_id"]
-    target = Path(out) / "bodies" / f"{name}.pt"
+    target = Path(out) / "segments" / f"{name}.pt"
     if target.is_file():
         return name, {}
     torch.set_num_threads(1)
@@ -100,7 +103,8 @@ def _body(job: tuple[dict, dict, str]) -> tuple[str, dict]:
     regressor = smpl.J_regressor[:22].double()
     zero, each = regressor @ template, torch.einsum("jv,vdc->jdc", regressor, dirs)
     wanted = (rest[:22] - rest[:1]).double() - (zero - zero[:1])
-    shape = torch.linalg.lstsq((each - each[:1]).reshape(66, 10), wanted.reshape(66, 1)).solution[:, 0].clamp(-5, 5)
+    design = (each - each[:1]).reshape(66, 10)  # a plain fit is ill-conditioned (shape values of 5 and more): keep them small
+    shape = torch.linalg.solve(design.T @ design + RIDGE * torch.eye(10, dtype=torch.float64), design.T @ wanted.reshape(66))
     fitted = zero + each @ shape
     misfit = float(((fitted - fitted[:1]) - (rest[:22] - rest[:1]).double()).norm(dim=-1).max())
     move = pelvis - fitted[0].float()
@@ -112,8 +116,9 @@ def _body(job: tuple[dict, dict, str]) -> tuple[str, dict]:
     camera = torch.from_numpy(device @ mount @ OURS.T).float()
     where = torch.from_numpy(traj_xyz[rows] + device @ offset).float()
 
+    hands = torch.load(EE4D / "uniegomotion" / "v4_beta_ee_train_stats.pt", weights_only=False)["motion_mean"][207:231].float()  # Ego-Exo4D's mean hands
     saved = {"global_orient": rc.matrix_to_rotation_6d(local[:, 0]), "body_pose": rc.matrix_to_rotation_6d(local[:, 1:22]), "betas": shape.float()[None],
-             "transl": move, "left_hand_pose": torch.zeros(count, 12), "right_hand_pose": torch.zeros(count, 12)}
+             "transl": move, "left_hand_pose": hands[:12].expand(count, 12).clone(), "right_hand_pose": hands[12:].expand(count, 12).clone()}
     path = torch.cat([rc.matrix_to_rotation_6d(camera), where], dim=1)
     _full_path, full = saved_sequence_to_full_sequence(path, saved, smpl)
     joints = evaluate_smpl(smpl, full)[0][:, :76].float()
@@ -132,7 +137,7 @@ def _body(job: tuple[dict, dict, str]) -> tuple[str, dict]:
     torch.save(segments, target.with_suffix(".part"))
     target.with_suffix(".part").rename(target)
     eyes = float((joints[:, 15] - where).norm(dim=-1).median())
-    return name, {"frames": count, "segments": len(segments), "shape_misfit_cm": misfit * 100, "head_to_camera_cm": eyes * 100,
+    return name, {"frames": count, "segments": len(segments), "shape_misfit_cm": misfit * 100, "shape_largest": float(shape.abs().max()), "head_to_camera_cm": eyes * 100,
                   "camera_above_floor_m": float(np.median([float((s["aria_traj"][:, 8] - s["floor_height"]).median()) for s in segments.values()]))}
 
 
@@ -152,7 +157,7 @@ def bodies(args) -> None:
         log = args.out / "bodies.json"
         old = json.loads(log.read_text()) if log.is_file() else {}
         log.write_text(json.dumps(old | notes, indent=1))
-        for key in ("shape_misfit_cm", "head_to_camera_cm", "camera_above_floor_m"):
+        for key in ("shape_misfit_cm", "shape_largest", "head_to_camera_cm", "camera_above_floor_m"):
             values = np.array([n[key] for n in notes.values()])
             print(f"{key}: median {np.median(values):.2f}, worst {values.max():.2f}")
         print(f"{len(notes)} recordings, {sum(n['frames'] for n in notes.values()) / 36000:.1f} h, {sum(n['segments'] for n in notes.values())} segments", flush=True)
@@ -226,7 +231,7 @@ def check(args) -> None:
     smpl = get_smpl()
     stats = torch.load(args.ee4d / "uniegomotion" / "v4_beta_ee_train_stats.pt", weights_only=False)
     motions, paths = [], []
-    files = sorted((args.out / "bodies").glob("*.pt"))
+    files = sorted((args.out / "segments").glob("*.pt"))
     for file in files[:: max(1, len(files) // 40)]:
         segments = torch.load(file, weights_only=False)
         for seg in list(segments.values())[::3]:
@@ -259,7 +264,7 @@ def merge(args) -> None:
     ee = args.ee4d / "uniegomotion"
     parts = {"train": {}, "val": {}}
     views = {"train": {}, "val": {}}
-    for file in sorted((args.out / "bodies").glob("*.pt")):
+    for file in sorted((args.out / "segments").glob("*.pt")):
         name = file.stem
         feature = args.out / "features" / f"{name}.npy"
         if name not in good or not feature.is_file():
