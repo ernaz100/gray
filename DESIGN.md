@@ -2240,3 +2240,32 @@ furthest from where the last plan would have ended. Three triggers, each in abou
 - Two things would have to change for the idea to be testable: (1) a planner whose alternatives differ in kind (turn
   round, go round, look elsewhere), which is the same lack as "does not search"; (2) an expectation that separates
   "I got on" from "I did not": the image grid (`compare-v3`) or a horizon longer than one second, since the class token one second ahead does not.
+
+## The baselines in Replica: one look, then no second look (2 Dec 2026, `replica/blind_*.py`, on the workstation)
+
+Question (owner, for the group meeting): show UniEgoMotion and EgoPriMo making their clip from the first view and then walking
+into something that view did not show, as meshes in a scene. Replica's 9 apartments, unseen by both. The 216 starts of
+`loop.py` (seed 0, 24 per apartment); the first view drawn by Replica's renderer as in the loop.
+
+- `blind_starts.py`: the starts and their first views. `blind_egoprimo.py`: our EgoPriMo reimplementation (`all-medium-v1`,
+  `best.pt`, copied from Viper), generation task, first view and "C walks towards the <object>.", 50 steps, 8 s.
+  `blind_uem.py`: UniEgoMotion as released, generation task, the DINOv2 class token of the first view only, 8 s; a validation
+  sample of its own data is the mould the feature is put into (image features and camera path of the mould zeroed).
+- `blind_score.py`: a body is in something while its pelvis is 10 cm or deeper inside scene geometry (0.3 to 1.5 m above the
+  floor) or outside the rooms, for 0.3 s or longer, while moving. For the first such moment: was the place in the first picture
+  (out of view: more than half the field of view to the side; hidden: something else in the line of sight 0.4 m or more before it).
+
+| | Clips | Go into something | of them: in view | hidden | out of view | Pelvis travels in 8 s |
+|---|---:|---:|---:|---:|---:|---:|
+| EgoPriMo reimplementation | 216 | 131 | 72 | 27 | 32 | 4.00 m |
+| UniEgoMotion (released) | 216 | 14 | 4 | 2 | 8 | 1.18 m |
+
+- EgoPriMo walks far and into something in 61 % of the clips; in 59 of 131 the place was not shown by the first view.
+  UniEgoMotion moves little and so runs into things rarely (6 %), mostly at places the first view did not show (10 of 14).
+- `blind_render.py`, `blind_blender.py`: chosen clips as videos (workstation `local/replica_env/runs/blind/videos/`): the first
+  view, the body as a mesh in the scan with the ceiling cut away (red while in something), and what a camera on the body's head
+  would show, drawn by Replica's renderer.
+- Limits: one draw per start; the first views are renders (the planner reads them worse than real frames, and for UniEgoMotion
+  a pinhole render is far from the Aria frames it was trained on); EgoPriMo is our reimplementation; "in view" is judged on the
+  2D map, not by what a person would recognise in the picture. No number for our chain on the same 8 s open loop was made.
+

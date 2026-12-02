@@ -162,6 +162,10 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   on Nymeria) but does not see the plan fail (AUC 0.53 to 0.59 for the seconds held at an obstacle), and taking another
   plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
   the other plan, not the noticing.
+- **The baselines in the same apartments** (2 Dec, `replica/blind_*.py`; one first view in, 8 s out, 216 starts): the EgoPriMo
+  reimplementation walks 4.0 m and goes into something in 131 clips, 59 of them at a place the first view did not show;
+  UniEgoMotion as released walks 1.2 m and goes into something in 14, 10 of them at such a place. Videos with the body as a mesh
+  in the scan are on the workstation.
 - This is the first test of the stated goal, and the model is far from it. The open-loop numbers above did not show
   that. Replica's pictures are a handicap of unknown size.
 
