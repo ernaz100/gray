@@ -179,3 +179,21 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
 
 
 See `BACKLOG.md` and section 8 of `HANDOFF.md`.
+
+## The same object in Nymeria and in Replica: DINOv3 against V-JEPA 2 (2 Dec 2026)
+
+`replica/same_object.py`, pictures chosen by eye (`replica/same_object_picks.json`), numbers in `replica/same_object_result.json`.
+63 Nymeria views and 61 Replica renders of a table, sofa, bed, door, kitchen counter or stairs. DINOv3 ViT-S class token;
+V-JEPA 2 ViT-L of a clip that repeats the picture 16 times, mean over its tokens.
+
+| | nearest picture in the other data set shows the same class (N->R / R->N) | cosine across data sets, same class / other class |
+|---|---|---|
+| DINOv3 class token | 78 % / 75 % | 0.357 / 0.197 |
+| V-JEPA 2 still clip | 51 % / 57 % | 0.794 / 0.756 |
+| chance | 17 % | |
+
+With each data set's mean feature subtracted: DINOv3 79 % / 80 %, V-JEPA 2 54 % / 51 %. V-JEPA 2 finds everything alike
+(another class in the other data set is already at 0.76), so its high cosine between a real view and a render says less than
+it seemed. Limits: 124 hand-picked pictures; V-JEPA 2 is given still clips; small DINOv3 against large V-JEPA 2; Replica's
+stairs are one staircase in six arrangements. The planner comparison in Replica (head-v5 against head-v8) was taken off the
+slides: neither was clearly better there.
