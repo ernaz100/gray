@@ -259,6 +259,11 @@ def check(args) -> None:
     print(f"Ego-Exo4D: saved joints against the body model on the saved parameters: {float((again - seg['kp3d']).norm(dim=-1).max()) * 100:.2f} cm (worst)")
 
 
+def offset(seg) -> torch.Tensor:
+    """Pelvis minus translation, a key Ego-Exo4D's segments have; read when a clip is turned back into a body, unused in this representation."""
+    return seg["kp3d"][0, 0] - seg["smpl_params"]["transl"][0]
+
+
 def merge(args) -> None:
     sys.path.insert(0, str(UEM))
     held, good = held_out(), usable()
@@ -271,7 +276,10 @@ def merge(args) -> None:
         if name not in good or not feature.is_file():
             continue
         split = "val" if name in held else "train"
-        parts[split].update(torch.load(file, weights_only=False))
+        segments = torch.load(file, weights_only=False)
+        for seg in segments.values():
+            seg["body_root_offset"] = offset(seg)
+        parts[split].update(segments)
         views[split][name] = torch.from_numpy(np.load(feature))[:, None]
     for split in parts:
         hours = sum(s["num_frames"] for s in parts[split].values()) / 36000
@@ -342,6 +350,13 @@ def truth(args) -> None:
     from utils.torch_utils import careful_collate_fn
 
     folder = args.to / "nymeria"
+    file = folder / "uniegomotion" / "ee_val.pt"
+    segments = torch.load(file, weights_only=False)
+    if any("body_root_offset" not in seg for seg in segments.values()):  # a merge from before the key was written
+        for seg in segments.values():
+            seg["body_root_offset"] = offset(seg)
+        torch.save(segments, file)
+    del segments
     data = EE4D_Motion_Dataset(data_dir=str(folder), split="val", repre_type="v4_beta", cond_img_feat=True, cond_traj=True, window=80, img_feat_type="dinov2", cond_betas=False)
     clips = {}
     for i in range(0, len(data), args.every):
