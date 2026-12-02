@@ -166,6 +166,9 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   reimplementation walks 4.0 m and goes into something in 131 clips, 59 of them at a place the first view did not show;
   UniEgoMotion as released walks 1.2 m and goes into something in 14, 10 of them at such a place. Videos with the body as a mesh
   in the scan are on the workstation.
+- **Ours on those starts, same rule** (2 Dec, `replica/blind_ours.py`, no step refused): in the first 5 s it goes into something
+  in 36 of 216 clips with one look (EgoPriMo 95, UniEgoMotion 6) and in 18 when it looks and plans again every second; over 8 s
+  31 against EgoPriMo's 131, at the same distance walked (3.9 against 4.0 m).
 - This is the first test of the stated goal, and the model is far from it. The open-loop numbers above did not show
   that. Replica's pictures are a handicap of unknown size.
 

@@ -2269,3 +2269,30 @@ into something that view did not show, as meshes in a scene. Replica's 9 apartme
   a pinhole render is far from the Aria frames it was trained on); EgoPriMo is our reimplementation; "in view" is judged on the
   2D map, not by what a person would recognise in the picture. No number for our chain on the same 8 s open loop was made.
 
+### Our chain on the same 216 starts (2 Dec 2026, `replica/blind_ours.py`)
+
+Question (owner): the row for ours in the table above. Two settings, the same starts, first views and rule.
+**One look**: head-v5 (4 steps, half the noise) is given the first view and the sentence and nothing before, plans 5 s once;
+motion-v1 (4 steps, noise 0.3) generates the body along it without a past body. **Looks again**: as `loop.py`, every second
+the camera's view is drawn and a new 5 s plan is made, the first second is walked; no step is refused, so the body goes
+wherever the plan goes; 8 s. The body along the walked head path: 5 s without a past body, then from 3 s on once more with its
+own 2 s before as the past. The body's head joint stays 8 to 9 cm from the camera, seen from above.
+
+| | First 5 s: go into something | of them not shown by the first view | walked | 8 s: go into something | walked |
+|---|---:|---:|---:|---:|---:|
+| EgoPriMo reimplementation | 95 | 39 | 2.59 m | 131 | 4.00 m |
+| UniEgoMotion (released) | 6 | 4 | 0.79 m | 14 | 1.18 m |
+| Ours, one look | 36 | 20 | 2.27 m | | |
+| Ours, looks again | 18 | 8 | 2.47 m | 31 | 3.94 m |
+
+Of 216 clips each. The EgoPriMo paper has no number for this test.
+
+- With one look ours goes into something in 17 % of the clips in 5 s (the 17.5 % of head-v5's paths on held-out Nymeria homes
+  is the same order), EgoPriMo in 44 % at a similar distance walked.
+- Looking again halves it (36 to 18 in the first 5 s) and holds over 8 s: 31 against EgoPriMo's 131 at the same distance walked.
+- UniEgoMotion's low count comes with hardly moving and is not comparable.
+- On the four starts of the baseline videos (97, 128, 126, 75) ours goes into nothing in either setting; at 128 ("towards the
+  television") it arrives at the television (video `Ours-loop-128.mp4`).
+- Limits as above: one draw per start, renders as first views, a reimplemented EgoPriMo. "Not shown by the first view" means
+  little for the looks-again run after its first second. Reaching the object was not scored here (the benchmark of 30 Nov does that, with refused steps).
+

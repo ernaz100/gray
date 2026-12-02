@@ -79,8 +79,11 @@ def main() -> None:
     ego, uem = np.load(args.out / "egoprimo.npz"), np.load(args.out / "uem.npz")
     scenes: dict[str, Scene] = {}
     depths: dict[str, np.ndarray] = {}
-    result = {"EgoPriMo": [], "UniEgoMotion": []}
-    paths = {"EgoPriMo": [], "UniEgoMotion": []}
+    ours = {label: np.load(args.out / file) for label, file in (("Ours, one look", "ours_once.npz"), ("Ours, looks again", "ours_loop.npz")) if (args.out / file).exists()}
+    result = {k: [] for k in ("EgoPriMo", "UniEgoMotion", *ours)}
+    paths = {k: [] for k in result}
+    short = {k: 0 for k in result}  # clips that go into something within the first 5 s
+    short_unseen = {k: 0 for k in result}
     for i, name in enumerate(starts["scene"]):
         name = str(name)
         if name not in scenes:
@@ -88,7 +91,9 @@ def main() -> None:
             depths[name] = ndimage.distance_transform_edt(scenes[name].blocked) * scenes[name].cell
         scene = scenes[name]
         camera = camera_of(starts["pose"][i], scene.floor)
-        for model, joints, fps in (("EgoPriMo", to_scan_track(ego["joints"][i], scene.floor), 30), ("UniEgoMotion", to_scan_uem(uem["joints"][i], camera, scene.floor), 10)):
+        bodies = [("EgoPriMo", to_scan_track(ego["joints"][i], scene.floor), 30), ("UniEgoMotion", to_scan_uem(uem["joints"][i], camera, scene.floor), 10)]
+        bodies += [(label, to_scan_track(data["joints"][i], scene.floor), 30) for label, data in ours.items() if i < len(data["joints"])]
+        for model, joints, fps in bodies:
             pelvis = joints[:, 0]
             hit = first_hit(scene, depths[name], pelvis, fps)
             row = {"start": i, "scene": name, "sentence": str(starts["sentence"][i]), "travel_m": round(float(np.linalg.norm(np.diff(pelvis[:, :2], axis=0), axis=1).sum()), 2), "hit": hit}
@@ -98,13 +103,19 @@ def main() -> None:
                 f = camera[:2, 2] / np.linalg.norm(camera[:2, 2])
                 turned = math.degrees(math.acos(float(np.clip(move @ f / max(np.linalg.norm(move), 1e-6), -1, 1))))
                 row["hit"].update({"first_view": kind, "bearing_deg": round(angle, 1), "turned_deg": round(turned, 1)})
+                early = first_hit(scene, depths[name], pelvis[: 5 * fps], fps)
+                if early:
+                    short[model] += 1
+                    short_unseen[model] += seen(scene, camera, np.array(early["at"]))[0] != "in view"
+            row["travel_5s_m"] = round(float(np.linalg.norm(np.diff(pelvis[: 5 * fps, :2], axis=0), axis=1).sum()), 2)
             result[model].append(row)
             paths[model].append(pelvis[:, :2])
     summary = {}
     for model, rows in result.items():
         hits = [r for r in rows if r["hit"]]
         kinds = {k: sum(r["hit"]["first_view"] == k for r in hits) for k in ("in view", "hidden", "out of view")}
-        summary[model] = {"clips": len(rows), "go_into_something": len(hits), **kinds, "travel_m_mean": round(float(np.mean([r["travel_m"] for r in rows])), 2)}
+        summary[model] = {"clips": len(rows), "seconds": 5 if model == "Ours, one look" else 8, "go_into_something": len(hits), **kinds, "travel_m_mean": round(float(np.mean([r["travel_m"] for r in rows])), 2),
+                          "first_5s": {"go_into_something": short[model], "not_shown": short_unseen[model], "travel_m_mean": round(float(np.mean([r["travel_5s_m"] for r in rows])), 2)}}
         print(model, summary[model])
     (args.out / "blind.json").write_text(json.dumps({"rule": {"deep_m": DEEP, "hold_s": HOLD, "moving_m_s": MOVING}, "summary": summary, "clips": result}, indent=1))
 

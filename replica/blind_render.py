@@ -26,7 +26,8 @@ from paths import LOCAL as L
 
 D = L / "data"
 RATE = 15
-COLOUR = {"EgoPriMo": (0.92, 0.41, 0.10), "UniEgoMotion": (0.05, 0.50, 0.12)}
+COLOUR = {"EgoPriMo": (0.92, 0.41, 0.10), "UniEgoMotion": (0.05, 0.50, 0.12), "Ours, looks again": (0.16, 0.47, 0.84), "Ours, one look": (0.16, 0.47, 0.84)}
+OURS = {"Ours, looks again": "ours_loop.npz", "Ours, one look": "ours_once.npz"}
 FONT = "/usr/share/fonts/google-noto/NotoSans-Regular.ttf"
 BOLD = "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"
 
@@ -47,8 +48,8 @@ def main() -> None:
     args = parser.parse_args()
     starts = np.load(args.out / "starts.npz")
     notes = {r["start"]: r for r in json.loads((args.out / "blind.json").read_text())["clips"][args.model]}
-    if args.model == "EgoPriMo":
-        ego = np.load(args.out / "egoprimo.npz")
+    if args.model != "UniEgoMotion":
+        ego = np.load(args.out / OURS.get(args.model, "egoprimo.npz"))
         faces = ego["faces"]
     else:
         uem = np.load(args.out / "uem.npz")
@@ -59,7 +60,7 @@ def main() -> None:
         name = str(starts["scene"][i])
         scene = Scene(name)
         camera = camera_of(starts["pose"][i], scene.floor)
-        if args.model == "EgoPriMo":
+        if args.model != "UniEgoMotion":
             skin = ego["skin"][i, ::2][:count].astype(np.float64)  # 15 per second
             rest, j4, w4 = ego["vertices"].astype(np.float64), ego["joints4"], ego["weights4"].astype(np.float64)
             verts = np.zeros((len(skin), len(rest), 3))
@@ -88,7 +89,8 @@ def main() -> None:
         if hit:
             inside[: int(hit["time_s"] * RATE)] = False  # red from the first hit of blind_score.py on
 
-        work = args.out / "videos" / f"{args.model}-{i}"
+        tag = {"Ours, looks again": "Ours-loop", "Ours, one look": "Ours-once"}.get(args.model, args.model)
+        work = args.out / "videos" / f"{tag}-{i}"
         work.mkdir(parents=True, exist_ok=True)
         f = camera[:2, 2] / np.linalg.norm(camera[:2, 2])
         centre = (pelvis.min(0) + pelvis.max(0)) / 2
@@ -119,6 +121,8 @@ def main() -> None:
             down = np.cross(look, right)
             own = np.eye(4)
             own[:3, 0], own[:3, 1], own[:3, 2], own[:3, 3] = right, down, look, joints[t, 15] + ahead * 0.10 + np.array([0, 0, 0.08])
+            if args.model == "Ours, looks again":  # its real camera: the walked head path
+                own = camera_of(ego["track"][i, min(t + 1, len(ego["track"][i]) - 1)].astype(np.float64), scene.floor)
             views.append(np.asarray(Image.fromarray(renderer(own)).resize((480, 480), Image.LANCZOS)))
         renderer.close()
 
@@ -128,8 +132,11 @@ def main() -> None:
             page = Image.new("RGB", (W, H), "white")
             draw = ImageDraw.Draw(page)
             draw.text((24, 14), args.model, font=font(34, True), fill=tuple(int(c * 255) for c in COLOUR[args.model]))
-            draw.text((24, 58), f"generates {args.seconds:g} s once, from the first view" + (" and the sentence " + repr(str(starts["sentence"][i])) if args.model == "EgoPriMo" else " (no text)"), font=font(20), fill=(70, 70, 70))
-            draw.text((24, top + 6), "First view: all it is given", font=font(22, True), fill=(20, 20, 20))
+            said = " and the sentence " + repr(str(starts["sentence"][i]))
+            line = {"EgoPriMo": f"generates {args.seconds:g} s once, from the first view" + said, "UniEgoMotion": f"generates {args.seconds:g} s once, from the first view (no text)",
+                    "Ours, looks again": "plans 5 s from the view" + said + ", walks 1 s, looks and plans again", "Ours, one look": "plans 5 s once, from the first view" + said}[args.model]
+            draw.text((24, 58), line, font=font(20), fill=(70, 70, 70))
+            draw.text((24, top + 6), "First view" if args.model == "Ours, looks again" else "First view: all it is given", font=font(22, True), fill=(20, 20, 20))
             page.paste(Image.fromarray(first), (24, top + 44))
             draw.text((24, top + 536), f"{t / RATE:4.1f} s", font=font(44, True), fill=(20, 20, 20))
             draw.rectangle([24, top + 600, 504, top + 610], fill=(225, 225, 225))
@@ -139,11 +146,11 @@ def main() -> None:
             scan = Image.open(work / "frames" / f"{t:04d}.png").convert("RGB")
             draw.text((528, top + 6), "The generated body in the apartment (ceiling removed)", font=font(22, True), fill=(20, 20, 20))
             page.paste(scan, (528, top + 44))
-            draw.text((1428, top + 6), "What the head would see now", font=font(22, True), fill=(20, 20, 20))
+            draw.text((1428, top + 6), "What its camera shows now" if args.model == "Ours, looks again" else "What the head would see now", font=font(22, True), fill=(20, 20, 20))
             page.paste(Image.fromarray(views[t]), (1428, top + 44))
-            draw.text((1428, top + 536), "never given to the model", font=font(20), fill=(70, 70, 70))
+            draw.text((1428, top + 536), "given to the planner; a new plan every second" if args.model == "Ours, looks again" else "never given to the model", font=font(20), fill=(70, 70, 70))
             page.save(work / "page" / f"{t:04d}.jpg", quality=92)
-        video = args.out / "videos" / f"{args.model}-{i}.mp4"
+        video = args.out / "videos" / f"{tag}-{i}.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(RATE), "-i", str(work / "page" / "%04d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", str(video)], check=True)
         print("wrote", video, flush=True)
 
