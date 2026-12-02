@@ -30,7 +30,7 @@ one() {
     (cd /u/enazaren/projects/gray && "$python" -u -m gray.nymeria_uem "$what" "${extra[@]}" "$@")
   elif [ "$kind" = train ]; then  # train <run folder> [settings]: continues from the newer of resume.ckpt and last.ckpt
     exp="$1"; shift
-    from=(); newest=$(ls -t "$exp"/resume.ckpt "$exp"/last.ckpt 2>/dev/null | head -1)
+    from=(); newest=$(ls -t "$exp"/resume.ckpt "$exp"/last.ckpt 2>/dev/null | head -1 || true)
     [ -n "$newest" ] && from=(MODEL.CKPT_PATH "$newest")
     (cd /ptmp/enazaren/uem/code && PYTHONPATH="$PYTHONPATH:/ptmp/enazaren/uem/code" "$python" -u run/train_uem.py CONFIG ./config/uem.yaml TRAIN.EXP_PATH "$exp" "$@" "${from[@]}")
   elif [ "$kind" = mod ]; then

@@ -305,7 +305,7 @@ def merge(args) -> None:
 
 
 def stats(args) -> None:
-    """UniEgoMotion's normalisation statistics (dataset/ee4d_motion_dataset.py ``save_statistics``) of the mix: every frame once."""
+    """UniEgoMotion's normalisation statistics (dataset/ee4d_motion_dataset.py ``save_statistics``) of the mix, over a quarter of its frames, evenly spread."""
     sys.path.insert(0, str(UEM))
     from dataset.ee4d_motion_dataset import EE4D_Motion_Dataset
 
@@ -313,7 +313,7 @@ def stats(args) -> None:
                                window=80, img_feat_type="dinov2", do_normalization=False)
     torch.multiprocessing.set_sharing_strategy("file_system")  # thousands of tensors from the workers at once run out of file descriptors otherwise
     starts = np.array(data.idx_to_sidx_fidx)
-    picked = np.flatnonzero(starts[:, 1] % 80 == 0)  # windows of 80 frames start every 20: every fourth covers each frame once
+    picked = np.flatnonzero(starts[:, 1] % 80 == 0)[::4]  # windows of 80 frames start every 20: every fourth covers each frame once; a quarter of those
     loader = torch.utils.data.DataLoader(torch.utils.data.Subset(data, picked.tolist()), batch_size=64, num_workers=args.workers, collate_fn=lambda rows: rows)
     motion, path = [], []
     for i, rows in enumerate(loader):
