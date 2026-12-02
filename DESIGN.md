@@ -2007,6 +2007,23 @@ DINOv3 inputs. The same 1,500 held-out moments (the EgoPriMo and recorded rows c
 - Started the same day: `ee-head-v3` and `ee-motion-v3` (`gray/flex.py --images vjepa`, jobs 13903542 to 13903544 and
   13903547 to 13903549), for the UniEgoMotion tasks with V-JEPA features. Not yet run.
 
+### V-JEPA features on UniEgoMotion's data, in the paper's protocol (2 Dec, `ee-head-v3`, `ee-motion-v3`, jobs 13903542 to 13903549; scored by 13918217, 13918689, 13918690 on Viper)
+
+`gray.flex --ee4d @data/ee4d --images vjepa`, 60,000 steps each, otherwise as v2. Scored as v2 was (`gray/as_uem.py write`,
+UniEgoMotion's `eval/compute_3d_metrics.py`, all 4,405 validation clips, one sample, 20 steps, full noise, seed 0):
+
+| | Reconstruction | Generation, 0 to 2 s | Forecasting, 2 to 4 s |
+|---|---:|---:|---:|
+| UniEgoMotion, paper | 10.0 cm | 22.6 | 20.6 |
+| UniEgoMotion, released model | 10.02 | 22.49 | 20.50 |
+| ours, its DINOv2 features (v2) | 10.42 | 21.82 | 19.63 |
+| ours, V-JEPA 2 (v3) | 9.88 | 20.28 | 19.30 |
+
+After alignment v3 has 5.68 / 7.06 / 6.91 cm (UniEgoMotion 5.34 / 6.96 / 7.04); head 6.23 / 18.02 / 17.11. V-JEPA is ahead of
+DINOv2 in all three tasks, most in generation (1.5 cm), and ahead of UniEgoMotion in all three. One seed; the spread over
+seeds was 0.3 cm in the earlier comparison. The metric script takes 8 min per task on Viper's GPU, so the three tasks do
+not fit one 15-minute test job.
+
 ### UniEgoMotion's numbers as the EgoPriMo paper reports them: not reproduced (2 Dec, on the workstation)
 
 The EgoPriMo paper (arXiv 2606.08495) gives UniEgoMotion, retrained by its authors without text, on Ego-Exo4D
