@@ -2007,6 +2007,26 @@ DINOv3 inputs. The same 1,500 held-out moments (the EgoPriMo and recorded rows c
 - Started the same day: `ee-head-v3` and `ee-motion-v3` (`gray/flex.py --images vjepa`, jobs 13903542 to 13903544 and
   13903547 to 13903549), for the UniEgoMotion tasks with V-JEPA features. Not yet run.
 
+### UniEgoMotion's numbers as the EgoPriMo paper reports them: not reproduced (2 Dec, on the workstation)
+
+The EgoPriMo paper (arXiv 2606.08495) gives UniEgoMotion, retrained by its authors without text, on Ego-Exo4D
+generation 48.8 cm (aligned 11.6), EgoPriMo 45.2 (10.6); on Nymeria generation 116.8 (12.7), forecasting 88.8 (12.4),
+reconstruction 38.9 (11.1). It does not say the clip length, frame rate, alignment or number of samples for generation.
+The saved generation predictions of the released UniEgoMotion model on its 4,405 validation clips, scored in every way
+tried (22 joints, cm):
+
+| Window | As is | Pelvis matched at frame 0 | One similarity fit per clip | Per-frame fit, rigid | Per-frame fit, with scale | Pelvis matched per frame |
+|---|---:|---:|---:|---:|---:|---:|
+| Whole clip (up to 8 s) | 37.6 | 35.3 | 20.5 | 8.1 | 7.4 | 12.2 |
+| 0 to 2 s | 22.5 | 19.4 | 11.7 | 7.6 | 7.0 | 10.5 |
+| 2 to 8 s | 44.2 | 33.1 | 18.2 | 8.3 | 7.6 | 12.9 |
+
+None gives 48.8 and 11.6; the nearest are 44.2 cm (as is, 2 to 8 s) and 12.2 cm (pelvis matched per frame, which is not
+what "PA" usually means). The same scoring gives the UniEgoMotion paper's own numbers (22.5 generation at 0 to 2 s, 10.0
+reconstruction), so the scoring is right in that protocol; what the EgoPriMo paper did differently (its retrained
+model, its windows, its SMPL conversion) cannot be told from the paper. `ee-motion-v2` in the same columns, whole clip:
+35.1, 36.0, 20.4, 8.3, 7.6, 12.3. The Nymeria rows would need UniEgoMotion trained on Nymeria; not done.
+
 ### Can the comparator choose among drawn head paths? (`gray/choose.py`, 30 Nov, jobs 13885423 and 13885444)
 
 Question (owner, after the supervisor meeting): Navigation World Models (arXiv 2412.03572) draws several paths, lets a
