@@ -5,6 +5,8 @@
 #   sbatch -a 0-7 jobs/uem.sbatch gray features --parts 8                 # --part is the array task
 #   sbatch jobs/uem.sbatch uem run/train_uem.py CONFIG ./config/uem.yaml TRAIN.EXP_PATH /ptmp/enazaren/uem/exp/<name> ...
 #
+#   sbatch jobs/uem.sbatch mod as_uem write ...                          # python -m gray.as_uem write ...
+#
 # Several commands in one job: separate them with "--then".
 # Log: /ptmp/enazaren/uem/logs/<job name>-<job id>.log
 #
@@ -25,6 +27,8 @@ one() {
     what="$1"; shift
     extra=(); [ "$what" = features ] && [ -n "$SLURM_ARRAY_TASK_ID" ] && extra=(--part "$SLURM_ARRAY_TASK_ID")
     (cd /u/enazaren/projects/gray && "$python" -u -m gray.nymeria_uem "$what" "${extra[@]}" "$@")
+  elif [ "$kind" = mod ]; then
+    (cd /u/enazaren/projects/gray && "$python" -u -m "gray.$1" "${@:2}")
   else
     (cd /ptmp/enazaren/uem/code && PYTHONPATH="$PYTHONPATH:/ptmp/enazaren/uem/code" "$python" -u "$@")
   fi

@@ -3,8 +3,8 @@
 
     python -m gray.nymeria_uem bodies   --out /ptmp/enazaren/uem/nymeria [--workers 24] [--limit 4]
     python -m gray.nymeria_uem features --out /ptmp/enazaren/uem/nymeria [--part 0 --parts 8]
-    python -m gray.nymeria_uem check    --out /ptmp/enazaren/uem/nymeria --ee4d /ptmp/enazaren/uem/ee4d
-    python -m gray.nymeria_uem merge    --out /ptmp/enazaren/uem/nymeria --ee4d /ptmp/enazaren/uem/ee4d --to /ptmp/enazaren/uem
+    python -m gray.nymeria_uem check    --out /ptmp/enazaren/uem/nymeria --ee4d /ptmp/enazaren/uem/ee4d/ee4d_motion_uniegomotion
+    python -m gray.nymeria_uem merge    --out /ptmp/enazaren/uem/nymeria --ee4d /ptmp/enazaren/uem/ee4d/ee4d_motion_uniegomotion --to /ptmp/enazaren/uem
 
 Why: the EgoPriMo paper (arXiv 2606.08495) reports UniEgoMotion "retrained on Nymeria and processed EgoExo4D without
 text conditioning". This writes Nymeria the way UniEgoMotion's loader reads Ego-Exo4D (dataset/ee4d_motion_dataset.py),
@@ -329,7 +329,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("what", choices=("bodies", "features", "check", "merge", "stats"))
     parser.add_argument("--out", type=Path, default=Path("/ptmp/enazaren/uem/nymeria"))
-    parser.add_argument("--ee4d", type=Path, default=Path("/ptmp/enazaren/uem/ee4d"))
+    parser.add_argument("--ee4d", type=Path, default=Path("/ptmp/enazaren/uem/ee4d/ee4d_motion_uniegomotion"))
     parser.add_argument("--to", type=Path, default=Path("/ptmp/enazaren/uem"))
     parser.add_argument("--workers", type=int, default=24)
     parser.add_argument("--limit", type=int, default=None)
