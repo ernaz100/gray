@@ -165,7 +165,8 @@ def bodies(args) -> None:
 
 def features(args) -> None:
     index, frames = recordings()
-    todo = [m for m in index if not (args.out / "features" / f"{m['sequence_id']}.npy").is_file()][args.part :: args.parts][: args.limit]
+    # split among the array tasks first, then leave out what is done: the other way round, tasks that start apart overlap and leave gaps
+    todo = [m for m in index[args.part :: args.parts] if not (args.out / "features" / f"{m['sequence_id']}.npy").is_file()][: args.limit]
     if not todo:
         print("nothing to do")
         return
