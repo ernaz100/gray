@@ -2005,7 +2005,7 @@ DINOv3 inputs. The same 1,500 held-out moments (the EgoPriMo and recorded rows c
 - The paper's EgoPriMo numbers (MPJPE: reconstruction 17.60, generation 47.7, forecasting 45.6 cm) are from its own
   protocol and are not comparable with these rows.
 - Started the same day: `ee-head-v3` and `ee-motion-v3` (`gray/flex.py --images vjepa`, jobs 13903542 to 13903544 and
-  13903547 to 13903549), for the UniEgoMotion tasks with V-JEPA features. Not yet run.
+  13903547 to 13903549), for the UniEgoMotion tasks with V-JEPA features. Result: the section of 2 Dec below.
 
 ### V-JEPA features on UniEgoMotion's data, in the paper's protocol (2 Dec, `ee-head-v3`, `ee-motion-v3`, jobs 13903542 to 13903549; scored by 13918217, 13918689, 13918690 on Viper)
 

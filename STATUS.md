@@ -102,13 +102,13 @@ chain trained on its training data (`ee-head-v1`, `ee-motion-v1`). `gray/versus_
 **In the paper's protocol** (27 Nov; `gray/as_uem.py`, the v2 models of `gray/flex.py` with a noise level per frame,
 all 4,405 clips, UniEgoMotion's own metric script, 22 body joints; the released model gives the paper's numbers here):
 
-| Task, scored over | UniEgoMotion | Ours (`ee-head-v2`, `ee-motion-v2`) |
-|---|---:|---:|
-| Reconstruction, whole clip | 10.0 cm | 10.4 cm |
-| Generation, 0 to 2 s | 22.5 cm | 21.8 cm |
-| Forecasting, 2 to 4 s | 20.5 cm | 19.6 cm |
+| Task, scored over | UniEgoMotion | Ours, its DINOv2 features (v2) | Ours, V-JEPA 2 (v3, 2 Dec) |
+|---|---:|---:|---:|
+| Reconstruction, whole clip | 10.0 cm | 10.4 cm | 9.9 cm |
+| Generation, 0 to 2 s | 22.5 cm | 21.8 cm | 20.3 cm |
+| Forecasting, 2 to 4 s | 20.5 cm | 19.6 cm | 19.3 cm |
 
-After aligning the pose: 5.3 / 7.0 / 7.0 against 6.1 / 7.3 / 7.1 cm. Ours has the average body shape and no hands; the
+After aligning the pose: 5.3 / 7.0 / 7.0 (UniEgoMotion) against 6.1 / 7.3 / 7.1 (v2) and 5.7 / 7.1 / 6.9 cm (v3). Ours has the average body shape and no hands; the
 recorded body through our decoder alone scores 3.7 cm. Foot slide in their measure is three times theirs, already for
 the recorded body through our decoder (open). One seed.
 
