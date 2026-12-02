@@ -2296,3 +2296,22 @@ Of 216 clips each. The EgoPriMo paper has no number for this test.
 - Limits as above: one draw per start, renders as first views, a reimplemented EgoPriMo. "Not shown by the first view" means
   little for the looks-again run after its first second. Reaching the object was not scored here (the benchmark of 30 Nov does that, with refused steps).
 
+
+## UniEgoMotion retrained on Nymeria and Ego-Exo4D: started (2 Dec, Viper)
+
+Why: the EgoPriMo paper's UniEgoMotion rows are from a model its authors retrained "on Nymeria and processed EgoExo4D without
+text conditioning"; the released model does not give them under any scoring tried (section above). If our retraining scores
+near the paper's rows (Ego-Exo4D generation 48.8 / 11.6 cm; Nymeria generation 116.8 / 12.7, forecasting 88.8 / 12.4,
+reconstruction 38.9 / 11.1), the scoring is the paper's and its EgoPriMo rows become comparable.
+
+- Data (`gray/nymeria_uem.py`, `/ptmp/enazaren/uem`): Nymeria in UniEgoMotion's format. 1,074 recordings converted; 66 dropped
+  for body and camera clocks that do not line up (correlation under 0.5, as the EgoPriMo reimplementation does). Train 899
+  recordings, 234.1 h; held-out homes 109 recordings, 28.2 h. Ego-Exo4D train 84.4 h. The mix is 74 % Nymeria.
+- Approximations: bodies are SMPL, refitted to SMPL-X shape by a ridge fit (worst joint of the skeleton off by 7.0 cm);
+  hands are Ego-Exo4D's mean hand pose; image features are DINOv2 ViT-L class tokens of the 15 fps preview video (fisheye,
+  upright), 5 per second. Statistics for normalisation are of the mix, over a quarter of its frames.
+- Check through UniEgoMotion's representation: camera path mean within 0.01 deviations (median) of Ego-Exo4D's.
+- Training (`jobs/uem.sbatch train`, run `uem-mix-v1`, jobs 13922723 to 13922752): UniEgoMotion's code and settings, one
+  model, no text. Patched to count steps: 785,400 (the original's 350 epochs of Ego-Exo4D), learning rate drop at 6/7, a
+  resume state every 1,000 steps. An epoch of the mix is 8,602 steps; 9.3 steps per second.
+- Not yet: scoring. Held-out Nymeria clips: `gray.nymeria_uem truth`.

@@ -332,18 +332,43 @@ def stats(args) -> None:
     print(f"statistics over {len(motion):,d} frames ({len(motion) / 36000:.1f} h)")
 
 
+def truth(args) -> None:
+    """The held-out Nymeria clips to score on, as UniEgoMotion's eval/save_gt_for_eval.py writes them for Ego-Exo4D.
+
+    Every ``--every``-th validation window of 8 s; 10 is what eval/save_uem_preds.py takes, so the predictions have the same clips."""
+    sys.path.insert(0, str(UEM))
+    import joblib
+    from dataset.ee4d_motion_dataset import EE4D_Motion_Dataset
+    from utils.torch_utils import careful_collate_fn
+
+    folder = args.to / "nymeria"
+    data = EE4D_Motion_Dataset(data_dir=str(folder), split="val", repre_type="v4_beta", cond_img_feat=True, cond_traj=True, window=80, img_feat_type="dinov2", cond_betas=False)
+    clips = {}
+    for i in range(0, len(data), args.every):
+        batch = careful_collate_fn([data[i]])
+        full = data.ret_to_full_sequence(batch)
+        key = f"{batch['misc']['seq_name'][0]}_start_{batch['misc']['start_idx'][0] // 3}"
+        assert key not in clips
+        clips[key] = {"smpl_params": full["smpl_params_full"][0], "aria_traj_T": full["aria_traj_T"][0]}
+        if len(clips) % 500 == 0:
+            print(f"{len(clips):,d} clips", flush=True)
+    joblib.dump(clips, folder / "uniegomotion" / "ee_val_gt_for_evaluation.pkl")
+    print(f"{len(clips):,d} of {len(data):,d} validation windows written")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("what", choices=("bodies", "features", "check", "merge", "stats"))
+    parser.add_argument("what", choices=("bodies", "features", "check", "merge", "stats", "truth"))
     parser.add_argument("--out", type=Path, default=Path("/ptmp/enazaren/uem/nymeria"))
     parser.add_argument("--ee4d", type=Path, default=Path("/ptmp/enazaren/uem/ee4d/ee4d_motion_uniegomotion"))
     parser.add_argument("--to", type=Path, default=Path("/ptmp/enazaren/uem"))
     parser.add_argument("--workers", type=int, default=24)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--every", type=int, default=10)
     parser.add_argument("--part", type=int, default=0)
     parser.add_argument("--parts", type=int, default=1)
     args = parser.parse_args()
-    {"bodies": bodies, "features": features, "check": check, "merge": merge, "stats": stats}[args.what](args)
+    {"bodies": bodies, "features": features, "check": check, "merge": merge, "stats": stats, "truth": truth}[args.what](args)
 
 
 if __name__ == "__main__":
