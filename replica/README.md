@@ -19,6 +19,7 @@ sees next. Everything runs on the workstation; nothing here needs a cluster. Res
 | `baselines.py` | torch env | the same episodes walked blind: straight, a random wanderer, the shortest way |
 | `loop.py --compare <run> --pivot surprise\|bump\|random` | torch env | the comparator in the loop: surprise per second, and another plan after a trigger |
 | `film.py` | Habitat env | kept episodes as videos: the camera's view next to the map |
+| `viewer.py`, `viewer.html` | torch env | the loop to prompt by hand: a page with the scan, the generated body in it and the camera's view; `env/bin/python viewer.py`, then http://127.0.0.1:8772/ |
 
 Order: `real_poses`, `export_scenes`, then either `render_set`, `render_full`, `gap` (the gap check) or `loop`, `film`.
 
