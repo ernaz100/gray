@@ -4,7 +4,7 @@ Egocentric image and text in, body motion out, with a comparator that notices wh
 differs from what was predicted.
 
 **Taking over the project:** start with [`HANDOFF.md`](HANDOFF.md).
-**Overview with pictures:** open [`docs/index.html`](docs/index.html) in a browser after cloning (the Status tab first).
+**Overview with pictures:** open [`docs/index.html`](docs/index.html) in a browser after cloning.
 **Results, short:** [`STATUS.md`](STATUS.md). **What is open:** [`BACKLOG.md`](BACKLOG.md).
 **Every experiment, in order:** [`DESIGN.md`](DESIGN.md).
 
