@@ -32,7 +32,7 @@ as UniEgoMotion's ``save_uem_preds.py`` does: per clip the SMPL-X parameters and
 ``--codec`` writes the recorded body through our encoder and decoder as <out>/codec/preds_ee4d_recon.pkl: what the
 representation and the average shape cost before any model.
 
-**table** prints the paper's rows from the metric files in the given folders.
+**table** prints the paper's rows from the metric files in the given folders. With ``--whole`` also every task over the whole clip (an empty stretch).
 """
 
 from __future__ import annotations
@@ -157,7 +157,7 @@ def table(args) -> None:
     columns = (("MPJPE", "mpjpe_body", 100), ("PA", "mpjpe_body_pa", 100), ("head", "head_trans_error", 100), ("camera", "traj_trans_error", 100), ("slide", "sliding_pred", 1))
     print(f"{'':44s} clips " + " ".join(f"{name:>7s}" for name, _key, _scale in columns) + "   (cm; slide as their script gives it)")
     for folder in args.folders:
-        for task, stretch in SCORED.items():
+        for task, stretch in [(task, stretch) for task, scored in SCORED.items() for stretch in dict.fromkeys((scored, "") if args.whole else (scored,))]:
             file = folder / f"metrics_3d_ee4d_{task}.pkl"
             if file.is_file():
                 m = joblib.load(file)
@@ -184,6 +184,7 @@ def main() -> None:
     w.add_argument("--seed", type=int, default=0)
     t = steps.add_parser("table")
     t.add_argument("folders", nargs="+", type=Path)
+    t.add_argument("--whole", action="store_true", help="also every task over the whole clip (up to 8 s), not only the stretch the paper scores")
     args = parser.parse_args()
     {"write": write, "table": table}[args.step](args)
 
