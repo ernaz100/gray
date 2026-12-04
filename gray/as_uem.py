@@ -162,6 +162,10 @@ def table(args) -> None:
             if file.is_file():
                 m = joblib.load(file)
                 print(f"{str(folder)[-34:]:34s} {task:5s}{stretch:7s} {len(m['mpjpe']):5d} " + " ".join(f"{np.nanmean(m[key + stretch]) * scale:7.2f}" for _name, key, scale in columns))
+        if args.rest and (folder / "metrics_3d_ee4d_fore.pkl").is_file():  # forecasting over what is not given: the stretches of 2 s from 2 s on
+            m = joblib.load(folder / "metrics_3d_ee4d_fore.pkl")
+            rest = lambda key: np.concatenate([np.ravel(m[name]) for name in m if name.startswith(key + "_seg_") and int(name.rsplit("_", 1)[1]) >= 20])  # noqa: E731
+            print(f"{str(folder)[-34:]:34s} fore _rest   {len(m['mpjpe']):5d} " + " ".join(f"{np.nanmean(rest(key)) * scale:7.2f}" for _name, key, scale in columns))
 
 
 def main() -> None:
@@ -184,6 +188,7 @@ def main() -> None:
     w.add_argument("--seed", type=int, default=0)
     t = steps.add_parser("table")
     t.add_argument("folders", nargs="+", type=Path)
+    t.add_argument("--rest", action="store_true", help="also forecasting from 2 s to the end: the mean over the stretches of 2 s (exact when every clip is 8 s, as on Nymeria; a shorter last stretch counts as a whole one)")
     t.add_argument("--whole", action="store_true", help="also every task over the whole clip (up to 8 s), not only the stretch the paper scores")
     args = parser.parse_args()
     {"write": write, "table": table}[args.step](args)
