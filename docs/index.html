@@ -8,64 +8,67 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: one reading column, a sticky section bar, tables and bar rows as the main material. */
+/* Layout: a fixed side rail with five views, one view on screen at a time; each view is a short stack of titled panels. */
 :root {
-  --bg: #f6f7f9; --surface: #ffffff; --ink: #171b22; --ink-2: #566070; --line: #dde1e8;
+  --bg: #f4f6f9; --surface: #ffffff; --ink: #161a21; --ink-2: #566070; --line: #dfe3ea;
   --accent: #1f5fae; --bar: #257de0; --bar-ref: #8b94a3; --track: #eceff4;
-  --good: #0b7a3b; --flat: #6b7280; --run: #9a5b00; --mark: #e8f0fb;
+  --good: #0b7a3b; --flat: #6b7280; --run: #9a5b00; --mark: #e7effa; --rail: #eceff4;
   --display: "Space Grotesk", "Inter", system-ui, sans-serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #12151a; --surface: #1a1e25; --ink: #e9ecf1; --ink-2: #9aa4b3; --line: #2c323c;
+  --bg: #111419; --surface: #191d24; --ink: #e9ecf1; --ink-2: #9aa4b3; --line: #2b313b;
   --accent: #7fb2f0; --bar: #338ced; --bar-ref: #7a8494; --track: #252a33;
-  --good: #4cc27d; --flat: #9aa4b3; --run: #e0a443; --mark: #1e2a3b; color-scheme: dark } }
+  --good: #4cc27d; --flat: #9aa4b3; --run: #e0a443; --mark: #1d2939; --rail: #161a20; color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #12151a; --surface: #1a1e25; --ink: #e9ecf1; --ink-2: #9aa4b3; --line: #2c323c;
+  --bg: #111419; --surface: #191d24; --ink: #e9ecf1; --ink-2: #9aa4b3; --line: #2b313b;
   --accent: #7fb2f0; --bar: #338ced; --bar-ref: #7a8494; --track: #252a33;
-  --good: #4cc27d; --flat: #9aa4b3; --run: #e0a443; --mark: #1e2a3b; color-scheme: dark }
+  --good: #4cc27d; --flat: #9aa4b3; --run: #e0a443; --mark: #1d2939; --rail: #161a20; color-scheme: dark }
 
-html { scroll-behavior: smooth; scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 56px); }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
-.wrap { max-width: 1040px; margin: 0 auto; padding-block: 0 72px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-header.top { padding-block: 36px 20px; }
-h1 { font: 600 34px/1.1 var(--display); margin: 0 0 10px; letter-spacing: -0.01em; text-wrap: balance; }
-h2 { font: 600 24px/1.2 var(--display); margin: 0 0 6px; text-wrap: balance; }
-h3 { font: 600 16px/1.3 var(--display); margin: 0 0 8px; }
-p { margin: 0 0 10px; max-width: 68ch; }
-.lede { font-size: 17px; color: var(--ink); }
-.asof { color: var(--ink-2); font-size: 13px; }
-code { font: 0.88em var(--mono); background: var(--mark); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
-a { color: var(--accent); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--rail); }
+.shell { display: grid; grid-template-columns: 216px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; align-items: start; }
+
+/* side rail */
+.rail { position: sticky; top: env(safe-area-inset-top, 0px); padding-block: 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px; display: flex; flex-direction: column; gap: 22px; }
+.brand { font: 600 17px/1.2 var(--display); }
+.brand small { display: block; font: 400 12.5px var(--body); color: var(--ink-2); margin-top: 4px; }
+.rail ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rail a { display: block; padding: 8px 12px; border-radius: 6px; font: 500 14.5px var(--display); color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.rail a:hover { color: var(--ink); background: var(--rail); }
+.rail a[aria-current="page"] { color: var(--surface); background: var(--accent); }
 a:focus-visible, video:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-nav.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--bg);
-  border-bottom: 1px solid var(--line); margin-bottom: 8px; }
-nav.bar ul { display: flex; gap: 4px 20px; flex-wrap: wrap; list-style: none; margin: 0; padding: 12px 0; }
-nav.bar a { font: 500 14px var(--display); text-decoration: none; color: var(--ink-2); }
-nav.bar a:hover { color: var(--accent); }
+/* views */
+main { padding-block: 28px 72px; padding-left: 20px; padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; }
+.view { display: flex; flex-direction: column; gap: 18px; }
+html.routed .view:not(.on) { display: none; }
+.view + .view { margin-top: 48px; }
+html.routed .view + .view { margin-top: 0; }
+h1 { font: 600 28px/1.15 var(--display); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--ink-2); margin: 6px 0 0; max-width: 66ch; }
+h2 { font: 600 15px/1.3 var(--display); margin: 0; }
+p { margin: 0; max-width: 68ch; }
+code { font: 0.87em var(--mono); background: var(--mark); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.note { color: var(--ink-2); font-size: 13px; }
 
-section { padding-top: 40px; display: flex; flex-direction: column; gap: 22px; }
-.sec-head p { color: var(--ink-2); }
-.block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.note { color: var(--ink-2); font-size: 13.5px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.panel > header { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
+.panel > header span { color: var(--ink-2); font-size: 13px; }
+.panel > .pad { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.panel > .note { padding: 10px 16px; border-top: 1px solid var(--line); margin: 0; max-width: none; }
+.scroll { overflow-x: auto; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
 
-.stand { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0;
-  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 18px; }
-.stand div { padding: 14px 16px 14px 0; min-width: 0; }
-.stand dt { font: 500 12px var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
-.stand dd { margin: 4px 0 0; font-size: 14.5px; }
-.stand b { font: 600 20px var(--display); display: block; }
-
-.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th, td { text-align: left; padding: 8px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
 tr:last-child td { border-bottom: 0; }
-th { font: 500 12px var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
+.scroll table { min-width: 560px; }
+td code { white-space: nowrap; }
+main a { color: var(--accent); }
+th { font: 500 11.5px var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
 td.n, th.n { text-align: right; white-space: nowrap; }
 tr.pick td { background: var(--mark); }
 tr.ref td { color: var(--ink-2); }
@@ -73,321 +76,340 @@ tr.ref td { color: var(--ink-2); }
 .tag.good { color: var(--good); } .tag.flat { color: var(--flat); } .tag.run { color: var(--run); }
 .tag::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; }
 
-.bars { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: grid;
-  grid-template-columns: minmax(120px, 34%) 1fr auto; gap: 7px 12px; align-items: center; font-size: 13.5px; }
+/* overview */
+.chain { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.chain .step { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+.chain .step b { font: 600 14px var(--display); display: block; }
+.chain .step span { color: var(--ink-2); font-size: 13px; }
+.chain .step.off { border-style: dashed; }
+.chain .arrow { align-self: center; color: var(--ink-2); font: 500 16px var(--display); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.facts div { padding: 14px 16px; border-right: 1px solid var(--line); min-width: 0; }
+.facts div:last-child { border-right: 0; }
+.facts dt { font: 500 11.5px var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.facts dd { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.facts b { font: 600 22px/1.2 var(--display); display: block; color: var(--ink); }
+
+.bars { padding: 14px 16px; display: grid; grid-template-columns: minmax(120px, 36%) 1fr auto; gap: 8px 12px; align-items: center; font-size: 13.5px; }
+.bars .row { display: contents; }
 .bars .lab { min-width: 0; overflow-wrap: anywhere; }
 .bars .lab small { color: var(--ink-2); display: block; font-size: 12px; }
 .bars .trk { background: var(--track); height: 14px; border-radius: 4px; min-width: 40px; }
 .bars .fill { display: block; height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
 .bars .fill.ref { background: var(--bar-ref); }
 .bars .val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bars .row { display: contents; }
 .bars .row:hover .lab, .bars .row:hover .val { color: var(--accent); }
 
-.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
 figure { margin: 0; min-width: 0; }
 figure img, figure video { width: 100%; max-width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); display: block; background: var(--surface); }
 figcaption { color: var(--ink-2); font-size: 13px; margin-top: 6px; }
 ul.plain { margin: 0; padding-left: 18px; max-width: 72ch; }
-ul.plain li { margin-bottom: 5px; }
-footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 13px; }
-@media (max-width: 520px) { h1 { font-size: 28px; } .bars { grid-template-columns: minmax(96px, 40%) 1fr auto; padding: 12px; } }
+ul.plain li { margin-bottom: 6px; }
+ul.plain li:last-child { margin-bottom: 0; }
+
+@media (max-width: 820px) {
+  .shell { display: block; }
+  .rail { z-index: 9; background: var(--rail); border-bottom: 1px solid var(--line); padding-block: 10px; gap: 8px;
+    padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .brand small { display: none; }
+  .rail ul { flex-direction: row; overflow-x: auto; gap: 4px; }
+  .rail a { padding: 6px 10px; font-size: 14px; }
+  main { padding-block: 20px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); }
+  h1 { font-size: 24px; }
+  th, td { padding: 8px 12px; }
+  .facts div { border-right: 0; border-bottom: 1px solid var(--line); }
+  .facts div:last-child { border-bottom: 0; }
+  .chain .arrow { display: none; }
+}
 </style>
 <!--/head-->
 </head>
 <body>
 <!--body-->
-<div class="wrap">
+<div class="shell">
 
-<header class="top">
-  <h1>What we have and what we trained</h1>
-  <p class="lede">From what a head-worn camera sees and a sentence, generate where the head goes for the next 5 s, then the body along that path, in a way that works in the room. A comparator that notices when the world differs from the plan is the third part and is parked.</p>
-  <p class="asof">As of 4 December 2026. Everything runs on Viper; data under <code>/ptmp/enazaren</code>, runs under <code>/ptmp/enazaren/gray/runs</code>.</p>
-  <dl class="stand">
-    <div><dt>Planner</dt><dd><b>head-v5</b>goes through something in 17.5 % of 5 s paths; recorded paths 7.3 %</dd></div>
-    <div><dt>Body model</dt><dd><b>motion-v1</b>pelvis 4.7 cm from the recorded one on held-out homes</dd></div>
-    <div><dt>Closed loop</dt><dd><b>31 %</b>of 216 Replica episodes reach the named object; the shortest way reaches 96 %</dd></div>
-    <div><dt>Running now</dt><dd><b>uem-mix-v1</b>UniEgoMotion retrained on Nymeria and Ego-Exo4D, being scored</dd></div>
-  </dl>
-</header>
+<nav class="rail" aria-label="Views">
+  <div class="brand">Egocentric motion<small>As of 4 December 2026</small></div>
+  <ul>
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#data">Data</a></li>
+    <li><a href="#models">Models</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#next">Next</a></li>
+  </ul>
+</nav>
 
-<nav class="bar" aria-label="Sections"><ul>
-  <li><a href="#data">Data</a></li>
-  <li><a href="#embeddings">Cached embeddings</a></li>
-  <li><a href="#models">Trained models</a></li>
-  <li><a href="#results">Results</a></li>
-  <li><a href="#open">Open</a></li>
-</ul></nav>
+<main>
 
-<section id="data">
-  <div class="sec-head"><h2>Data</h2><p>Six datasets. Nymeria is the training data; the others are for comparisons, extra motion, and testing in homes the models never saw.</p></div>
+<section class="view on" id="overview">
+  <div><h1>Where the project stands</h1>
+    <p class="sub">From what a head-worn camera sees and a sentence, generate 5 s of motion that works in the room. Only what a robot would have goes in: camera image, text, its own head pose.</p></div>
 
-  <div class="block">
-    <h3>Raw datasets</h3>
-    <div class="scroll"><table>
-      <tr><th>Dataset</th><th>What is there</th><th>Used for</th><th class="n">Size</th></tr>
-      <tr><td>Nymeria</td><td>1,100 recordings in 49 homes: head-camera recording, camera path, preview video at 15 fps, motion capture, narration, object boxes</td><td>training and held-out scoring</td><td class="n">23 TB</td></tr>
-      <tr><td>Ego-Exo4D</td><td>2,584 takes: downscaled videos, camera paths, annotations including the body pose</td><td>UniEgoMotion's data; rooms for its clips</td><td class="n">493 GB</td></tr>
-      <tr><td>UniEgoMotion's processed Ego-Exo4D</td><td>its training and validation files, its DINOv2 features, its code, SMPL-X</td><td>comparison in its own protocol</td><td class="n">about 70 GB</td></tr>
-      <tr><td>HumanML3D</td><td>motion and caption archives with the splits; 26,682 motions in our form</td><td>motion quality (no gain so far)</td><td class="n">7.8 GB</td></tr>
-      <tr><td>Ropedia</td><td>95 scenes, 41 processed</td><td>more homes for reading a room</td><td class="n">49 GB</td></tr>
-      <tr><td>Replica</td><td>9 apartments, offices and single rooms, rendered with full textures; on the workstation only</td><td>closed-loop test in unseen homes</td><td class="n">43 GB</td></tr>
-    </table></div>
+  <div class="panel">
+    <header><h2>The chain</h2></header>
+    <div class="pad"><div class="chain">
+      <div class="step"><b>Camera and sentence</b><span>2 s of frames up to now, one narration sentence</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step"><b>Head path</b><span><code>head-v5</code> plans where the camera goes</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step"><b>Body</b><span><code>motion-v1</code> generates the body along it</span></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step off"><b>Comparator</b><span>notices when the camera shows something else than planned; parked</span></div>
+    </div></div>
   </div>
 
-  <div class="block">
-    <h3>What training and scoring read</h3>
+  <div class="panel"><dl class="facts" style="margin:0">
+    <div><dt>Planner</dt><dd><b>17.5 %</b>of 5 s paths go through something; recorded paths 7.3 %</dd></div>
+    <div><dt>Body</dt><dd><b>4.7 cm</b>pelvis error along a given head path, held-out homes</dd></div>
+    <div><dt>Against UniEgoMotion</dt><dd><b>20.3 / 22.5 cm</b>generation, ours / theirs, on its own data</dd></div>
+    <div><dt>Closed loop</dt><dd><b>31 %</b>reach the named object in unseen homes; the shortest way 96 %</dd></div>
+  </dl></div>
+
+  <div class="panel">
+    <header><h2>In one paragraph</h2></header>
+    <div class="pad">
+      <p>Open loop, the chain is level with or ahead of the published models it was compared with. Closed loop in homes it never saw, it is far from the goal: it does not search, gets stuck at obstacles and does not stop. Changing the image encoder or adding HumanML3D did not move any measure, so the limit is not the features. What is missing is listed under <a href="#next">Next</a>.</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <header><h2>Running now</h2><span>Viper</span></header>
+    <div class="pad"><p><span class="tag run">scoring</span> &nbsp;<code>uem-mix-v1</code>, UniEgoMotion retrained on Nymeria and Ego-Exo4D (785,400 steps, finished 4 Dec). Six sampling jobs and two scoring jobs.</p></div>
+  </div>
+</section>
+
+<section class="view" id="data">
+  <div><h1>Data</h1>
+    <p class="sub">What the current models and comparisons read. All on Viper under <code>/ptmp/enazaren</code> unless noted.</p></div>
+
+  <div class="panel">
+    <header><h2>Datasets</h2></header>
     <div class="scroll"><table>
-      <tr><th>Folder in the data directory</th><th>Content</th></tr>
-      <tr><td><code>moments/moments.npz</code></td><td>the samples: "now" where a narration sentence begins, 2 s before, 5 s after. 39,130 for training and 5,624 held out (homes never seen), navigation subset</td></tr>
-      <tr><td><code>tracks/</code>, <code>body/</code></td><td>head path and body of each recording as one track (1,074 recordings)</td></tr>
-      <tr><td><code>ground/</code></td><td>free and blocked floor for 49 homes, the truth for "goes through something"; a 3D version in 10 cm cubes for 45 homes</td></tr>
-      <tr><td><code>revisits/</code></td><td>for every frame a later frame from nearly the same pose (comparator targets)</td></tr>
-      <tr><td><code>hml3d/</code></td><td>HumanML3D as our samples, caption text features, and 36,766 placements of its motions into recorded frames (6.6 % of 612,416 draws fit the room)</td></tr>
+      <tr><th>Dataset</th><th>What is there</th><th>Role</th><th class="n">Size</th></tr>
+      <tr><td>Nymeria</td><td>1,100 recordings in 49 homes: head camera, camera path, motion capture, narration</td><td>training; scoring on held-out homes</td><td class="n">23 TB</td></tr>
+      <tr><td>Ego-Exo4D</td><td>2,584 takes, plus UniEgoMotion's processed version of it</td><td>comparison with UniEgoMotion</td><td class="n">563 GB</td></tr>
+      <tr><td>Replica</td><td>9 apartments rendered with full textures (workstation)</td><td>closed loop in unseen homes</td><td class="n">43 GB</td></tr>
+    </table></div>
+    <p class="note">Also on disk, not in use: HumanML3D (7.8 GB; three ways of adding it gave no gain) and Ropedia (49 GB; 41 of 95 scenes processed).</p>
+  </div>
+
+  <div class="panel">
+    <header><h2>Samples and truth</h2><span><code>/ptmp/enazaren/gray/</code></span></header>
+    <div class="scroll"><table>
+      <tr><th>Folder</th><th>Content</th></tr>
+      <tr><td><code>moments/</code></td><td>the samples: "now" where a narration sentence begins, 2 s before, 5 s after. 39,130 for training, 5,624 held out in homes never seen</td></tr>
+      <tr><td><code>tracks/</code>, <code>body/</code></td><td>head path and body of 1,074 recordings</td></tr>
+      <tr><td><code>ground/</code></td><td>free and blocked floor of 49 homes, the truth for "goes through something"; in 3D for 45</td></tr>
       <tr><td><code>uem/</code></td><td>UniEgoMotion's saved predictions for its three tasks and its validation truth</td></tr>
-      <tr><td><code>/ptmp/enazaren/uem/</code></td><td>Nymeria in UniEgoMotion's format: 899 training recordings (234 h), 109 held out (28 h); the mix with Ego-Exo4D (84 h) is 74 % Nymeria</td></tr>
+      <tr><td><code>../uem/</code></td><td>Nymeria in UniEgoMotion's format: 899 training recordings (234 h), 109 held out (28 h)</td></tr>
     </table></div>
   </div>
 
-  <div class="figs">
+  <div class="panel">
+    <header><h2>Cached embeddings in use</h2><span>about 1,030 GB</span></header>
+    <div class="scroll"><table>
+      <tr><th>Cache</th><th>Encoder and form</th><th>Coverage</th><th>Read by</th><th class="n">GB</th></tr>
+      <tr><td><code>pinhole/</code></td><td>DINOv3 ViT-S class token of the frame cut to a normal camera, 384</td><td>1,074 recordings, every frame</td><td>planner, body model</td><td class="n">13</td></tr>
+      <tr><td><code>grids/</code></td><td>DINOv3 7 x 7 patch grid, 49 x 384</td><td>1,074, every frame</td><td>planner, body model, comparator</td><td class="n">621</td></tr>
+      <tr><td><code>egoprimo_cache_all</code></td><td>CLIP text per sentence and per token (768); body latents of the motion codec (32); fisheye DINOv3 token</td><td>1,074, every frame</td><td>all models (text, body); EgoPriMo baseline</td><td class="n">42</td></tr>
+      <tr><td><code>vjepa/</code></td><td>V-JEPA 2 ViT-L, 16-frame clips: 7 x 7 grid and 8 time slices, 1024</td><td>698 recordings, "now" frames only</td><td><code>head-v8</code>, <code>head-v9</code></td><td class="n">99</td></tr>
+      <tr><td><code>ee4d/*_image</code></td><td>UniEgoMotion's DINOv2, 1024</td><td>5.85 M Ego-Exo4D frames</td><td><code>ee-*-v2</code></td><td class="n">14</td></tr>
+      <tr><td><code>ee4d/*_vjepa_*</code></td><td>V-JEPA 2 grid and time slices</td><td>a third of the Ego-Exo4D frames</td><td><code>ee-*-v3</code></td><td class="n">212</td></tr>
+      <tr><td><code>uem/nymeria</code></td><td>DINOv2 ViT-L class token, 5 per second</td><td>1,074 Nymeria recordings</td><td><code>uem-mix-v1</code></td><td class="n">29</td></tr>
+    </table></div>
+  </div>
+
+  <div class="panel">
+    <header><h2>Cached, but read by no current model</h2><span>about 650 GB</span></header>
+    <div class="bars" role="img" aria-label="Sizes in GB of caches no current model reads">
+      <div class="row" title="Ego-Exo4D DINOv3 grids, both views: 410 GB"><span class="lab">Ego-Exo4D DINOv3 grids<small>ee4d/*_grid, fisheye and pinhole</small></span><span class="trk"><span class="fill ref" style="width:100%"></span></span><span class="val">410</span></div>
+      <div class="row" title="patches/: 171 GB, contained in grids/"><span class="lab">Nymeria grid, "now" frames<small>patches/, contained in grids/</small></span><span class="trk"><span class="fill ref" style="width:41.7%"></span></span><span class="val">171</span></div>
+      <div class="row" title="depth/: 26 GB"><span class="lab">Estimated depth<small>depth/, used by head-v6 only</small></span><span class="trk"><span class="fill ref" style="width:6.3%"></span></span><span class="val">26</span></div>
+      <div class="row" title="probeset/: 25 GB"><span class="lab">Feature test bed<small>probeset/</small></span><span class="trk"><span class="fill ref" style="width:6.1%"></span></span><span class="val">25</span></div>
+      <div class="row" title="ropeset/ and Ego-Exo4D DINOv3 tokens: 17 GB"><span class="lab">Ropedia grid, Ego-Exo4D DINOv3 tokens<small>ropeset/, ee4d/*_dino3</small></span><span class="trk"><span class="fill ref" style="width:4.1%"></span></span><span class="val">17</span></div>
+    </div>
+    <p class="note">GB. Nothing has been deleted; these are candidates if space is needed.</p>
+  </div>
+
+  <div class="two">
     <figure><a href="img/pinhole.jpg"><img src="img/pinhole.jpg" alt="Fisheye frames next to the pinhole cut-outs taken from them" loading="lazy"></a>
-      <figcaption>Left the fisheye frame, right the cut-outs to a normal camera. The models are given the cut-out, since a robot camera is not a fisheye.</figcaption></figure>
-    <figure><a href="img/ground-loc08.jpg"><img src="img/ground-loc08.jpg" alt="Floor map of the home Loc_08 with free and blocked space" loading="lazy"></a>
-      <figcaption>The map of one home (Loc_08, 26 recordings): free floor green, walls black, things measured in many recordings red. Paths are judged against this.</figcaption></figure>
+      <figcaption>Left the fisheye frame, right the cut-outs to a normal camera, which is what the models are given.</figcaption></figure>
+    <figure><a href="img/ground-loc08.jpg"><img src="img/ground-loc08.jpg" alt="Floor map of one home with free and blocked space" loading="lazy"></a>
+      <figcaption>The map of one home: free floor green, walls black, things measured in many recordings red. Paths are judged against this.</figcaption></figure>
   </div>
 </section>
 
-<section id="embeddings">
-  <div class="sec-head"><h2>Cached embeddings</h2><p>About 1.65 TB of image features. Two thirds of it is DINOv3 patch grids.</p></div>
+<section class="view" id="models">
+  <div><h1>Models</h1>
+    <p class="sub">The models in use and the baselines they are compared with. Ours are transformers with 8 layers and width 512. Weights are in <code>/ptmp/enazaren/gray/runs/&lt;run&gt;</code>.</p></div>
 
-  <div class="block">
-    <h3>Size of each cache, GB</h3>
-    <div class="bars" role="img" aria-label="Bar chart of cache sizes in GB; the table below has the same numbers">
-      <div class="row" title="Nymeria, DINOv3 7 x 7 grid, every frame: 621 GB"><span class="lab">Nymeria DINOv3 grid<small>grids/</small></span><span class="trk"><span class="fill" style="width:100%"></span></span><span class="val">621</span></div>
-      <div class="row" title="Ego-Exo4D, DINOv3 grids of both views: 410 GB"><span class="lab">Ego-Exo4D DINOv3 grids<small>ee4d/, fisheye and pinhole</small></span><span class="trk"><span class="fill" style="width:66%"></span></span><span class="val">410</span></div>
-      <div class="row" title="Ego-Exo4D, V-JEPA 2: 212 GB"><span class="lab">Ego-Exo4D V-JEPA 2<small>ee4d/</small></span><span class="trk"><span class="fill" style="width:34.1%"></span></span><span class="val">212</span></div>
-      <div class="row" title="Nymeria, DINOv3 grid of the now frames: 171 GB"><span class="lab">Nymeria DINOv3 grid, "now" frames<small>patches/, a subset of grids/</small></span><span class="trk"><span class="fill" style="width:27.5%"></span></span><span class="val">171</span></div>
-      <div class="row" title="Nymeria, V-JEPA 2: 99 GB"><span class="lab">Nymeria V-JEPA 2<small>vjepa/</small></span><span class="trk"><span class="fill" style="width:15.9%"></span></span><span class="val">99</span></div>
-      <div class="row" title="EgoPriMo cache: 42 GB"><span class="lab">EgoPriMo cache<small>nymeria/egoprimo_cache_all</small></span><span class="trk"><span class="fill" style="width:6.8%"></span></span><span class="val">42</span></div>
-      <div class="row" title="Nymeria in UniEgoMotion's format, with DINOv2 features: 29 GB"><span class="lab">Nymeria for UniEgoMotion<small>uem/nymeria, DINOv2</small></span><span class="trk"><span class="fill" style="width:4.7%"></span></span><span class="val">29</span></div>
-      <div class="row" title="Estimated depth: 26 GB"><span class="lab">Estimated depth<small>depth/</small></span><span class="trk"><span class="fill" style="width:4.2%"></span></span><span class="val">26</span></div>
-      <div class="row" title="Feature test bed: 25 GB"><span class="lab">Feature test bed<small>probeset/</small></span><span class="trk"><span class="fill" style="width:4%"></span></span><span class="val">25</span></div>
-      <div class="row" title="Ego-Exo4D, UniEgoMotion's DINOv2: 14 GB"><span class="lab">Ego-Exo4D DINOv2<small>ee4d/</small></span><span class="trk"><span class="fill" style="width:2.3%"></span></span><span class="val">14</span></div>
-      <div class="row" title="Nymeria, DINOv3 class token of the pinhole view: 13 GB"><span class="lab">Nymeria DINOv3 token<small>pinhole/</small></span><span class="trk"><span class="fill" style="width:2.1%"></span></span><span class="val">13</span></div>
-      <div class="row" title="Ropedia, DINOv3 grid: 9 GB"><span class="lab">Ropedia DINOv3 grid<small>ropeset/</small></span><span class="trk"><span class="fill" style="width:1.4%"></span></span><span class="val">9</span></div>
-      <div class="row" title="Ego-Exo4D, DINOv3 class tokens of both views: 8 GB"><span class="lab">Ego-Exo4D DINOv3 tokens<small>ee4d/</small></span><span class="trk"><span class="fill" style="width:1.3%"></span></span><span class="val">8</span></div>
+  <div class="panel">
+    <header><h2>Ours</h2></header>
+    <div class="scroll"><table>
+      <tr><th>Run</th><th>Part</th><th>Trained on</th><th>Inputs</th><th class="n">Steps</th><th>State</th></tr>
+      <tr class="pick"><td><code>head-v5</code></td><td>head path</td><td>Nymeria moments</td><td>past head poses, DINOv3 token and grid, sentence; free space as a training target</td><td class="n">40k</td><td><span class="tag good">the planner</span></td></tr>
+      <tr class="pick"><td><code>motion-v1</code></td><td>body</td><td>Nymeria moments</td><td>the head path of the next 5 s, image features, sentence</td><td class="n">40k</td><td><span class="tag good">the body model</span></td></tr>
+      <tr><td><code>head-v8</code></td><td>head path</td><td>Nymeria moments</td><td>as head-v5 with V-JEPA 2 in place of DINOv3</td><td class="n">40k</td><td><span class="tag flat">alternative, no gain</span></td></tr>
+      <tr><td><code>ee-head-v3</code>, <code>ee-motion-v3</code></td><td>chain</td><td>Ego-Exo4D, no text</td><td>V-JEPA 2; a noise level per frame</td><td class="n">60k</td><td><span class="tag good">for the UniEgoMotion comparison</span></td></tr>
+      <tr><td><code>ee-head-v2</code>, <code>ee-motion-v2</code></td><td>chain</td><td>Ego-Exo4D, no text</td><td>UniEgoMotion's DINOv2</td><td class="n">60k</td><td><span class="tag flat">same features as theirs</span></td></tr>
+      <tr><td><code>compare-v2</code></td><td>comparator</td><td>Nymeria moments</td><td>predicts the image feature along the head path with its uncertainty</td><td class="n">40k</td><td><span class="tag flat">parked</span></td></tr>
+    </table></div>
+    <p class="note">Sampling is part of the model: the planner is sampled in 4 steps with half the starting noise, the body in 4 steps at noise 0.3. Without text (Ego-Exo4D) both are sampled in full.</p>
+  </div>
+
+  <div class="panel">
+    <header><h2>Baselines</h2></header>
+    <div class="scroll"><table>
+      <tr><th>Model</th><th>What</th><th>Trained on</th><th class="n">Steps</th><th>State</th></tr>
+      <tr><td>UniEgoMotion</td><td>the released weights</td><td>Ego-Exo4D</td><td class="n"></td><td><span class="tag good">reproduces its paper</span></td></tr>
+      <tr><td><code>uem-mix-v1</code></td><td>UniEgoMotion's code, retrained by us</td><td>Nymeria and Ego-Exo4D, no text</td><td class="n">785k</td><td><span class="tag run">scoring runs</span></td></tr>
+      <tr><td><code>all-medium-v1</code></td><td>our reimplementation of EgoPriMo (no code was released)</td><td>Nymeria</td><td class="n">500k</td><td><span class="tag good">the EgoPriMo baseline</span></td></tr>
+      <tr><td><code>mix-medium-v1</code></td><td>the same</td><td>Nymeria and Ego-Exo4D</td><td class="n">200k</td><td><span class="tag flat">scored</span></td></tr>
+    </table></div>
+  </div>
+
+  <div class="panel">
+    <header><h2>Tried, without a gain</h2><span>so it is not tried again</span></header>
+    <div class="pad"><ul class="plain">
+      <li><b>Another image encoder.</b> V-JEPA 2 in place of DINOv3 (<code>head-v8</code>) or both together (<code>head-v9</code>): obstacles level at 17.0 and 17.6 %, the named object reached less often.</li>
+      <li><b>HumanML3D</b>, three ways: mixed in without images (<code>motion-v2</code>, <code>motion-v3</code>), and placed into recorded rooms (<code>head-v7</code>, <code>motion-v4</code>).</li>
+      <li><b>Estimated depth as an input</b> (<code>head-v6</code>).</li>
+      <li><b>The comparator choosing among drawn paths</b>, and triggering a new plan in the closed loop.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="view" id="results">
+  <div><h1>Results</h1>
+    <p class="sub">All on homes the models never saw. Joint distance alone rewards standing still, so how far the body travels is given next to it.</p></div>
+
+  <div class="panel">
+    <header><h2>The planner on held-out homes</h2><span>3,000 moments, 5 s paths that go through something, %</span></header>
+    <div class="bars" role="img" aria-label="Rate at which head paths go through something">
+      <div class="row" title="head-v5 sampled in full: 33.7 %"><span class="lab">head-v5, sampled in full<small>20 steps, full starting noise</small></span><span class="trk"><span class="fill" style="width:100%"></span></span><span class="val">33.7</span></div>
+      <div class="row" title="head-v5 as the planner: 17.5 %"><span class="lab">head-v5, the planner<small>4 steps, half the starting noise</small></span><span class="trk"><span class="fill" style="width:51.9%"></span></span><span class="val">17.5</span></div>
+      <div class="row" title="Recorded paths: 7.3 %"><span class="lab">Recorded paths<small>what people did, same rule</small></span><span class="trk"><span class="fill ref" style="width:21.7%"></span></span><span class="val">7.3</span></div>
     </div>
+    <p class="note">It goes when told in 85.5 % of the cases (people 92.0 %) and reaches a named object in 61 %, against 25 % with the wrong sentence. The body along it: pelvis 4.7 cm from the recorded one, toes slide 30 cm/s (recorded 26).</p>
   </div>
 
-  <div class="block">
-    <h3>Nymeria</h3>
-    <div class="scroll"><table>
-      <tr><th>Folder</th><th>Encoder and form</th><th>Coverage</th><th class="n">GB</th></tr>
-      <tr><td><code>nymeria/egoprimo_cache_all</code></td><td>DINOv3 ViT-S class token of the fisheye frame (384); CLIP text per sentence (768) and per token (77 x 768); body latents of the motion codec (32); head and root paths in 8 s windows</td><td>1,074 recordings, every frame</td><td class="n">42</td></tr>
-      <tr><td><code>pinhole/</code></td><td>DINOv3 ViT-S class token of the frame cut to a normal camera (80° wide, 224 px), 384</td><td>1,074, every frame</td><td class="n">13</td></tr>
-      <tr><td><code>grids/</code></td><td>DINOv3 7 x 7 patch grid, 49 x 384</td><td>1,074, every frame</td><td class="n">621</td></tr>
-      <tr><td><code>patches/</code></td><td>the same grid, only frames that can be "now" in the 8 s windows</td><td>932</td><td class="n">171</td></tr>
-      <tr><td><code>vjepa/</code></td><td>V-JEPA 2 ViT-L, 256 px, clips of 16 frames at stride 2: a 7 x 7 grid and 8 time slices, 1024 each</td><td>698 recordings, "now" frames only</td><td class="n">99</td></tr>
-      <tr><td><code>depth/</code></td><td>Depth Anything V2 metric indoor (base), 28 x 28</td><td>1,074, every frame</td><td class="n">26</td></tr>
-      <tr><td><code>vjepa-rendered-loc08/</code></td><td>V-JEPA 2 on renders of the reconstructed Loc_08 scene</td><td>24 recordings</td><td class="n">0.02</td></tr>
-      <tr><td><code>probeset/</code></td><td>30 frames per recording: DINOv3 at three grid sizes, three sizes of Depth Anything, ZoeDepth, with the true distances</td><td>939</td><td class="n">25</td></tr>
-      <tr><td><code>uem/nymeria/features</code></td><td>DINOv2 ViT-L class token of the fisheye preview video, 5 per second, as UniEgoMotion expects</td><td>1,104 files</td><td class="n">29 with bodies</td></tr>
-    </table></div>
-  </div>
-
-  <div class="block">
-    <h3>Ego-Exo4D and Ropedia</h3>
-    <div class="scroll"><table>
-      <tr><th>File group</th><th>Encoder and form</th><th>Frames, train / validation</th><th class="n">GB</th></tr>
-      <tr><td><code>ee4d/*_image.npy</code></td><td>UniEgoMotion's own DINOv2 features, 1024</td><td>4.46 M / 1.39 M</td><td class="n">14</td></tr>
-      <tr><td><code>ee4d/*_dino3.npy</code></td><td>DINOv3 class token, 384, fisheye and pinhole view</td><td>4.46 M / 1.39 M</td><td class="n">8</td></tr>
-      <tr><td><code>ee4d/*_grid.npy</code></td><td>DINOv3 7 x 7 grid, fisheye and pinhole view</td><td>4.46 M / 1.39 M</td><td class="n">410</td></tr>
-      <tr><td><code>ee4d/*_vjepa_*.npy</code></td><td>V-JEPA 2 grid and time slices</td><td>1.49 M / 0.46 M (a third of the frames)</td><td class="n">212</td></tr>
-      <tr><td><code>ropeset/</code></td><td>DINOv3 7 x 7 grid on Ropedia</td><td>41 scenes</td><td class="n">9</td></tr>
-    </table></div>
-    <p class="note">Sizes are rounded. <code>ee4d/gray_val.old</code> and <code>gray_val_image.old.npy</code> are superseded copies and not counted as a cache of their own.</p>
-  </div>
-</section>
-
-<section id="models">
-  <div class="sec-head"><h2>Trained models</h2><p>All of ours are transformers with 8 layers, width 512, batch 128. Highlighted rows are the models in use.</p></div>
-
-  <div class="block">
-    <h3>Head path on Nymeria: how often a 5 s path goes through something, %</h3>
-    <div class="bars" role="img" aria-label="Bar chart of the rate at which generated head paths go through something; the table below has the same numbers">
-      <div class="row" title="head-v3: 40.8 %"><span class="lab">head-v3<small>pinhole DINOv3</small></span><span class="trk"><span class="fill" style="width:100%"></span></span><span class="val">40.8</span></div>
-      <div class="row" title="head-v4: 36.1 %"><span class="lab">head-v4<small>+ image grid</small></span><span class="trk"><span class="fill" style="width:88.5%"></span></span><span class="val">36.1</span></div>
-      <div class="row" title="head-v5, full sampling: 33.7 %"><span class="lab">head-v5<small>+ free space as a target</small></span><span class="trk"><span class="fill" style="width:82.6%"></span></span><span class="val">33.7</span></div>
-      <div class="row" title="head-v5 as the planner: 17.5 %"><span class="lab">head-v5, the planner<small>4 steps, half the starting noise</small></span><span class="trk"><span class="fill" style="width:42.9%"></span></span><span class="val">17.5</span></div>
-      <div class="row" title="head-v7: 17.8 %"><span class="lab">head-v7<small>+ placed HumanML3D</small></span><span class="trk"><span class="fill" style="width:43.6%"></span></span><span class="val">17.8</span></div>
-      <div class="row" title="head-v8: 17.0 %"><span class="lab">head-v8<small>V-JEPA 2 for DINOv3</small></span><span class="trk"><span class="fill" style="width:41.7%"></span></span><span class="val">17.0</span></div>
-      <div class="row" title="head-v9: 17.6 %"><span class="lab">head-v9<small>both encoders</small></span><span class="trk"><span class="fill" style="width:43.1%"></span></span><span class="val">17.6</span></div>
-      <div class="row" title="Recorded paths: 7.3 %"><span class="lab">Recorded paths<small>what people did, same rule</small></span><span class="trk"><span class="fill ref" style="width:17.9%"></span></span><span class="val">7.3</span></div>
-    </div>
-    <p class="note">3,000 held-out moments. head-v7, v8 and v9 are sampled like the planner. The drop from 33.7 to 17.5 % is sampling alone: the same model, fewer steps and less starting noise.</p>
-  </div>
-
-  <div class="block">
-    <h3>Head path (planner)</h3>
-    <div class="scroll"><table>
-      <tr><th>Run</th><th>Inputs</th><th class="n">Steps</th><th class="n">Through something</th><th class="n">Named object reached</th><th>Verdict</th></tr>
-      <tr><td><code>joint-v1</code>, <code>head-v1</code>, <code>head-v2</code></td><td>8 s windows; fisheye, pinhole, + grid</td><td class="n">100k</td><td class="n"></td><td class="n"></td><td><span class="tag flat">early baselines</span></td></tr>
-      <tr><td><code>head-v3</code></td><td>moments, pinhole DINOv3</td><td class="n">40k</td><td class="n">40.8 %</td><td class="n">53.7 %</td><td><span class="tag flat">superseded</span></td></tr>
-      <tr><td><code>head-v4</code></td><td>+ DINOv3 grid of the current frame</td><td class="n">40k</td><td class="n">36.1 %</td><td class="n">50.4 %</td><td><span class="tag flat">superseded</span></td></tr>
-      <tr class="pick"><td><code>head-v5</code></td><td>+ free space around the camera as a training target</td><td class="n">40k</td><td class="n">17.5 %</td><td class="n">61.0 %</td><td><span class="tag good">the planner</span></td></tr>
-      <tr><td><code>head-v6</code></td><td>+ estimated depth</td><td class="n">40k</td><td class="n"></td><td class="n"></td><td><span class="tag flat">no gain</span></td></tr>
-      <tr><td><code>head-v7</code></td><td>+ 30 % placed HumanML3D motions</td><td class="n">40k</td><td class="n">17.8 %</td><td class="n">54 %</td><td><span class="tag flat">no gain</span></td></tr>
-      <tr><td><code>head-v8</code></td><td>V-JEPA 2 in place of all DINOv3 inputs</td><td class="n">40k</td><td class="n">17.0 %</td><td class="n">51.7 %</td><td><span class="tag flat">no gain</span></td></tr>
-      <tr><td><code>head-v9</code></td><td>DINOv3 as in head-v5 plus V-JEPA 2</td><td class="n">40k</td><td class="n">17.6 %</td><td class="n">57.8 %</td><td><span class="tag flat">no gain</span></td></tr>
-      <tr><td><code>head-x4</code>, <code>head-x8-one</code></td><td>sampling variants of head-v5</td><td class="n">40k</td><td class="n"></td><td class="n"></td><td><span class="tag flat">side experiments</span></td></tr>
-    </table></div>
-    <p class="note">"Named object reached" rests on 58 moments, so differences of a few points are not clear.</p>
-  </div>
-
-  <div class="block">
-    <h3>Body along a given head path</h3>
-    <div class="scroll"><table>
-      <tr><th>Run</th><th>Trained on</th><th class="n">Steps</th><th class="n">Pelvis error</th><th>Verdict</th></tr>
-      <tr class="pick"><td><code>motion-v1</code></td><td>Nymeria moments</td><td class="n">40k</td><td class="n">4.7 cm</td><td><span class="tag good">the body model</span></td></tr>
-      <tr><td><code>motion-v2</code></td><td>+ HumanML3D without images, head path masked</td><td class="n">40k</td><td class="n">5.2 cm</td><td><span class="tag flat">no gain</span></td></tr>
-      <tr><td><code>motion-v3</code></td><td>+ HumanML3D without images, head path given</td><td class="n">40k</td><td class="n">4.7 cm</td><td><span class="tag flat">no gain</span></td></tr>
-      <tr><td><code>motion-v4</code></td><td>+ 30 % placed HumanML3D motions</td><td class="n">40k</td><td class="n">unchanged</td><td><span class="tag flat">no gain</span></td></tr>
-    </table></div>
-    <p class="note">Sampled in 4 steps at noise 0.3. Toes slide 30 cm/s while down; recorded 26 cm/s.</p>
-  </div>
-
-  <div class="block">
-    <h3>Our chain on UniEgoMotion's data (Ego-Exo4D, no text)</h3>
-    <div class="scroll"><table>
-      <tr><th>Runs</th><th>Image features</th><th class="n">Steps</th><th>Use</th></tr>
-      <tr><td><code>ee-head-v1</code>, <code>ee-motion-v1</code></td><td>its DINOv2</td><td class="n">40k</td><td>first comparison, 5 s clips</td></tr>
-      <tr><td><code>ee-head-v2</code>, <code>ee-motion-v2</code></td><td>its DINOv2; a noise level per frame</td><td class="n">60k</td><td>the paper's protocol</td></tr>
-      <tr><td><code>ee-head-v3</code>, <code>ee-motion-v3</code></td><td>V-JEPA 2</td><td class="n">60k</td><td>the paper's protocol; best of ours</td></tr>
-    </table></div>
-  </div>
-
-  <div class="block">
-    <h3>Baselines we trained ourselves</h3>
-    <div class="scroll"><table>
-      <tr><th>Run</th><th>What</th><th class="n">Steps</th><th>State</th></tr>
-      <tr><td><code>all-medium-v1</code></td><td>EgoPriMo reimplementation on Nymeria (no code was released)</td><td class="n">500k</td><td><span class="tag good">the EgoPriMo baseline</span></td></tr>
-      <tr><td><code>mix-medium-v1</code></td><td>the same on Nymeria and Ego-Exo4D</td><td class="n">200k</td><td><span class="tag flat">scored</span></td></tr>
-      <tr><td><code>frames-medium-v1</code>, <code>frames-large-v1</code></td><td>the same with a 212-number body per frame in place of codec latents; width 512 and 768</td><td class="n">200k, 100k</td><td><span class="tag flat">scored, worse</span></td></tr>
-      <tr><td><code>loc08-finetune-v1</code>, <code>loc08-scratch-v1</code></td><td>the same on the one home Loc_08</td><td class="n">30k</td><td><span class="tag flat">early tests</span></td></tr>
-      <tr><td><code>uem-mix-v1</code></td><td>UniEgoMotion's own code retrained on Nymeria and Ego-Exo4D, no text</td><td class="n">785k</td><td><span class="tag run">trained 4 Dec, scoring runs</span></td></tr>
-    </table></div>
-  </div>
-
-  <div class="block">
-    <h3>Comparator (parked)</h3>
-    <div class="scroll"><table>
-      <tr><th>Run</th><th>Predicts along the head path</th><th class="n">Steps</th><th>State</th></tr>
-      <tr><td><code>compare-v1</code>, <code>compare-v2</code></td><td>the image feature with its uncertainty</td><td class="n">30k, 40k</td><td><span class="tag flat">done; v2 used in Replica</span></td></tr>
-      <tr><td><code>compare-v3</code></td><td>the 7 x 7 grid</td><td class="n">20k</td><td><span class="tag flat">done</span></td></tr>
-      <tr><td><code>compare-v4</code></td><td>the grid, with revisits as targets</td><td class="n">2.5k of 20k</td><td><span class="tag run">stopped, can resume</span></td></tr>
-    </table></div>
-  </div>
-</section>
-
-<section id="results">
-  <div class="sec-head"><h2>Results</h2><p>Everything is judged on homes the models never saw. Joint distance alone rewards standing still, so how far the body travels is given next to it.</p></div>
-
-  <div class="block">
-    <h3>Against UniEgoMotion, in its paper's protocol</h3>
+  <div class="panel">
+    <header><h2>Against UniEgoMotion, in its paper's protocol</h2><span>joint error, cm</span></header>
     <div class="scroll"><table>
       <tr><th>Task, scored over</th><th class="n">UniEgoMotion as released</th><th class="n">Ours, its DINOv2</th><th class="n">Ours, V-JEPA 2</th></tr>
-      <tr><td>Reconstruction, whole clip</td><td class="n">10.0 cm</td><td class="n">10.4 cm</td><td class="n">9.9 cm</td></tr>
-      <tr><td>Generation, 0 to 2 s</td><td class="n">22.5 cm</td><td class="n">21.8 cm</td><td class="n">20.3 cm</td></tr>
-      <tr><td>Forecasting, 2 to 4 s</td><td class="n">20.5 cm</td><td class="n">19.6 cm</td><td class="n">19.3 cm</td></tr>
+      <tr><td>Reconstruction, whole clip</td><td class="n">10.0</td><td class="n">10.4</td><td class="n">9.9</td></tr>
+      <tr><td>Generation, 0 to 2 s</td><td class="n">22.5</td><td class="n">21.8</td><td class="n">20.3</td></tr>
+      <tr><td>Forecasting, 2 to 4 s</td><td class="n">20.5</td><td class="n">19.6</td><td class="n">19.3</td></tr>
       <tr class="ref"><td>After aligning the pose</td><td class="n">5.3 / 7.0 / 7.0</td><td class="n">6.1 / 7.3 / 7.1</td><td class="n">5.7 / 7.1 / 6.9</td></tr>
     </table></div>
-    <p class="note">4,405 Ego-Exo4D validation clips, 22 body joints, its own metric script, one seed. Level or slightly ahead; ours has the average body shape and no hands. Over 5 s in generation the pelvis travels 0.76 m recorded, 0.59 m for UniEgoMotion, 0.72 m for ours.</p>
+    <p class="note">4,405 Ego-Exo4D validation clips, 22 body joints, its own metric script, one seed. Over 5 s in generation the pelvis travels 0.76 m recorded, 0.59 m for UniEgoMotion, 0.72 m for ours.</p>
   </div>
 
-  <div class="block">
-    <h3>EgoPriMo: our reimplementation against the paper's numbers</h3>
-    <div class="scroll"><table>
-      <tr><th>Model</th><th class="n">Reconstruction</th><th class="n">Generation</th><th class="n">Forecasting</th></tr>
-      <tr class="ref"><td>Paper (arXiv 2606.08495)</td><td class="n">17.60 / 7.54</td><td class="n">47.7 / 11.3</td><td class="n">45.6 / 11.1</td></tr>
-      <tr><td><code>all-medium-v1</code>, Nymeria</td><td class="n">10.4 / 6.1</td><td class="n">66.1 / 9.1</td><td class="n">28.9 / 7.6</td></tr>
-      <tr><td><code>mix-medium-v1</code>, Nymeria and Ego-Exo4D</td><td class="n">11.5 / 6.7</td><td class="n">69.6 / 9.5</td><td class="n">31.2 / 8.1</td></tr>
-      <tr><td><code>frames-medium-v1</code></td><td class="n">13.5 / 7.3</td><td class="n">72.9 / 9.4</td><td class="n">40.5 / 8.3</td></tr>
-      <tr><td><code>frames-large-v1</code></td><td class="n">13.6 / 7.4</td><td class="n">76.2 / 9.5</td><td class="n">41.6 / 8.5</td></tr>
-    </table></div>
-    <p class="note">Joint error / error after aligning the pose, cm, on 3,000 held-out Nymeria windows of 8 s. Ours is not aligned and on our own held-out split; the paper aligns each sequence for reconstruction, so the columns are not the same measure. The paper's Nymeria-only generation is 56.0 cm.</p>
-  </div>
-
-  <div class="block">
-    <h3>Our chain against the EgoPriMo reimplementation</h3>
+  <div class="panel">
+    <header><h2>Against the EgoPriMo reimplementation</h2><span>1,500 held-out Nymeria moments, 5 s</span></header>
     <div class="scroll"><table>
       <tr><th>From the frame at now and one sentence</th><th class="n">Joints</th><th class="n">Pelvis travels</th><th class="n">Goes through something</th></tr>
       <tr class="ref"><td>Recorded</td><td class="n"></td><td class="n">1.97 m</td><td class="n">3.9 %</td></tr>
       <tr class="ref"><td>Standing still</td><td class="n">83.9 cm</td><td class="n">0 m</td><td class="n"></td></tr>
       <tr><td>EgoPriMo reimplementation</td><td class="n">76.5 cm</td><td class="n">1.49 m</td><td class="n">27.1 %</td></tr>
-      <tr class="pick"><td>Ours (head-v5, then motion-v1)</td><td class="n">52.3 cm</td><td class="n">1.50 m</td><td class="n">12.6 %</td></tr>
-      <tr><td>Ours, full starting noise</td><td class="n">61.9 cm</td><td class="n">2.11 m</td><td class="n">26.1 %</td></tr>
+      <tr class="pick"><td>Ours</td><td class="n">52.3 cm</td><td class="n">1.50 m</td><td class="n">12.6 %</td></tr>
     </table></div>
-    <p class="note">1,500 held-out Nymeria moments, 5 s. Part of the gap is sampling (ours with reduced noise, it without), and the test samples are our kind.</p>
+    <p class="note">Part of the gap is sampling (ours with reduced noise, it without), and the test samples are our kind.</p>
   </div>
 
-  <div class="block">
-    <h3>Closed loop in homes it never saw (Replica)</h3>
-    <p>Every second the planner sees the rendered view, plans 5 s, and the first second is walked. 216 episodes of "C walks towards the &lt;object&gt;.", the object 2 to 6 m of walking away, 12 s.</p>
+  <div class="panel">
+    <header><h2>Is our EgoPriMo the paper's EgoPriMo?</h2><span>joint error / after aligning the pose, cm</span></header>
     <div class="scroll"><table>
-      <tr><th>Sentence or walker</th><th class="n">There at some time</th><th class="n">There at the end</th><th class="n">Steps refused</th></tr>
-      <tr class="pick"><td>Planner, the object's sentence</td><td class="n">31 %</td><td class="n">20 %</td><td class="n">14.1 %</td></tr>
-      <tr><td>Planner, another object's sentence</td><td class="n">23 %</td><td class="n">12 %</td><td class="n">14.9 %</td></tr>
-      <tr><td>Planner, no sentence</td><td class="n">7 %</td><td class="n">6 %</td><td class="n">6.7 %</td></tr>
-      <tr class="ref"><td>Walking straight ahead</td><td class="n">6 %</td><td class="n"></td><td class="n"></td></tr>
-      <tr class="ref"><td>A random wanderer</td><td class="n">10 %</td><td class="n"></td><td class="n"></td></tr>
-      <tr class="ref"><td>The shortest way</td><td class="n">96 %</td><td class="n"></td><td class="n"></td></tr>
+      <tr><th>Model</th><th class="n">Reconstruction</th><th class="n">Generation</th><th class="n">Forecasting</th></tr>
+      <tr class="ref"><td>Paper (arXiv 2606.08495)</td><td class="n">17.60 / 7.54</td><td class="n">47.7 / 11.3</td><td class="n">45.6 / 11.1</td></tr>
+      <tr><td><code>all-medium-v1</code>, Nymeria</td><td class="n">10.4 / 6.1</td><td class="n">66.1 / 9.1</td><td class="n">28.9 / 7.6</td></tr>
+      <tr><td><code>mix-medium-v1</code>, Nymeria and Ego-Exo4D</td><td class="n">11.5 / 6.7</td><td class="n">69.6 / 9.5</td><td class="n">31.2 / 8.1</td></tr>
     </table></div>
-    <ul class="plain">
-      <li>What the sentence says adds 8 points (95 %: 2 to 15). It does not turn to look: 15 % when the object is behind at the start.</li>
-      <li>A fifth of the episodes stand at an obstacle for 3 s or more and never arrive; a third of the arrivals have left again by the end.</li>
-      <li>The comparator in the loop does not see the plan fail (AUC 0.53 to 0.59), and taking another plan does not help even on a bumper's trigger. What is missing is a better other plan.</li>
-      <li>From one first view, over 8 s, going into something: ours 31 of 216 clips, the EgoPriMo reimplementation 131 at the same distance walked, UniEgoMotion 14 while walking 1.2 m.</li>
-    </ul>
-    <div class="figs">
-      <figure><video controls muted loop playsinline preload="metadata" src="media/replica-sofa.mp4"></video>
-        <figcaption>"C walks towards the sofa." Arrives after 5.5 s. Left what the planner is shown, right the map with the path in red.</figcaption></figure>
-      <figure><video controls muted loop playsinline preload="metadata" src="media/replica-stuck.mp4"></video>
-        <figcaption>"C walks towards the refrigerator." Stuck: the refrigerator is behind at the start, and 146 of 180 steps are refused.</figcaption></figure>
-      <figure><a href="img/replica-pictures.jpg"><img src="img/replica-pictures.jpg" alt="Real Nymeria frames above Replica renders with vertex colours and with full textures" loading="lazy"></a>
-        <figcaption>Top real Nymeria frames; below Replica with vertex colours and with full textures. The model reads only the full textures.</figcaption></figure>
+    <p class="note">Not settled. Ours is on 3,000 windows of our own held-out split and not aligned; the paper aligns each sequence for reconstruction, so the columns are not the same measure. The paper's Nymeria-only generation is 56.0 cm. The scoring of <code>uem-mix-v1</code> is the check on whether we score as the paper does.</p>
+  </div>
+
+  <div class="panel">
+    <header><h2>Closed loop in homes it never saw</h2><span>Replica, 216 episodes, 12 s</span></header>
+    <div class="scroll"><table>
+      <tr><th>"C walks towards the &lt;object&gt;."</th><th class="n">There at some time</th><th class="n">There at the end</th></tr>
+      <tr class="pick"><td>Planner, the object's sentence</td><td class="n">31 %</td><td class="n">20 %</td></tr>
+      <tr><td>Planner, another object's sentence</td><td class="n">23 %</td><td class="n">12 %</td></tr>
+      <tr><td>Planner, no sentence</td><td class="n">7 %</td><td class="n">6 %</td></tr>
+      <tr class="ref"><td>A random wanderer</td><td class="n">10 %</td><td class="n"></td></tr>
+      <tr class="ref"><td>The shortest way</td><td class="n">96 %</td><td class="n"></td></tr>
+    </table></div>
+    <div class="pad">
+      <ul class="plain">
+        <li>Every second the planner sees the rendered view, plans 5 s, and the first second is walked. The object is 2 to 6 m of walking away.</li>
+        <li>What the sentence says adds 8 points (95 %: 2 to 15). With the object behind at the start it arrives in 15 %.</li>
+        <li>A fifth of the episodes stand at an obstacle for 3 s or more and never arrive; a third of the arrivals have left again by the end.</li>
+        <li>From one first view over 8 s, clips that go into something: ours 31 of 216, the EgoPriMo reimplementation 131 at the same distance walked, UniEgoMotion 14 while walking 1.2 m.</li>
+      </ul>
+      <div class="two">
+        <figure><video controls muted loop playsinline preload="metadata" src="media/replica-sofa.mp4"></video>
+          <figcaption>"C walks towards the sofa." Arrives after 5.5 s. Left what the planner is shown, right the map with the path in red.</figcaption></figure>
+        <figure><video controls muted loop playsinline preload="metadata" src="media/replica-stuck.mp4"></video>
+          <figcaption>"C walks towards the refrigerator." Stuck: it is behind at the start, and 146 of 180 steps are refused.</figcaption></figure>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="open">
-  <div class="sec-head"><h2>Open</h2></div>
-  <div class="block">
-    <h3>Running</h3>
-    <ul class="plain">
-      <li>Scoring of <code>uem-mix-v1</code> on Ego-Exo4D and on held-out Nymeria. If it lands near the EgoPriMo paper's UniEgoMotion rows (Ego-Exo4D generation 48.8 / 11.6 cm; Nymeria generation 116.8 / 12.7, forecasting 88.8 / 12.4, reconstruction 38.9 / 11.1), the paper's scoring is reproduced and its EgoPriMo rows become comparable.</li>
-    </ul>
+<section class="view" id="next">
+  <div><h1>Next</h1>
+    <p class="sub">What runs, what the results say is missing, and what the data does not cover yet.</p></div>
+
+  <div class="panel">
+    <header><h2>Running</h2></header>
+    <div class="pad"><p>Scoring of <code>uem-mix-v1</code> on Ego-Exo4D and on held-out Nymeria. If it lands near the UniEgoMotion rows of the EgoPriMo paper, the paper's scoring is reproduced and its EgoPriMo rows become comparable with ours.</p></div>
+    <div class="scroll"><table>
+      <tr><th>The paper's UniEgoMotion rows, cm</th><th class="n">Joint error</th><th class="n">After aligning</th></tr>
+      <tr><td>Ego-Exo4D, generation</td><td class="n">48.8</td><td class="n">11.6</td></tr>
+      <tr><td>Nymeria, generation</td><td class="n">116.8</td><td class="n">12.7</td></tr>
+      <tr><td>Nymeria, forecasting</td><td class="n">88.8</td><td class="n">12.4</td></tr>
+      <tr><td>Nymeria, reconstruction</td><td class="n">38.9</td><td class="n">11.1</td></tr>
+    </table></div>
   </div>
-  <div class="block">
-    <h3>Gaps in the data</h3>
-    <ul class="plain">
-      <li>V-JEPA 2 on Nymeria covers 698 of 1,074 recordings and only "now" frames. Using it along the whole path or as the comparator's target needs a new extraction.</li>
-      <li><code>patches/</code> (171 GB) is contained in <code>grids/</code>, and the <code>.old</code> Ego-Exo4D files are superseded.</li>
-      <li>39 training homes are most likely too few for reading unseen rooms: free distance is off by 0.55 m there against 0.28 m on training homes.</li>
-    </ul>
+
+  <div class="panel">
+    <header><h2>What the model lacks</h2><span>from the closed loop and the held-out scores</span></header>
+    <div class="scroll"><table>
+      <tr><th>Lack</th><th>Evidence</th></tr>
+      <tr><td>A memory</td><td>when the place gone to is not in view at now (63 % of going moments), the path ends within 1 m of it in about 45 % of draws, against 64 % when it is in view</td></tr>
+      <tr><td>Searching, and getting out of a dead end</td><td>object behind at the start: 15 %; a fifth of the episodes stay held at an obstacle</td></tr>
+      <tr><td>Knowing it has arrived</td><td>at the object the 5 s plan still goes 1.6 m; a third of the arrivals leave again</td></tr>
+      <tr><td>Another plan worth taking</td><td>replanning does not help even when a bumper triggers it (31.0 against 31.0 %)</td></tr>
+      <tr><td>Reading unseen rooms</td><td>free distance is off by 0.55 m on held-out homes against 0.28 m on training homes; 39 training homes</td></tr>
+    </table></div>
   </div>
-  <div class="block">
-    <h3>What the results say is missing</h3>
-    <ul class="plain">
-      <li>A memory: when the place gone to is not in view at now (63 % of going moments), the path ends within 1 m of it in about 45 % of draws, against 64 % when it is in view.</li>
-      <li>Searching and getting out of a dead end, which the closed loop needs and the training data rarely shows.</li>
-      <li>A stop signal: at the object the 5 s plan still goes 1.6 m.</li>
-      <li>An expectation that tells getting on from not getting on, for the comparator.</li>
-    </ul>
+
+  <div class="panel">
+    <header><h2>Gaps in the data</h2></header>
+    <div class="pad"><ul class="plain">
+      <li>V-JEPA 2 on Nymeria covers 698 of 1,074 recordings and only "now" frames. Using it along the whole path, for a memory, or as the comparator's target needs a new extraction.</li>
+      <li>UniEgoMotion has one saved sample per clip and task, so its spread is not known.</li>
+      <li>Ego-Exo4D is on disk since 27 Nov, but UniEgoMotion and our chain have not been shown in its rooms yet.</li>
+    </ul></div>
   </div>
 </section>
 
-<footer>Details of every experiment are in <code>DESIGN.md</code>, open tasks in <code>BACKLOG.md</code>, scripts in <code>README.md</code> of the repository.</footer>
+</main>
 </div>
+<script>
+(function () {
+  var views = document.querySelectorAll('.view'), links = document.querySelectorAll('.rail a');
+  function show() {
+    var id = (location.hash || '#overview').slice(1);
+    if (!document.getElementById(id)) id = 'overview';
+    views.forEach(function (v) { v.classList.toggle('on', v.id === id); });
+    links.forEach(function (a) { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    window.scrollTo(0, 0);
+  }
+  document.documentElement.classList.add('routed');
+  window.addEventListener('hashchange', show);
+  show();
+})();
+</script>
 <!--/body-->
 </body>
 </html>

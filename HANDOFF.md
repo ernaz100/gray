@@ -10,7 +10,7 @@ to everything else.
 | `BACKLOG.md` | open tasks and decisions, kept current |
 | `DESIGN.md` | every experiment with its reasoning and numbers, in the order they happened (long; search it) |
 | `README.md` | which script does what, with its job file and output folder |
-| `docs/index.html` | the same as a page with pictures and videos; open it in a browser after cloning (rebuilt 4 Dec: data, cached embeddings, trained models, results) |
+| `docs/index.html` | the same as a page with pictures and videos; open it in a browser after cloning (rebuilt 4 Dec; five views: overview, data, models, results, next; only what is in use) |
 | `jobs/clusters/README.md` | running on a cluster |
 
 ## 1. The project in five sentences
