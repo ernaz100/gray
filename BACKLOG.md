@@ -112,7 +112,9 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 ## Running
 
-Nothing.
+- Scoring of `uem-mix-v1` (UniEgoMotion retrained on Nymeria and Ego-Exo4D; training finished 4 Dec, 785,400 steps), submitted
+  4 Dec with `jobs/uem_score.sh uem-mix-v1`: sampling jobs 13969226 to 13969228 (Ego-Exo4D) and 13969230 to 13969232 (held-out
+  Nymeria), 2 h limit each; scoring jobs 13969229 and 13969233 after them. Results in `/ptmp/enazaren/uem/exp/uem-mix-v1/on-<data set>/`.
 
 ## Infrastructure
 
