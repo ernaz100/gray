@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--page-->
-<title>Gray project ledger</title>
+<title>Egocentric motion inventory</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -100,7 +100,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line);
 <div class="wrap">
 
 <header class="top">
-  <h1>Gray: what we have and what we trained</h1>
+  <h1>What we have and what we trained</h1>
   <p class="lede">From what a head-worn camera sees and a sentence, generate where the head goes for the next 5 s, then the body along that path, in a way that works in the room. A comparator that notices when the world differs from the plan is the third part and is parked.</p>
   <p class="asof">As of 4 December 2026. Everything runs on Viper; data under <code>/ptmp/enazaren</code>, runs under <code>/ptmp/enazaren/gray/runs</code>.</p>
   <dl class="stand">
@@ -138,7 +138,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line);
   <div class="block">
     <h3>What training and scoring read</h3>
     <div class="scroll"><table>
-      <tr><th>Folder in <code>gray/</code></th><th>Content</th></tr>
+      <tr><th>Folder in the data directory</th><th>Content</th></tr>
       <tr><td><code>moments/moments.npz</code></td><td>the samples: "now" where a narration sentence begins, 2 s before, 5 s after. 39,130 for training and 5,624 held out (homes never seen), navigation subset</td></tr>
       <tr><td><code>tracks/</code>, <code>body/</code></td><td>head path and body of each recording as one track (1,074 recordings)</td></tr>
       <tr><td><code>ground/</code></td><td>free and blocked floor for 49 homes, the truth for "goes through something"; a 3D version in 10 cm cubes for 45 homes</td></tr>
