@@ -99,6 +99,12 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 - [ ] Knowing it has arrived: a stop signal (training target or an own head), since the plan does not shorten at the object.
 - [ ] What the closed loop shows is missing in training: turning to look for something not in view, getting out of a dead end.
 
+- [x] **UniEgoMotion retrained on the mix, scored** (`uem-mix-v1`, 4 Dec): generation over 8 s near the EgoPriMo paper's UniEgoMotion
+      rows (46.7 against 48.8 on Ego-Exo4D, 104.9 against 116.8 cm on Nymeria); reconstruction and forecasting on Nymeria not (18.6
+      against 38.9, 57.1 against 88.8).
+- [ ] Forecasting of `uem-mix-v1` over 2 to 8 s only, and our own chain on the same 4,909 held-out Nymeria clips.
+- [ ] Why `uem-mix-v1` is worse on Ego-Exo4D than the released model (17.2 against 10.0 cm in reconstruction).
+
 ## Decided
 
 - EgoPriMo: not taken further (no sampling with our settings, no retraining); user, 25 Nov.
@@ -112,9 +118,7 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 ## Running
 
-- Scoring of `uem-mix-v1` (UniEgoMotion retrained on Nymeria and Ego-Exo4D; training finished 4 Dec, 785,400 steps), submitted
-  4 Dec with `jobs/uem_score.sh uem-mix-v1`: sampling jobs 13969226 to 13969228 (Ego-Exo4D) and 13969230 to 13969232 (held-out
-  Nymeria), 2 h limit each; scoring jobs 13969229 and 13969233 after them. Results in `/ptmp/enazaren/uem/exp/uem-mix-v1/on-<data set>/`.
+Nothing.
 
 ## Infrastructure
 

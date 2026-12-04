@@ -2336,3 +2336,29 @@ picture stands in for the frames before it. Also scored for every model: does th
   Without refused steps, so not the 31 % of the benchmark of 30 Nov.
 - One draw per start.
 
+## UniEgoMotion retrained on Nymeria and Ego-Exo4D: scored (4 Dec 2026, Viper, `jobs/uem_score.sh uem-mix-v1`)
+
+Training finished on 4 Dec (785,400 steps, 27 jobs of 1 h). Scored with UniEgoMotion's own scripts (`eval/save_uem_preds.py`:
+every 10th validation window of 8 s, one sample, 1,000 steps, seed 62; `eval/compute_3d_metrics.py`, 22 body joints; sampling
+jobs 13969226 to 13969228 and 13969230 to 13969232, 30 min each; scoring 13969229 and 13969233). MPJPE / after alignment, cm:
+
+| | Reconstruction, whole clip | Generation, 0 to 2 s | Generation, whole clip | Forecasting, 2 to 4 s | Forecasting, whole clip |
+|---|---:|---:|---:|---:|---:|
+| Ego-Exo4D, 4,405 clips: `uem-mix-v1` | 17.2 / 6.4 | 26.5 / 7.9 | 46.7 / 8.4 | 26.0 / 8.0 | 31.4 / 7.8 |
+| Ego-Exo4D: UniEgoMotion as released | 10.0 / 5.3 | 22.5 / 7.0 | 37.6 / 7.4 | 20.5 / 7.0 | |
+| Ego-Exo4D: UniEgoMotion in the EgoPriMo paper | | | 48.8 / 11.6 (window not stated) | | |
+| Held-out Nymeria, 4,909 clips: `uem-mix-v1` | 18.6 / 7.9 | 57.6 / 10.8 | 104.9 / 10.9 | 38.6 / 10.4 | 57.1 / 10.2 |
+| Nymeria: UniEgoMotion in the EgoPriMo paper | 38.9 / 11.1 | | 116.8 / 12.7 | | 88.8 / 12.4 |
+| Nymeria: EgoPriMo in its paper | 17.60 / 7.54 | | 47.7 / 11.3 | | 45.6 / 11.1 |
+
+- Generation over the whole 8 s is near the paper's UniEgoMotion rows on both data sets (46.7 against 48.8, 104.9 against
+  116.8 cm), which fits a score over the whole clip without alignment. The aligned numbers are lower than the paper's in every
+  cell (8.4 against 11.6, 10.9 against 12.7), so its "PA" is probably not the per-frame fit with scale of UniEgoMotion's script.
+- Reconstruction and forecasting on Nymeria are not reproduced: 18.6 against 38.9 and 57.1 against 88.8 cm. Our retrained
+  UniEgoMotion reconstructs Nymeria as well as the paper says EgoPriMo does (18.6 / 7.9 against 17.60 / 7.54). Forecasting scored
+  over 2 to 8 s only (what is not given) would be higher than 57.1; not computed yet, the per-2-s values are in the metric files.
+- On Ego-Exo4D the retrained model is worse than the released one (reconstruction 17.2 against 10.0 cm, head 14.6 cm off although
+  the camera path is given). The mix is 74 % Nymeria at the same number of steps, and Nymeria's bodies, hands and features are
+  approximations (section above); which of these costs the 7 cm is not known.
+- Limits: one sample, one seed; other homes, clips and conversion than the paper's; the paper's protocol is still not known.
+- Files: `/ptmp/enazaren/uem/exp/uem-mix-v1/on-ee4d` and `on-nymeria` (`preds_ee4d_<task>.pkl`, `metrics_3d_ee4d_<task>.pkl`).

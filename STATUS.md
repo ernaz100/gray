@@ -1,6 +1,6 @@
 # Gray: where the project stands
 
-As of 27 November 2026. The short version of the results. `HANDOFF.md` says how to work
+As of 4 December 2026. The short version of the results. `HANDOFF.md` says how to work
 on the project; `DESIGN.md` has every experiment with its reasoning, in order; `BACKLOG.md` what
 is open.
 
@@ -111,6 +111,20 @@ all 4,405 clips, UniEgoMotion's own metric script, 22 body joints; the released 
 After aligning the pose: 5.3 / 7.0 / 7.0 (UniEgoMotion) against 6.1 / 7.3 / 7.1 (v2) and 5.7 / 7.1 / 6.9 cm (v3). Ours has the average body shape and no hands; the
 recorded body through our decoder alone scores 3.7 cm. Foot slide in their measure is three times theirs, already for
 the recorded body through our decoder (open). One seed.
+
+**UniEgoMotion retrained on Nymeria and Ego-Exo4D** (`uem-mix-v1`, 4 Dec; its code, its metric script, one sample), to find the
+scoring behind the EgoPriMo paper's UniEgoMotion rows. MPJPE / aligned, cm:
+
+| | Ours retrained | UniEgoMotion in the EgoPriMo paper | EgoPriMo in its paper |
+|---|---:|---:|---:|
+| Ego-Exo4D, generation, 8 s | 46.7 / 8.4 | 48.8 / 11.6 | 45.2 / 10.6 |
+| Nymeria, generation, 8 s | 104.9 / 10.9 | 116.8 / 12.7 | 47.7 / 11.3 |
+| Nymeria, forecasting, 8 s | 57.1 / 10.2 | 88.8 / 12.4 | 45.6 / 11.1 |
+| Nymeria, reconstruction | 18.6 / 7.9 | 38.9 / 11.1 | 17.60 / 7.54 |
+
+Generation over the whole 8 s is near the paper's rows; reconstruction and forecasting on Nymeria are not (ours is twice as good
+in reconstruction, level with what the paper gives for EgoPriMo), and the aligned numbers are lower than the paper's throughout.
+The retrained model is worse on Ego-Exo4D than the released one (reconstruction 17.2 against 10.0 cm). Details in `DESIGN.md`.
 
 **EgoPriMo** (our reimplementation; no code was released), 1,500 held-out Nymeria moments, both
 given the frame at now and one sentence (`gray/versus_egoprimo.py`):
