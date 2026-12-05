@@ -102,7 +102,9 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 - [x] **UniEgoMotion retrained on the mix, scored** (`uem-mix-v1`, 4 Dec): generation over 8 s near the EgoPriMo paper's UniEgoMotion
       rows (46.7 against 48.8 on Ego-Exo4D, 104.9 against 116.8 cm on Nymeria); reconstruction and forecasting on Nymeria not (18.6
       against 38.9, 57.1 against 88.8).
-- [ ] Forecasting of `uem-mix-v1` over 2 to 8 s only, and our own chain on the same 4,909 held-out Nymeria clips.
+- [x] Forecasting of `uem-mix-v1` over 2 to 8 s only (71.3 cm), and our Ego-Exo4D chain (v2) on the same 4,909 held-out Nymeria
+      clips (5 Dec): generation 75.9 against 104.9 cm, forecasting 52.0 against 57.1, reconstruction 19.6 against 18.6.
+- [ ] On those clips: travelled distance of both models and a standing-still row. Our chain trained on the mix: not for now (user, 4 Dec).
 - [ ] Why `uem-mix-v1` is worse on Ego-Exo4D than the released model (17.2 against 10.0 cm in reconstruction).
 
 ## Decided

@@ -2362,3 +2362,26 @@ jobs 13969226 to 13969228 and 13969230 to 13969232, 30 min each; scoring 1396922
   approximations (section above); which of these costs the 7 cm is not known.
 - Limits: one sample, one seed; other homes, clips and conversion than the paper's; the paper's protocol is still not known.
 - Files: `/ptmp/enazaren/uem/exp/uem-mix-v1/on-ee4d` and `on-nymeria` (`preds_ee4d_<task>.pkl`, `metrics_3d_ee4d_<task>.pkl`).
+
+### Forecasting from 2 s on, and our Ego-Exo4D chain on the same Nymeria clips (4 to 5 Dec 2026, jobs 13971534 to 13971536)
+
+`as_uem table --rest`: forecasting over the stretches from 2 s on (what is not given). `jobs/uem_ours.sh ee-head-v2 ee-motion-v2`:
+the held-out Nymeria recordings in UniEgoMotion's format converted with `gray/ee4d.py` (`/ptmp/enazaren/gray/nymeria-uem`, 1,744
+segments, 28.2 h), `as_uem write` (20 steps, full noise, seed 0), UniEgoMotion's metric script. The chain was trained on Ego-Exo4D
+only and never saw Nymeria. Held-out Nymeria, 4,909 clips of 8 s, MPJPE / after alignment, cm:
+
+| | Reconstruction | Generation, 0 to 2 s | Generation, 8 s | Forecasting, 2 to 4 s | Forecasting, 8 s | Forecasting, 2 to 8 s |
+|---|---:|---:|---:|---:|---:|---:|
+| UniEgoMotion retrained on the mix (`uem-mix-v1`) | 18.6 / 7.9 | 57.6 / 10.8 | 104.9 / 10.9 | 38.6 / 10.4 | 57.1 / 10.2 | 71.3 / 10.7 |
+| ours, trained on Ego-Exo4D only (v2) | 19.6 / 10.2 | 36.8 / 10.6 | 75.9 / 10.8 | 35.0 / 10.6 | 52.0 / 10.6 | 64.0 / 10.8 |
+| UniEgoMotion in the EgoPriMo paper | 38.9 / 11.1 | | 116.8 / 12.7 | | 88.8 / 12.4 | |
+| EgoPriMo in its paper | 17.60 / 7.54 | | 47.7 / 11.3 | | 45.6 / 11.1 | |
+
+- Forecasting of `uem-mix-v1` over 2 to 8 s: 71.3 cm, 80 % of the paper's 88.8 (57.1 over the whole clip). On Ego-Exo4D 39.9 / 8.3.
+- Our chain, without having seen Nymeria, is ahead of the retrained UniEgoMotion in generation (75.9 against 104.9 cm) and forecasting
+  (52.0 against 57.1), and 1 cm behind in reconstruction (2.3 cm after alignment). Its head is 12.95 cm off in reconstruction
+  (UniEgoMotion 12.57), so the camera axes of the conversion are right; the conversion's own check (heading against direction of
+  travel, cosine 0.14) says nothing for segments of 60 s.
+- Not known: how much each model moves. On Ego-Exo4D standing still beat both models on this measure, so the travelled distance
+  and a standing-still row are needed before "ahead in generation" means better motion. One sample, one seed.
+- The scoring job waited 12 h on priority (585 jobs pending on `apu1`).

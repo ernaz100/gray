@@ -1,6 +1,6 @@
 # Gray: where the project stands
 
-As of 4 December 2026. The short version of the results. `HANDOFF.md` says how to work
+As of 5 December 2026. The short version of the results. `HANDOFF.md` says how to work
 on the project; `DESIGN.md` has every experiment with its reasoning, in order; `BACKLOG.md` what
 is open.
 
@@ -121,6 +121,10 @@ scoring behind the EgoPriMo paper's UniEgoMotion rows. MPJPE / aligned, cm:
 | Nymeria, generation, 8 s | 104.9 / 10.9 | 116.8 / 12.7 | 47.7 / 11.3 |
 | Nymeria, forecasting, 8 s | 57.1 / 10.2 | 88.8 / 12.4 | 45.6 / 11.1 |
 | Nymeria, reconstruction | 18.6 / 7.9 | 38.9 / 11.1 | 17.60 / 7.54 |
+
+Forecasting over 2 to 8 s only (what is not given): 71.3 / 10.7. Our chain trained on Ego-Exo4D only (v2), on the same 4,909 Nymeria
+clips without having seen Nymeria (5 Dec): generation 75.9 / 10.8, forecasting 52.0 / 10.6 (2 to 8 s: 64.0), reconstruction 19.6 / 10.2;
+how much each model moves there is not measured yet.
 
 Generation over the whole 8 s is near the paper's rows; reconstruction and forecasting on Nymeria are not (ours is twice as good
 in reconstruction, level with what the paper gives for EgoPriMo), and the aligned numbers are lower than the paper's throughout.
