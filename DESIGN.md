@@ -2414,3 +2414,56 @@ Planner setting (4 steps, noise 0.5), the same 3,000 held-out moments, 8 draws; 
 - Fewer collisions (15.8 against 17.5 %) come with going less often (78.5 against 84.1 %), so they are not a gain.
 - The word pieces stay. T5-base features of all sentences are cached for a later comparison (`gray/t5.py`, Viper `t5/`, 29 GB; per
   word piece and their mean). CLIP cuts 6 % of the sentences at 77 word pieces (10,684 of 169,561); T5 cuts none (longest 258).
+
+### head-v11: T5 word pieces in place of CLIP's (7 Dec 2026, trained and scored on the workstation)
+
+Question (user, 7 Dec): is T5 a better text encoder for the head model than CLIP? `head-v11` is head-v5 with `--text t5`
+(T5-base encoder, 768 per word piece, no sentence cut; `gray/t5.py`), everything else the same. Trained on the workstation
+(150 min, the sequences are longer than CLIP's), run only there (`local/data/runs/head-v11`). Planner setting (4 steps,
+noise 0.5), the same 3,000 held-out moments, 8 draws; one training run each.
+
+| | head-v5 (CLIP word pieces) | head-v11 (T5 word pieces) | Recorded |
+|---|---:|---:|---:|
+| Goes through something, moments that go | 17.5 % | 18.9 % | 7.3 % |
+| Touches a wall, moments that go | 8.9 % | 9.2 % | 0 % |
+| Gets 1 m or further, moments that go | 84.1 % | 84.5 % | 100 % |
+| Goes when the sentence mentions walking | 82.0 % | 82.2 % | 92.0 % |
+| Goes when it does not | 7.8 % | 8.0 % | 15.9 % |
+| Named object (58 moments): ends within 1 m | 61.0 % | 55.4 % | |
+| ... at least one of 8 draws | 67.2 % | 70.7 % | |
+| ... with another moment's sentence | 21.6 % | 19.8 % | |
+| ... median distance at the end | 0.68 m | 0.91 m | |
+| Held-out loss at step 40,000 | 0.114 | 0.113 | |
+| One draw from the recorded path, 20 steps (training log) | 56.0 cm | 56.3 cm | |
+
+- T5 is level with CLIP's word pieces on whether to go, how far, the loss and the path distance. It is not better anywhere by
+  more than one run's noise.
+- On the named object it is lower (55 against 61 %, about 3 of 58 moments) and ends 0.2 m further away, while at least one of
+  the 8 draws arrives slightly more often. 58 moments and one seed do not separate the two.
+- Slightly more collisions (18.9 against 17.5 %), at the same share that goes.
+- CLIP's word pieces stay: no gain from T5, and it trains almost twice as long. That CLIP cuts 6 % of the sentences at 77 word
+  pieces does not show as a loss.
+
+### steerv1: one model for head path and body (design agreed 7 Dec 2026, `gray/steer.py`)
+
+One transformer (8 layers, 512 wide, 27.1 M parameters) in place of the chain head model -> body model. It is the baseline
+that later models are compared with.
+
+- **A sample** is the 75 frames (5 s) from the start of a narration sentence (moved by -5 to +15 frames in training). One
+  token per frame holds the head pose (9) and the body (36: pose latent 32, pelvis x and z, sin and cos of the root yaw).
+  Everything is expressed in the frame of the last seen frame.
+- **N, the number of seen frames**: 1 in 15 % of the samples (generation), 2 to 60 in 70 % (forecasting), all 75 in 15 %
+  (reconstruction). A seen frame carries its clean head pose and its image (DINOv3 class token); the others carry a
+  "no image" token. The 7 x 7 grid is given once, for the last seen frame (49 tokens). Text: CLIP's word pieces, dropped in 10 %.
+- **Each sample trains one part**, so that the head can never be read off a cleaner body. Head step: the unseen head poses
+  are noised at one level, the body is pure noise on all frames, the loss is on the unseen head poses. Body step: the whole
+  head path is clean, the body is noised with a level per frame (ActionPlan's sampler, with its weights), the loss is on the
+  body of all frames. Half of the samples each; with all frames seen it is always a body step.
+- **The body is never given as known**, also not on seen frames (as in ActionPlan, where the motion is never explicitly
+  clean). No free-space target. The model predicts the clean value.
+- **Sampling**: first the head path with the body at pure noise, then the body along the finished head path. With all
+  frames seen the first stage is skipped.
+- Left for later comparisons: the free-space target, a known body on seen frames (warm start when replanning), T5, frames
+  before the sentence, and what the loop does when the sentence's 5 s are used up.
+- Training: 80,000 steps, batch 128, on Viper (`runs/steerv1`), six chained 1-hour jobs submitted 7 Dec. A 300-step test on
+  the real data and `tests/smoke_steer.py` pass. For a fair table head-v5 has to be scored from a single frame as well.
