@@ -149,13 +149,14 @@ class Moments(Dataset):
     along 16 directions (0 is where it looks, counted to the left), first as far as people are known to have walked, then up
     to the first blocked cell, in metres up to 5; nan where the location has no such map or the head is on a storey without one.
     ``text``: "tokens" gives CLIP's output per word piece (up to 77, 768); "sentence" gives CLIP's one vector per sentence as a
-    single token (1, 768), the cache's text_sentence.npy.
+    single token (1, 768), the cache's text_sentence.npy; "t5" gives the T5 encoder's output per word piece (768, nothing cut)
+    from the folder ``t5`` of gray/t5.py.
     """
 
     def __init__(self, listing: Path, tracks: Path, images: Path, cache: Path = CACHE, held: bool = False, jitter: bool = False,
                  patches: Path | None = None, only: np.ndarray | None = None, ground: Path | None = None, depth: Path | None = None, future: bool = False, everything: bool = False, wide: int | None = None,
                  future_grid: bool = False, revisits: Path | None = None, revisit_share: float = 0.5, body: Path | None = None,
-                 text: str = "tokens") -> None:
+                 text: str = "tokens", t5: Path | None = None) -> None:
         self.table = dict(np.load(listing))
         keep = (self.table["subset"] | everything) & (self.table["held"] == held)
         self.wide = wide
@@ -163,9 +164,11 @@ class Moments(Dataset):
         self.tracks, self.images, self.cache, self.jitter, self.patches, self.ground = tracks, images, cache, jitter, patches, ground
         self.depth, self.future, self.future_grid = depth, future, future_grid
         self.revisits, self.revisit_share, self.body = revisits, revisit_share, body
-        if text not in ("tokens", "sentence"):
-            raise ValueError(f"text is 'tokens' or 'sentence', not {text!r}")
-        self.text = text
+        if text not in ("tokens", "sentence", "t5"):
+            raise ValueError(f"text is 'tokens', 'sentence' or 't5', not {text!r}")
+        if text == "t5" and t5 is None:
+            raise ValueError("text 't5' needs the folder of gray/t5.py")
+        self.text, self.t5 = text, t5
         self._open: dict[str, dict] = {}
         self._grounds: dict[str, object] = {}
         if ground is not None:
@@ -187,8 +190,8 @@ class Moments(Dataset):
             clips = (self.images / name / "slices.npy").exists()  # gray/vjepa.py: one clip per now, not one vector per frame
             self._open[name] = {"pose": track["pose"], "floor": track["floor"], "valid": track["valid"],
                                 "image": np.load(self.images / name / ("slices.npy" if clips else "dino.npy"), mmap_mode="r"),
-                                "text": np.load(folder / ("text_tokens.npy" if self.text == "tokens" else "text_sentence.npy"), mmap_mode="r"),
-                                "length": np.load(folder / "text_lengths.npy")}
+                                "text": np.load((self.t5 / name if self.text == "t5" else folder) / ("text_sentence.npy" if self.text == "sentence" else "text_tokens.npy"), mmap_mode="r"),
+                                "length": np.load((self.t5 / name if self.text == "t5" else folder) / "text_lengths.npy")}
             if clips:
                 self._open[name]["clip_rows"] = np.load(self.images / name / "rows.npy")
                 if self.patches is not None and self.patches != self.images:  # the grid is another encoder's: the clip's own grid is given as well
@@ -221,7 +224,7 @@ class Moments(Dataset):
         else:
             past_image = a["image"][now - HISTORY + 1 : now + 1]
         out = {"pose": tensor(a["pose"][now - HISTORY + 1 : now + FUTURE + 1]), "image": tensor(past_image),
-               "text": tensor(a["text"][sentence, : a["length"][sentence]] if self.text == "tokens" else a["text"][sentence][None]), "row": torch.tensor(row), "now": torch.tensor(now)}
+               "text": tensor(a["text"][sentence][None] if self.text == "sentence" else a["text"][sentence, : a["length"][sentence]]), "row": torch.tensor(row), "now": torch.tensor(now)}
         if "clip_grid" in a:
             out["clip_grid"] = tensor(a["clip_grid"][int(a["clip_rows"][now])])
         if self.patches is not None:

@@ -7,7 +7,7 @@ A sample is a moment of gray/moments.py. The model is given
 
     past      the head poses and the image feature (one vector per frame) of up to 30 frames, 2 s, up to and including now
     text      the narration sentence that begins at now: CLIP's output per word piece, or with ``--text sentence`` CLIP's one
-              vector for the sentence as a single token
+              vector for the sentence as a single token, or with ``--text t5`` T5's output per word piece (gray/t5.py)
     patches   optionally, the 7 x 7 grid of image features of the frame at now (gray/patches.py)
 
     depth     optionally, the estimated depth of the frame at now (gray/depth.py): one value per cell of the image grid, and
@@ -306,7 +306,8 @@ def main() -> None:
     parser.add_argument("--image-dim", type=int, default=384, help="numbers per image feature (1024 for --ee4d)")
     parser.add_argument("--patch-dim", type=int, default=None, help="numbers per cell of the image grid, where it is from another encoder than the image features (384 for a DINOv3 grid next to V-JEPA clips)")
     parser.add_argument("--clip-grid", action="store_true", help="with V-JEPA clips as --images and a DINOv3 grid as --patches: the model also gets the clip's own grid at now")
-    parser.add_argument("--text", choices=("tokens", "sentence"), default="tokens", help="the sentence as CLIP's output per word piece, or as CLIP's one sentence vector (a single token)")
+    parser.add_argument("--text", choices=("tokens", "sentence", "t5"), default="tokens", help="the sentence as CLIP's output per word piece, as CLIP's one sentence vector (a single token), or as T5's output per word piece (needs --t5)")
+    parser.add_argument("--t5", type=Path, default=None, help="folder of gray/t5.py, for --text t5")
     parser.add_argument("--explore", type=int, default=1, help="train on the best of this many noises per sample (explorative training); 1 is ordinary training")
     parser.add_argument("--one-step", action="store_true", help="always start from pure noise: the model generates a path in one pass")
     parser.add_argument("--ground", type=Path, default=None, help="folder of gray/ground.py: the model also learns to say how far the way is free (training signal only)")
@@ -344,7 +345,7 @@ def main() -> None:
         args.image_dim, args.patches, args.ground, args.depth = 1024, None, None, None
         training, held = EeMoments(args.ee4d, "train"), EeMoments(args.ee4d, "val", jitter=False)
     else:
-        data = dict(listing=args.moments, tracks=args.tracks, images=args.images, cache=args.cache, patches=args.patches, ground=args.ground, depth=args.depth, text=args.text)
+        data = dict(listing=args.moments, tracks=args.tracks, images=args.images, cache=args.cache, patches=args.patches, ground=args.ground, depth=args.depth, text=args.text, t5=args.t5)
         training, held = Moments(**data, held=False, jitter=True), Moments(**data, held=True)
     print(f"{len(training):,d} training moments, {len(held):,d} held-out moments, device {device}", flush=True)
     options = dict(batch_size=args.batch_size, num_workers=args.workers, persistent_workers=args.workers > 0, collate_fn=collate)
