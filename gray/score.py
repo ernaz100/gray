@@ -91,7 +91,7 @@ def main() -> None:
     listing = dict(np.load(config["moments"]))
     data = Moments(Path(config["moments"]), Path(config["tracks"]), Path(config["images"]), cache, held=True,
                    patches=Path(config["patches"]) if config.get("patches") else None, only=listing["has_map"],
-                   depth=Path(config["depth"]) if config.get("depth") and config["depth"] != "None" else None)
+                   depth=Path(config["depth"]) if config.get("depth") and config["depth"] != "None" else None, text=config.get("text", "tokens"))
     picked = np.random.default_rng(0).permutation(len(data))[: args.moments]
     loader = DataLoader(Subset(data, picked.tolist()), batch_size=args.batch_size, num_workers=args.workers, collate_fn=collate)
     print(f"{len(picked):,d} held-out moments of the navigation subset with a room map, {args.draws} draws each, {HISTORY} frames of history, "
