@@ -58,6 +58,8 @@ map (`gray/ground.py`: walls, plus what Aria measured in the same place in most 
   10.9 % against 10.1 % on the real clips), with paths 7.6 cm further from the recorded ones.
 - Both encoders together (`head-v9`, 1 Dec): the same as head-v5 on obstacles (17.6 %) and path distance,
   named object 58 %. No gain; the encoder is not what limits the model. head-v5 stays the planner.
+- The sentence as CLIP's one vector in place of its word pieces (`head-v10`, 7 Dec): the named object is reached in 46 %
+  against 61 %, and it goes when told in 76 against 82 %. The word pieces stay. T5-base features are cached for a later comparison.
 
 ## 4. The body (`gray/motion.py`)
 

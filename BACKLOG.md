@@ -11,6 +11,10 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 ## Now
 
+- [x] **Text as one CLIP vector** (`head-v10`, 7 Dec): worse on the named object (46 against 61 %); the word pieces stay.
+- [x] **T5-base features cached** for all 169,561 sentences (`gray/t5.py`, Viper `t5/`); not used in a model yet.
+- [ ] **steerv1**: one model for head path and body, all three tasks; the design is being agreed with the user (7 Dec).
+
 - [x] **HumanML3D in our format** (`gray/hml.py`, 24 Nov). 26,682 motions (half of them mirrored copies), 54.9 h,
       encoded with the motion autoencoder; a camera pose per frame from the head joint and the average
       camera-on-head transform of Nymeria (12.3 cm; single frames differ by 4.4 cm and 18 degrees, median).

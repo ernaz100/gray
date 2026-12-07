@@ -2385,3 +2385,32 @@ only and never saw Nymeria. Held-out Nymeria, 4,909 clips of 8 s, MPJPE / after 
 - Not known: how much each model moves. On Ego-Exo4D standing still beat both models on this measure, so the travelled distance
   and a standing-still row are needed before "ahead in generation" means better motion. One sample, one seed.
 - The scoring job waited 12 h on priority (585 jobs pending on `apu1`).
+
+### head-v10: CLIP's one sentence vector in place of its word pieces (7 Dec 2026, trained and scored on the workstation)
+
+Question (user, 7 Dec): does the head model need CLIP's output per word piece (up to 77 tokens of 768), or is CLIP's one sentence
+vector (a single token of 768, `text_sentence.npy` of the cache) enough? `head-v10` is head-v5 with `--text sentence`, everything
+else the same (grid at now, `--ground`, 40,000 steps, seed 0). Trained on the workstation (81 min on the RTX 3090, 6 workers) from
+a copy of the data: `gray/grid_rows.py` cuts the grids to the frames that can be now (32 GB in place of 621 GB; Viper
+`grids-moments`, workstation `local/data/grids-moments`). The run is only on the workstation (`local/data/runs/head-v10`).
+Planner setting (4 steps, noise 0.5), the same 3,000 held-out moments, 8 draws; one training run each.
+
+| | head-v5 (word pieces) | head-v10 (one vector) | Recorded |
+|---|---:|---:|---:|
+| Goes through something, moments that go | 17.5 % | 15.8 % | 7.3 % |
+| Touches a wall, moments that go | 8.9 % | 8.7 % | 0 % |
+| Gets 1 m or further, moments that go | 84.1 % | 78.5 % | 100 % |
+| Goes when the sentence mentions walking | 82.0 % | 76.4 % | 92.0 % |
+| Goes when it does not | 7.8 % | 9.8 % | 15.9 % |
+| Named object (58 moments): ends within 1 m | 61.0 % | 46.1 % | |
+| ... at least one of 8 draws | 67.2 % | 51.7 % | |
+| ... with another moment's sentence | 21.6 % | 24.6 % | |
+| ... median distance at the end | 0.68 m | 1.03 m | |
+| Held-out loss at step 40,000 | 0.114 | 0.127 | |
+| One draw from the recorded path, 20 steps (training log) | 56.0 cm | 63.8 cm | |
+
+- The one vector loses what the sentence says in detail. The named object is reached in 46 % against 61 % (58 moments, about 9
+  moments' difference), and the path ends a third of a metre further from it. Whether to go is still read, less well (76 against 82 %).
+- Fewer collisions (15.8 against 17.5 %) come with going less often (78.5 against 84.1 %), so they are not a gain.
+- The word pieces stay. T5-base features of all sentences are cached for a later comparison (`gray/t5.py`, Viper `t5/`, 29 GB; per
+  word piece and their mean). CLIP cuts 6 % of the sentences at 77 word pieces (10,684 of 169,561); T5 cuts none (longest 258).
