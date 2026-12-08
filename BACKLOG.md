@@ -19,6 +19,9 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 - [ ] **steerv1 at every frame runs away** when given the frames just walked (6.7 to 18 m in 8 s). Check on recorded data
       whether the first generated frame is a longer step than the seen ones.
 - [x] **steerv1 over 8 s by chaining** (8 Dec): generation 50.6 / 8.3, forecasting 2 to 8 s 41.5 / 8.2 (paper 47.7 / 11.3, 45.6 / 11.1).
+- [ ] **steerv1-vjepa** (9 Dec): no DINOv3; one V-JEPA 2 grid (8 x 8) of the clip of the N seen frames, full frame rate,
+      per moment (`gray/vjepa_seen.py`). Timing test first, then the extraction (needs the owner's go), then training.
+      The ablations around it are in ABLATIONS.md.
 - [ ] How far steerv1 and the retrained UniEgoMotion travel on the 3,663 clips, and a standing-still row.
 - [x] **Earlier runs archived** on Viper in `/ptmp/enazaren/gray/archive/runs/` (8 Dec). Workstation runs and baselines not moved.
 
