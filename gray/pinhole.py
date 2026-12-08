@@ -22,6 +22,7 @@ the pinhole feature is compared with the fisheye one (how different the new inpu
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import subprocess
 import sys
@@ -35,7 +36,7 @@ from gray.features import CACHE
 from gray.rectify import SEQUENCES, calibration, lookup, mounting, rectify
 
 OUT = Path("/ptmp/enazaren/gray/pinhole")
-STEER = Path("/u/enazaren/projects/STEER")  # for the image encoder the cache was made with
+STEER = Path(os.environ.get("GRAY_STEER", "/u/enazaren/projects/STEER"))  # for the image encoder the cache was made with
 VIEW = 79.6  # degrees, wide and high
 IMAGE = 224
 FINE = 4  # the view is cut out at IMAGE * FINE and averaged down

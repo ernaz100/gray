@@ -14,7 +14,11 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 - [x] **Text as one CLIP vector** (`head-v10`, 7 Dec): worse on the named object (46 against 61 %); the word pieces stay.
 - [x] **T5 word pieces** (`head-v11`, 7 Dec; features of all 169,561 sentences in Viper `t5/`): level with CLIP's, no gain.
 - [x] **steerv1 trained** (`gray/steer.py`, 8 Dec): head path from one frame level with head-v5 from one frame. DESIGN.md.
-- [ ] **steerv1's body against motion-v1**, and steerv1 from more seen frames (`gray.score --seen`).
+- [x] **steerv1's body against motion-v1**, from 30 seen frames, the three tasks, Replica open loop (8 Dec). DESIGN.md.
+- [ ] **steerv1 streaming**: a new plan at every frame from one frame is the worst Replica setting (88 of 216 into something
+      against 44 at every second). Give each plan the frames just walked (N > 1) or the last plan, and test again.
+- [ ] **steerv1 against the paper's 8 s rows**: it makes 5 s; generation and forecasting over 8 s need two windows chained.
+- [ ] How far steerv1 and the retrained UniEgoMotion travel on the 3,663 clips, and a standing-still row.
 - [ ] **Move the earlier runs to an archive** once steerv1 is the baseline (asked 7 Dec; not started).
 
 - [x] **HumanML3D in our format** (`gray/hml.py`, 24 Nov). 26,682 motions (half of them mirrored copies), 54.9 h,

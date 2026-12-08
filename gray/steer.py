@@ -85,6 +85,13 @@ class Clips(Moments):
     def item(self, index: int, shift: int = 0) -> dict[str, torch.Tensor]:
         row = int(self.rows[index])
         name, sentence, now = str(self.table["sequence"][row]), int(self.table["sentence"][row]), int(self.table["now"][row])
+        if self.jitter:
+            now += int(torch.randint(-EARLY, LATE + 1, (1,)))
+        return self.window(name, sentence, now + shift, self.seen if self.seen is not None else draw_seen(), row)
+
+    def window(self, name: str, sentence: int, now: int, seen: int, row: int = -1) -> dict[str, torch.Tensor]:
+        """The 75 frames from frame ``now`` of recording ``name`` with the text of its sentence ``sentence`` and ``seen`` frames seen:
+        an item for any window, also one that is not a moment of the list."""
         if name not in self._open:
             track = np.load(self.tracks / f"{name}.npz")
             text = (self.t5 if self.text == "t5" else self.cache) / name
@@ -93,10 +100,6 @@ class Clips(Moments):
                                 "length": np.load(text / "text_lengths.npy"), "rows": np.load(self.patches / name / "rows.npy"),
                                 "grid": np.load(self.patches / name / "patches.npy", mmap_mode="r"), "body": dict(np.load(self.body / f"{name}.npz"))}
         a = self._open[name]
-        if self.jitter:
-            now += int(torch.randint(-EARLY, LATE + 1, (1,)))
-        now += shift
-        seen = self.seen if self.seen is not None else draw_seen()
         at = int(a["rows"][now + seen - 1])
         if at < 0:
             raise KeyError(f"{name}, frame {now + seen - 1}: no image grid in {self.patches}")

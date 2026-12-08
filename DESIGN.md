@@ -2529,3 +2529,107 @@ One training run each. steerv1 is given one frame; head-v5 was trained with 1 to
 - The workstation's first try ran at 2.5 s per step: the image grids had been written to the hard disks of its filesystem (two
   SSDs and two hard disks in one btrfs, data goes to the disk with the most free space). After the hard disks were limited to
   1 TB each in the filesystem and the data rewritten, it sits on the SSDs (0.28 ms per random read against 10 ms).
+
+### steerv1: the body against motion-v1, 30 seen frames, the three tasks, and Replica (8 Dec 2026, workstation)
+
+Question (owner): score steerv1's body against motion-v1 and steerv1 from 30 seen frames; the three tasks (reconstruction,
+generation, forecasting) in a table with the UniEgoMotion retrained on our mix and EgoPriMo's numbers; open loop in Replica from
+one given frame, replanning every 1, 2, 3, 4 s and at every frame. All on the workstation with the final checkpoint (step 80,000).
+One training run, one draw per sample unless said.
+
+**The body against motion-v1** (`gray/steer_body.py`, `gray/chain.py`; the 755 held-out moments `chain.py` picks; steerv1 is given
+every frame's camera pose and image and no past body, N = 75):
+
+| | Pelvis | Pelvis yaw | Pose latent | Head joint to camera | Toes slide |
+|---|---:|---:|---:|---:|---:|
+| motion-v1, with the 2 s of body before (4 steps, noise 0.3) | 4.7 cm | 7.3° | 0.47 | 13.0 cm | 30.1 cm/s |
+| motion-v1, without a past body | 6.0 cm | 10.1° | 0.57 | 12.9 cm | 30.9 cm/s |
+| steerv1, all frames seen (4 steps, noise 0.3) | 6.5 cm | 12.5° | 0.61 | 13.1 cm | 32.5 cm/s |
+| steerv1, all frames seen (20 steps, full noise) | 7.1 cm | 13.3° | 0.70 | 13.3 cm | 35.7 cm/s |
+| Recorded | | | | 13.5 to 13.7 cm | 25.5 to 26.0 cm/s |
+
+- Like for like (no past body, which is the robot's case) steerv1's body is a little behind motion-v1: pelvis 6.5 against 6.0 cm,
+  yaw 12.5 against 10.1°, feet slide 32.5 against 30.9 cm/s. The 4.7 cm of motion-v1 needs the body of the 2 s before.
+- steerv1 with 30 frames seen, the other 3 s generated (planner setting): pelvis 18.4 cm, head joint 12.2 cm, slide 31.5 cm/s.
+  From one frame: pelvis 46.8 cm (mostly the head path's error), head joint 11.7 cm, slide 29.1 cm/s; the chain head-v5 then
+  motion-v1 along a generated path: head joint 12.7 cm, slide 29.1 cm/s. The generated bodies sit on their head path as well
+  as recorded ones do.
+
+**The head path from 30 seen frames** (`gray.score --seen 30`; 3,000 held-out moments, 8 draws, planner setting). steerv1 is given
+the first 2 s of the window and generates the last 3 s. This is not head-v5's test (2 s before now, then 5 s), so the numbers are
+set against what the recorded paths do over the same 3 s, not against head-v5:
+
+| Moments that go | steerv1, 30 frames seen | Recorded, same 3 s |
+|---|---:|---:|
+| Goes through something | 8.6 % | 5.0 % |
+| Touches a wall | 2.9 % | 0 % |
+| Gets 1 m or further | 60.2 % | 67.7 % |
+| Goes when the sentence mentions walking | 59.1 % | 63.7 % |
+| From the recorded path, one draw (standing still: 75.1 cm) | 33.5 cm | |
+| ... best of 8 draws | 25.8 cm | |
+
+Named object (30 moments left): ends within 1 m in 60.0 %, with another sentence 25.4 %, median 0.86 m. With 2 s seen the path
+is half as far from the recorded one as from one frame (33.5 against 63.9 cm, over 3 s against 5 s) and goes through things
+1.7 times as often as people over the same stretch (from one frame over 5 s: 2.6 times).
+
+**The three tasks in UniEgoMotion's protocol** (`gray/steer_as_uem.py`, UniEgoMotion's `eval/compute_3d_metrics.py` unchanged; 22
+joints, joint error / after aligning the pose, cm). The held-out Nymeria clips of the retrained UniEgoMotion's scoring (8 s at 10
+frames per second). steerv1 needs a sentence and makes 5 s: of the 4,909 clips, 3,663 are scored (1,181 have no narration
+sentence begun before the clip, 46 are not on the workstation, 19 are too short or lack the image grid; none is from a recording
+steerv1 trained on). The sentence is the last one begun before the clip starts. Generation: one frame seen. Forecasting: 30 frames
+(2 s) seen. Reconstruction: all frames seen, two windows of 5 s (0 to 5 s, 3 to 8 s) joined for the whole clip. The other models'
+numbers are theirs on the same 3,663 clips.
+
+| | steerv1, 4 steps, reduced noise | steerv1, 20 steps, full noise | UniEgoMotion retrained (`uem-mix-v1`) | Chain trained on Ego-Exo4D (`ee-v2`) |
+|---|---:|---:|---:|---:|
+| Reconstruction, whole clip (8 s) | 13.1 / 6.9 | 13.8 / 7.4 | 18.9 / 7.9 | 19.8 / 10.3 |
+| Reconstruction, 0 to 4 s | 12.6 / 6.9 | 13.3 / 7.4 | 15.9 / 7.9 | 19.5 / 10.2 |
+| Generation, 0 to 2 s | 22.8 / 8.0 | 26.5 / 8.8 | 58.0 / 10.9 | 37.3 / 10.7 |
+| Generation, 0 to 4 s | 32.4 / 8.2 | 38.7 / 9.0 | 75.5 / 10.9 | 53.7 / 10.8 |
+| Forecasting, 2 to 4 s | 19.8 / 7.8 | 23.3 / 8.5 | 39.3 / 10.6 | 35.5 / 10.7 |
+
+The EgoPriMo paper (arXiv 2606.08495, Nymeria, its own split and 8 s protocol): reconstruction 17.60 / 7.54, generation 47.7 /
+11.3, forecasting 45.6 / 11.1; its retrained UniEgoMotion 38.9 / 11.1, 116.8 / 12.7, 88.8 / 12.4. Ours over the full 4,909 clips
+for `uem-mix-v1`: 18.6 / 7.9, 104.9 / 10.9 (8 s), 71.3 / 10.7 (2 to 8 s).
+
+- steerv1 is ahead of the retrained UniEgoMotion in every row and window that both have: generation over 0 to 2 s 22.8 against 58.0
+  cm, forecasting 19.8 against 39.3, reconstruction 13.1 against 18.9; also after aligning the pose (6.9 to 8.2 against 7.9 to 10.9).
+- Reconstruction over the whole clip (13.1 / 6.9) is below EgoPriMo's paper row (17.60 / 7.54), on other clips and a protocol
+  that is only partly known.
+- **Generation and forecasting cannot be put next to the paper's 8 s rows**: steerv1 makes 5 s. Its 0 to 4 s generation (32.4) is
+  below the paper's 8 s number (47.7), but the error grows with the horizon (22.8 at 2 s, 32.4 at 4 s), so this says nothing yet.
+- Not like for like in other ways: steerv1 has the sentence, UniEgoMotion has no text; steerv1's clips are the 75 % with a
+  sentence; the reduced-noise setting moves less and this error rewards that (how far each model travels on these clips is not
+  measured); the truth bodies are our approximate SMPL-X conversion; one draw per clip, one seed.
+
+**Open loop in Replica** (`replica/blind_steer.py`, `replica/blind_score.py`; the 216 starts and the rule of 2 Dec: pelvis 10 cm
+or deeper in something for 0.3 s while moving). steerv1 at the planner setting, every plan from one frame only (the view at that
+moment and the sentence), no step refused. One look: one 5 s plan, body from the same draw. Looking again every k seconds: the
+first k seconds of each plan are walked, then the view is drawn and a new plan made, 8 s; every frame: only the first frame of
+each plan is walked (15 plans per second). The body there is reconstructed along the walked head path.
+
+| Of 216 starts | First 5 s: into something | of them not shown by the first view | walked | 8 s: into something | walked | Within 1 m of the object, in 5 s / in 8 s |
+|---|---:|---:|---:|---:|---:|---:|
+| steerv1, one look | 42 | 18 | 2.29 m | | | 11 / |
+| steerv1, looks again every 4 s | 39 | 15 | 2.31 m | 66 | 3.59 m | 11 / 51 |
+| ... every 3 s | 33 | 11 | 2.35 m | 61 | 3.66 m | 14 / 54 |
+| ... every 2 s | 26 | 9 | 2.37 m | 56 | 3.72 m | 13 / 54 |
+| ... every 1 s | 25 | 7 | 2.34 m | 44 | 3.67 m | 13 / 45 |
+| ... every frame | 54 | 15 | 2.12 m | 88 | 3.33 m | 4 / 36 |
+| head-v5 then motion-v1, one look | 36 | 20 | 2.27 m | | | 6 / |
+| head-v5 then motion-v1, every 1 s, with its 2 s of history | 18 | 8 | 2.47 m | 31 | 3.94 m | 13 / 41 |
+| EgoPriMo reimplementation, one look, 8 s | 95 | 39 | 2.59 m | 131 | 4.00 m | 12 / 27 |
+| UniEgoMotion as released, one look, 8 s | 6 | 4 | 0.79 m | 14 | 1.18 m | 0 / 0 |
+
+The EgoPriMo paper has no number for this test.
+
+- **Looking again more often helps down to 1 s**: into something over 8 s in 66, 61, 56, 44 of 216 for 4, 3, 2, 1 s.
+- **A new plan at every frame is the worst setting** (88, and 53 of them at places the first view showed): each plan is a fresh
+  draw from one frame, only its first 1/15 s is walked, so nothing holds the direction from one frame to the next. It also walks
+  less far and comes near the object least often. Streaming needs the plan to carry over (seen frames or the last plan as the
+  start of the next), which this test did not give it.
+- With one look steerv1 is level with the head-v5 chain (42 against 36 of 216; 2.29 against 2.27 m). Looking again every second
+  it is behind (44 against 31 over 8 s), where head-v5 is given the 2 s it just walked and steerv1 one frame.
+- It comes within 1 m of the named object at some time in 8 s in 45 to 54 starts (head-v5 chain 41, EgoPriMo 27).
+- Limits: one draw per start, rendered views, each plan from a single frame by the owner's choice, a reimplemented EgoPriMo.
+  The differences between neighbouring settings (56 against 61) are within what one draw can show.

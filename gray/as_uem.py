@@ -55,6 +55,51 @@ LOW = 0.011  # m: the frozen autoencoder gives the pelvis back this much lower t
 SCORED = {"recon": "", "gen": "_seg_0", "fore": "_seg_20"}  # the stretch of a clip the paper scores, as their script names it
 
 
+def in_clip_frame(body: torch.Tensor, head: torch.Tensor, exists: torch.Tensor, some: list[str], truth: dict, decoder, layer, use_ankles: bool = False) -> dict:
+    """Bodies (B, L, 36) and the head paths they go with (B, L, 9), in our anchored frame -> UniEgoMotion's record per clip.
+
+    ``truth``: the clips' records (for their camera path); ``decoder``: gray.chain.Decoder; ``layer``: the SMPL-X layer."""
+    rest_pelvis = layer().joints[0, 0].double()  # of the average shape
+    ankles = [7, 8]
+    size = len(some)
+    decoded = decoder.ap.streamer272_to_smpl(decoder.codec.decode_with_root(body[..., :32].float(), body[..., 32:].float()).cpu())
+    turns = decoder.ap.rodrigues(decoded["poses"].double().reshape(size, -1, 22, 3))  # (B, 2 L, 22, 3, 3)
+    # the decoder starts with the pelvis over the origin and yaw 0; the root channels say where it really starts (egoprimo.root.place)
+    begin = body[:, 0, 32:].double().cpu()
+    yaw = torch.atan2(begin[:, 2], begin[:, 3])
+    c, s, zero, one = torch.cos(yaw), torch.sin(yaw), torch.zeros_like(yaw), torch.ones_like(yaw)
+    about_up = torch.stack([torch.stack([c, zero, -s], -1), torch.stack([zero, one, zero], -1), torch.stack([s, zero, c], -1)], -2)
+    orient = about_up[:, None] @ turns[:, :, 0]
+    pelvis = decoded["joints"][:, :, 0].double() @ about_up.transpose(-1, -2)
+    pelvis[..., 0] += begin[:, None, 0]
+    pelvis[..., 2] += begin[:, None, 1]
+    head, count = head.double().cpu(), exists.sum(1).cpu()
+    out = {}
+    for b, key in enumerate(some):
+        camera = truth[key]["aria_traj_T"].double()
+        n, last = len(camera), int(count[b]) - 1
+        here = frames.matrix(head[b, :, 3:])  # the camera's axes in our frame
+        turn = camera[0, :3, :3] @ OURS @ here[0].T  # our frame -> the clip's, through the first camera pose
+        shift = camera[0, :3, 3] - turn @ head[b, 0, :3]
+        at = (3 * torch.arange(n)).clamp(max=2 * last + 1)  # decoded frames, 30 per second
+        flat = torch.eye(3).expand(n, 15, 3, 3)
+        params = {"global_orient": turn @ orient[b, at], "body_pose": turns[b, at, 1:], "betas": torch.zeros(n, 10), "left_hand_pose": flat,
+                  "right_hand_pose": flat, "transl": pelvis[b, at] @ turn.T + shift - rest_pelvis}
+        if use_ankles:
+            given = {name: params[name].float() for name in ("global_orient", "body_pose", "betas", "transl")}
+            decoded_ankles = (decoded["joints"][b, at][:, ankles].double() @ about_up[b].T + torch.stack([begin[b, 0], zero[b], begin[b, 1]])) @ turn.T + shift
+            with torch.no_grad():
+                params["transl"][:, 2] += (decoded_ankles[..., 2] - layer(**given).joints[:, ankles, 2]).median() + LOW  # the clip's frame has z up
+        token = 1.5 * torch.arange(n)  # head poses are 15 per second: every other frame of the clip lies between two
+        low, high = token.floor().long().clamp(max=last), token.ceil().long().clamp(max=last)
+        between = (head[b, low] + head[b, high]) / 2
+        path = torch.eye(4, dtype=torch.float64).repeat(n, 1, 1)
+        path[:, :3, :3] = turn @ frames.matrix(between[:, 3:]) @ OURS.T
+        path[:, :3, 3] = between[:, :3] @ turn.T + shift
+        out[key] = {"smpl_params": {name: value.float().clone() for name, value in params.items()}, "aria_traj_T": path.float()}
+    return out
+
+
 def write(args) -> None:
     import smplx
 
@@ -79,49 +124,7 @@ def write(args) -> None:
     head_clips = clips if sees(head_config) == sees(body_config) else EeWindows(args.ee4d, "val", starts=starts, **sees(head_config))
     decoder = Decoder(device)
     layer = smplx.SMPLXLayer(str(args.uem / "smplx"), gender="NEUTRAL", use_pca=True, num_pca_comps=12)
-    rest_pelvis = layer().joints[0, 0].double()  # of the average shape
-    ankles = [7, 8]
     generator = torch.Generator(device=device).manual_seed(args.seed)
-
-    def in_clip_frame(body: torch.Tensor, head: torch.Tensor, exists: torch.Tensor, some: list[str]) -> dict:
-        """Bodies (B, L, 36) and the head paths they go with (B, L, 9), in our anchored frame -> UniEgoMotion's record per clip."""
-        size = len(some)
-        decoded = decoder.ap.streamer272_to_smpl(decoder.codec.decode_with_root(body[..., :32].float(), body[..., 32:].float()).cpu())
-        turns = decoder.ap.rodrigues(decoded["poses"].double().reshape(size, -1, 22, 3))  # (B, 2 L, 22, 3, 3)
-        # the decoder starts with the pelvis over the origin and yaw 0; the root channels say where it really starts (egoprimo.root.place)
-        begin = body[:, 0, 32:].double().cpu()
-        yaw = torch.atan2(begin[:, 2], begin[:, 3])
-        c, s, zero, one = torch.cos(yaw), torch.sin(yaw), torch.zeros_like(yaw), torch.ones_like(yaw)
-        about_up = torch.stack([torch.stack([c, zero, -s], -1), torch.stack([zero, one, zero], -1), torch.stack([s, zero, c], -1)], -2)
-        orient = about_up[:, None] @ turns[:, :, 0]
-        pelvis = decoded["joints"][:, :, 0].double() @ about_up.transpose(-1, -2)
-        pelvis[..., 0] += begin[:, None, 0]
-        pelvis[..., 2] += begin[:, None, 1]
-        head, count = head.double().cpu(), exists.sum(1).cpu()
-        out = {}
-        for b, key in enumerate(some):
-            camera = truth[key]["aria_traj_T"].double()
-            n, last = len(camera), int(count[b]) - 1
-            here = frames.matrix(head[b, :, 3:])  # the camera's axes in our frame
-            turn = camera[0, :3, :3] @ OURS @ here[0].T  # our frame -> the clip's, through the first camera pose
-            shift = camera[0, :3, 3] - turn @ head[b, 0, :3]
-            at = (3 * torch.arange(n)).clamp(max=2 * last + 1)  # decoded frames, 30 per second
-            flat = torch.eye(3).expand(n, 15, 3, 3)
-            params = {"global_orient": turn @ orient[b, at], "body_pose": turns[b, at, 1:], "betas": torch.zeros(n, 10), "left_hand_pose": flat,
-                      "right_hand_pose": flat, "transl": pelvis[b, at] @ turn.T + shift - rest_pelvis}
-            if args.ankles:
-                given = {name: params[name].float() for name in ("global_orient", "body_pose", "betas", "transl")}
-                decoded_ankles = (decoded["joints"][b, at][:, ankles].double() @ about_up[b].T + torch.stack([begin[b, 0], zero[b], begin[b, 1]])) @ turn.T + shift
-                with torch.no_grad():
-                    params["transl"][:, 2] += (decoded_ankles[..., 2] - layer(**given).joints[:, ankles, 2]).median() + LOW  # the clip's frame has z up
-            token = 1.5 * torch.arange(n)  # head poses are 15 per second: every other frame of the clip lies between two
-            low, high = token.floor().long().clamp(max=last), token.ceil().long().clamp(max=last)
-            between = (head[b, low] + head[b, high]) / 2
-            path = torch.eye(4, dtype=torch.float64).repeat(n, 1, 1)
-            path[:, :3, :3] = turn @ frames.matrix(between[:, 3:]) @ OURS.T
-            path[:, :3, 3] = between[:, :3] @ turn.T + shift
-            out[key] = {"smpl_params": {name: value.float().clone() for name, value in params.items()}, "aria_traj_T": path.float()}
-        return out
 
     records: dict[str, dict] = {task: {} for task in args.tasks} | ({"codec": {}} if args.codec else {})
     for start in range(0, len(keys), args.batch):
@@ -138,9 +141,9 @@ def write(args) -> None:
                 path = flex.sample(planner, head_batch, head_stats, {"clean": shown, "shown": shown}, args.steps, generator, amp, args.head_noise)
             given = {"clean": torch.zeros_like(exists), "shown": shown, "led": exists}
             body = flex.sample(model, batch, body_stats, given, args.steps, generator, amp, args.body_noise, path=path)
-            records[task] |= in_clip_frame(body, path, exists, some)
+            records[task] |= in_clip_frame(body, path, exists, some, truth, decoder, layer, args.ankles)
         if args.codec:
-            records["codec"] |= in_clip_frame(flex.metres(flex.values(batch, body_stats)["body"], body_stats, "body"), recorded, exists, some)
+            records["codec"] |= in_clip_frame(flex.metres(flex.values(batch, body_stats)["body"], body_stats, "body"), recorded, exists, some, truth, decoder, layer, args.ankles)
         print(f"{start + len(some):,d} of {len(keys):,d} clips", flush=True)
     for task, record in records.items():
         target = args.out / "codec" / "preds_ee4d_recon.pkl" if task == "codec" else args.out / f"preds_ee4d_{task}.pkl"

@@ -1,6 +1,6 @@
 # Gray: where the project stands
 
-As of 5 December 2026. The short version of the results. `HANDOFF.md` says how to work
+As of 8 December 2026. The short version of the results. `HANDOFF.md` says how to work
 on the project; `DESIGN.md` has every experiment with its reasoning, in order; `BACKLOG.md` what
 is open.
 
@@ -62,7 +62,16 @@ map (`gray/ground.py`: walls, plus what Aria measured in the same place in most 
   against 61 %, and it goes when told in 76 against 82 %. The word pieces stay.
 - **steerv1** (`gray/steer.py`, 8 Dec): one model for head path and body, trained 80,000 steps. From one frame its head path is
   level with head-v5 given one frame (through something 19.0 against 18.3 %, named object 60 against 61 %, goes when told 80
-  against 81 %). Body with all frames seen: pelvis 7.2 cm. Not yet compared with motion-v1. Run on the workstation.
+  against 81 %). Run on the workstation. Scored further on 8 Dec (DESIGN.md, last section):
+  - Body, all frames seen and no past body: pelvis 6.5 cm against motion-v1's 6.0 cm (4.7 cm with the 2 s of body before), toes
+    slide 32.5 against 30.9 cm/s. A little behind.
+  - From 30 seen frames (2 s) the next 3 s: 33.5 cm from the recorded path, through something 8.6 % (recorded 5.0 %).
+  - The three tasks on 3,663 held-out Nymeria clips in UniEgoMotion's protocol, joint error / aligned, cm, steerv1 against
+    the retrained UniEgoMotion: reconstruction 8 s 13.1 / 6.9 against 18.9 / 7.9; generation 0 to 2 s 22.8 / 8.0 against
+    58.0 / 10.9; forecasting 2 to 4 s 19.8 / 7.8 against 39.3 / 10.6. EgoPriMo's paper (8 s, its split): 17.60 / 7.54,
+    47.7 / 11.3, 45.6 / 11.1; steerv1 makes 5 s, so only reconstruction can be set next to it.
+  - Replica, 216 starts, each plan from one frame, into something over 8 s: looking again every 4 / 3 / 2 / 1 s 66 / 61 /
+    56 / 44, at every frame 88; one look in 5 s 42 (head-v5 chain 36; every second with history 31 over 8 s).
 - T5's word pieces in place of CLIP's (`head-v11`, 7 Dec): level with head-v5 (goes when told 82 %, obstacles 18.9 against
   17.5 %, named object 55 against 61 % of 58 moments). No gain, and it trains almost twice as long. CLIP's word pieces stay.
 

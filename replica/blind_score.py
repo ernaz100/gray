@@ -80,7 +80,10 @@ def main() -> None:
     scenes: dict[str, Scene] = {}
     depths: dict[str, np.ndarray] = {}
     ours = {label: np.load(args.out / file) for label, file in (("Ours, one look", "ours_once.npz"), ("Ours, looks again", "ours_loop.npz"),
-                                                                 ("Ours V-JEPA, one look", "ours_once_v8.npz"), ("Ours V-JEPA, looks again", "ours_loop_v8.npz")) if (args.out / file).exists()}
+                                                                 ("Ours V-JEPA, one look", "ours_once_v8.npz"), ("Ours V-JEPA, looks again", "ours_loop_v8.npz"),
+                                                                 ("steerv1, one look", "steer_once.npz"), ("steerv1, looks again every 4 s", "steer_every60.npz"),
+                                                                 ("steerv1, looks again every 3 s", "steer_every45.npz"), ("steerv1, looks again every 2 s", "steer_every30.npz"),
+                                                                 ("steerv1, looks again every 1 s", "steer_every15.npz"), ("steerv1, looks again every frame", "steer_every1.npz")) if (args.out / file).exists()}
     there = {}  # per model: clips whose pelvis comes within 1 m of the named object, in the first 5 s and at any time
     result = {k: [] for k in ("EgoPriMo", "UniEgoMotion", *ours)}
     paths = {k: [] for k in result}

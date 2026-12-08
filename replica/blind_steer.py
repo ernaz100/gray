@@ -1,0 +1,159 @@
+"""steerv1 (gray/steer.py) on the 216 starts of the blind baselines in Replica (torch env).
+
+    env/bin/python blind_steer.py --out runs/blind --every 75    # one look: the first view and the sentence, 5 s, made once
+    env/bin/python blind_steer.py --out runs/blind --every 15    # looks again every second (also 30, 45, 60), 8 s
+    env/bin/python blind_steer.py --out runs/blind --every 1     # streaming: a new view and a new plan at every frame, 8 s
+
+Every plan is made from one frame: the model is given the camera's pose and view at that frame (N = 1) and the sentence,
+and plans the 5 s after it (head path: 4 steps, half the noise). The first ``--every`` frames of the plan are walked as
+planned, wherever they go (no step is refused, as blind_ours.py), the view is drawn at each, and the next plan starts from
+the last. The sentence's clock starts anew with each plan.
+
+The body. One look: the body of the same sample, made along the plan (4 steps, noise 0.3). Looking again: the body is made
+afterwards along the walked head path with every frame seen (the camera's views along it are known by then), as two windows
+of 5 s, frames 0 to 74 and 45 to 119; the second gives the frames from 75 on. steerv1 has no body input, so the two windows
+do not know of each other.
+
+Writes steer_once.npz / steer_every<n>.npz in the form of blind_ours.py (joints, skinning matrices, head path).
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+from PIL import Image
+
+from blind_starts import Wide
+from loop import RATE, Scene, camera_of, heading, place
+from paths import LOCAL as L, REPO
+
+D = L / "data"
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(L / "dinov3"))
+sys.path.insert(0, str(L / "steer"))
+from gray import frames, steer  # noqa: E402
+from gray.chain import to_ground  # noqa: E402
+from gray.scene_worker import Mesh, Text, about_up  # noqa: E402
+
+FRAMES = steer.FRAMES
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--every", type=int, required=True, help="frames walked of each plan (15 per second); 75 or more: one plan, 5 s")
+    parser.add_argument("--seconds", type=int, default=8, help="how long, when it looks again")
+    parser.add_argument("--run", default="steerv1")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--limit", type=int, default=None)
+    args = parser.parse_args()
+    from data.nymeria import to_actionplan as ap
+    from dinov3.hub.backbones import dinov3_vits16
+    from egoprimo.codec import MotionCodec
+
+    device = "cuda"
+    starts = np.load(args.out / "starts.npz")
+    count = min(len(starts["scene"]), args.limit or 10**9)
+    model, stats, _config = steer.load(D / "runs" / args.run, device)
+    codec, mesh = MotionCodec().to(device), Mesh(ap.MODEL, ap.rodrigues)
+    backbone = dinov3_vits16(weights=str(D / "weights/dinov3_vits16.pth")).to(device).eval()
+    words = Text(device, D / "clip")
+    norm_mean = torch.tensor([0.485, 0.456, 0.406], device=device).view(1, 3, 1, 1)
+    norm_std = torch.tensor([0.229, 0.224, 0.225], device=device).view(1, 3, 1, 1)
+
+    @torch.no_grad()
+    def encode(pictures: np.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
+        """(N, 224, 224, 3) 0..255 -> class token (N, 384), grid (N, 49, 384)."""
+        f = backbone.forward_features((torch.from_numpy(np.asarray(pictures, dtype=np.float32)).to(device).permute(0, 3, 1, 2) / 255 - norm_mean) / norm_std)
+        grid = torch.nn.functional.avg_pool2d(f["x_norm_patchtokens"].float().reshape(-1, 14, 14, 384).permute(0, 3, 1, 2), 2).flatten(2).permute(0, 2, 1)
+        return f["x_norm_clstoken"].float(), grid
+
+    def small(picture: np.ndarray) -> np.ndarray:
+        return np.asarray(Image.fromarray(picture).resize((224, 224), Image.LANCZOS))
+
+    def body_out(whole: torch.Tensor, pose: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """A body (T, 36) in the frame anchored at ``pose`` -> joints (2T, 22, 3) and skinning matrices (2T, 22, 3, 4) in the track's frame."""
+        whole = whole[None].float()
+        with torch.no_grad():
+            smpl = ap.streamer272_to_smpl(codec.decode_with_root(whole[..., :32], whole[..., 32:]).cpu())
+        start = whole[0, 0, 32:].cpu()
+        skin = about_up(mesh.skin(smpl["poses"][0].double().numpy(), smpl["joints"][0, :, 0].double().numpy()), float(torch.atan2(start[2], start[3])), *start[:2].tolist())
+        skin = about_up(skin, heading(pose), float(pose[0]), float(pose[2]))
+        return np.einsum("tjab,jb->tja", skin[..., :3], mesh.rest) + skin[..., 3], skin
+
+    def given(poses: torch.Tensor, tokens: torch.Tensor, grid: torch.Tensor, text: torch.Tensor, seen: int) -> dict:
+        """A sample of gray/steer.py: poses (75, 9) in the track's frame and image tokens (75, 384), of which the first ``seen`` count; the grid of the last seen frame."""
+        body = torch.zeros(1, FRAMES, 36, device=device)
+        body[..., 35] = 1.0
+        return {"pose": poses[None], "image": tokens[None], "patches": grid[None], "text": text[None], "text_valid": torch.ones(1, text.shape[0], dtype=torch.bool, device=device),
+                "seen": torch.full((1,), seen, device=device), "body": body}
+
+    def proper(head: torch.Tensor) -> torch.Tensor:
+        rotation = frames.matrix(head[..., 3:])
+        return torch.cat([head[..., :3], rotation[..., 0, :], rotation[..., 1, :]], dim=-1)
+
+    once = args.every >= FRAMES
+    total = FRAMES if once else RATE * args.seconds  # frames of the result, the start included
+    joints_out, skin_out = np.zeros((count, 2 * total, 22, 3), np.float32), np.zeros((count, 2 * total, 22, 3, 4), np.float32)
+    track_out = np.zeros((count, total + 1, 9), np.float32)
+    scene, renderer = None, None
+    zero = torch.zeros(1, dtype=torch.long, device=device)
+    for i in range(count):
+        name, pose0 = str(starts["scene"][i]), starts["pose"][i].astype(np.float64)
+        text = words(str(starts["sentence"][i]))
+        generator = torch.Generator(device=device).manual_seed(args.seed * 100003 + i)
+        token, grid = encode(small(starts["picture"][i])[None])
+        as_tensor = lambda poses: torch.from_numpy(np.asarray(poses, dtype=np.float32)).to(device)  # noqa: E731
+        if once:
+            batch = given(as_tensor(np.repeat(pose0[None], FRAMES, 0)), token.expand(FRAMES, -1), grid[0], text, 1)
+            path, body = steer.sample(model, batch, stats, 4, 4, 0.5, 0.3, generator, True)  # anchored at the start
+            joints_out[i], skin_out[i] = body_out(body[0], pose0)
+            walked = np.concatenate([pose0[None], place(proper(path)[0, 1:].cpu().numpy().astype(np.float64), heading(pose0), pose0[0], pose0[2])])
+            track_out[i] = np.concatenate([walked, walked[-1:].repeat(total + 1 - len(walked), 0)])
+            continue
+        if scene is None or scene.name != name:
+            if renderer:
+                renderer.close()
+            scene, renderer = Scene(name), Wide(name)
+        track, tokens, grids = [pose0], [token[0]], [grid[0]]
+        while len(track) < total + 1:
+            here = track[-1]
+            batch = given(as_tensor(np.repeat(here[None], FRAMES, 0)), tokens[-1].expand(FRAMES, -1), grids[-1], text, 1)
+            path = steer.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True)[0]  # the body of a plan is not used here
+            plan = place(proper(path)[0, 1:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2])
+            views = []
+            for step in range(min(args.every, total + 1 - len(track))):
+                now = plan[step].copy()
+                now[1] = float(np.clip(now[1], 1.0, 2.0))
+                track.append(now)
+                views.append(small(renderer(camera_of(now, scene.floor))))
+            new_tokens, new_grids = encode(np.stack(views))
+            tokens += list(new_tokens)
+            grids += list(new_grids)
+        walked, seen_tokens = as_tensor(np.stack(track)), torch.stack(tokens)  # (total + 1, 9), (total + 1, 384)
+        parts = []
+        for first in (0, total - FRAMES):  # two windows with every frame seen; frame 0 is the start
+            batch = given(walked[first : first + FRAMES], seen_tokens[first : first + FRAMES], grids[first + FRAMES - 1], text, FRAMES)
+            body = steer.sample(model, batch, stats, 4, 4, 0.5, 0.3, generator, True)[1]  # anchored at the window's last frame
+            parts.append(torch.cat([body[..., :32], to_ground(body[..., 32:], walked[first + FRAMES - 1][None])], dim=-1))
+        whole = torch.cat([parts[0], parts[1][:, 2 * FRAMES - total :]], dim=1)  # (1, total, 36), root in the track's frame
+        whole = torch.cat([whole[..., :32], frames.anchor_root(whole[..., 32:], walked[None, :total], zero)], dim=-1)
+        joints_out[i], skin_out[i] = body_out(whole[0], pose0)
+        track_out[i] = np.stack(track)[: total + 1]
+        if (i + 1) % 24 == 0:
+            print(f"{i + 1} of {count}", flush=True)
+    if renderer:
+        renderer.close()
+    label = "once" if once else f"every{args.every}"
+    np.savez_compressed(args.out / f"steer_{label}.npz", joints=joints_out, skin=skin_out, track=track_out, vertices=mesh.vertices.astype(np.float32), faces=mesh.faces,
+                        joints4=mesh.joints4, weights4=mesh.weights4.astype(np.float32), fps=30)
+    travel = np.linalg.norm(np.diff(joints_out[:, :, 0, [0, 2]], axis=1), axis=-1).sum(1)
+    gap = np.linalg.norm(joints_out[:, ::2, 15][:, :, [0, 2]] - track_out[:, :total, [0, 2]], axis=-1).mean()
+    print(f"wrote steer_{label}.npz; pelvis travels {travel.mean():.2f} m on average in {total / RATE:g} s; head joint to camera, seen from above {gap * 100:.0f} cm")
+
+
+if __name__ == "__main__":
+    main()

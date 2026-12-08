@@ -112,6 +112,7 @@ def main() -> None:
     parser.add_argument("--rolls", type=int, default=5)
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--data", type=Path, default=None, help="read the inputs from this data folder instead of the paths the body run was trained with (as gray/score.py)")
     args = parser.parse_args()
 
     if torch.version.hip:
@@ -120,6 +121,9 @@ def main() -> None:
     amp = device == "cuda"
     model, stats, config = motion.load(args.body_run, device)
     planner, head_mean, head_std, _head_config = head.load(args.head_run, device)
+    if args.data is not None:
+        there = {"moments": "moments/moments.npz", "tracks": "tracks", "images": "pinhole", "patches": "grids", "cache": "cache", "body": "body"}
+        config = {**config, **{key: str(args.data / value) for key, value in there.items() if config.get(key) not in (None, "None")}}
     decoder = Decoder(device)
     data = Moments(Path(config["moments"]), Path(config["tracks"]), Path(config["images"]), Path(config["cache"]), held=True,
                    patches=Path(config["patches"]) if config.get("patches") not in (None, "None") else None, body=Path(config["body"]))
