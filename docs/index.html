@@ -210,7 +210,7 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
 <div class="shell">
 
 <nav class="rail" aria-label="Views">
-  <div class="brand">Egocentric motion<small>As of 4 December 2026</small></div>
+  <div class="brand">Egocentric motion<small>As of 8 December 2026</small></div>
   <ul>
     <li><a href="#overview">Overview</a></li>
     <li><a href="#data">Data</a></li>
@@ -255,7 +255,7 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
 
   <div class="panel">
     <header><h2>Running now</h2><span>Viper</span></header>
-    <div class="pad"><p><span class="tag run">scoring</span> &nbsp;<code>uem-mix-v1</code>, UniEgoMotion retrained on Nymeria and Ego-Exo4D (785,400 steps, finished 4 Dec). Six sampling jobs and two scoring jobs.</p></div>
+    <div class="pad"><p>Nothing. Last finished (5 Dec): the scoring of <code>uem-mix-v1</code>, UniEgoMotion retrained on Nymeria and Ego-Exo4D, and our chain on the same Nymeria clips. See <a href="#results">Results</a>.</p></div>
   </div>
 </section>
 
@@ -373,8 +373,8 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
     <header><h2>Baselines</h2></header>
       <details class="emb item"><summary><span class="what">UniEgoMotion, as released<small>the published weights</small></span><span class="tag good">reproduces its paper</span><span class="chev" aria-hidden="true"></span></summary>
         <dl class="in"><dt>Trained on</dt><dd>Ego-Exo4D, by its authors</dd><dt>Where</dt><dd>code, weights and environment on the workstation (<code>gray/local/uniegomotion</code>); saved predictions on Viper (<code>gray/uem/</code>)</dd><dt>Note</dt><dd>one saved sample per clip and task</dd></dl></details>
-      <details class="emb item"><summary><span class="what">UniEgoMotion, retrained by us<small><code>uem-mix-v1</code></small></span><span class="tag run">scoring runs</span><span class="chev" aria-hidden="true"></span></summary>
-        <dl class="in"><dt>Trained on</dt><dd>Nymeria and Ego-Exo4D, no text; the mix is 74 % Nymeria</dd><dt>Steps</dt><dd>785,400, its original settings; finished 4 Dec</dd><dt>Why</dt><dd>the EgoPriMo paper compares with a UniEgoMotion retrained this way</dd><dt>Folder</dt><dd><code>/ptmp/enazaren/uem/exp/uem-mix-v1</code></dd></dl></details>
+      <details class="emb item"><summary><span class="what">UniEgoMotion, retrained by us<small><code>uem-mix-v1</code></small></span><span class="tag flat">scored</span><span class="chev" aria-hidden="true"></span></summary>
+        <dl class="in"><dt>Trained on</dt><dd>Nymeria and Ego-Exo4D, no text; the mix is 74 % Nymeria</dd><dt>Steps</dt><dd>785,400, its original settings; finished 4 Dec</dd><dt>Why</dt><dd>the EgoPriMo paper compares with a UniEgoMotion retrained this way</dd><dt>Result</dt><dd>generation over 8 s near the paper's rows (46.7 against 48.8 cm on Ego-Exo4D, 104.9 against 116.8 on Nymeria); reconstruction and forecasting on Nymeria not (18.6 against 38.9, 57.1 against 88.8). See <a href="#results">Results</a></dd><dt>Folder</dt><dd><code>/ptmp/enazaren/uem/exp/uem-mix-v1</code></dd></dl></details>
       <details class="emb item"><summary><span class="what">EgoPriMo, our reimplementation<small><code>all-medium-v1</code></small></span><span class="tag good">the EgoPriMo baseline</span><span class="chev" aria-hidden="true"></span></summary>
         <dl class="in"><dt>Trained on</dt><dd>Nymeria, 8 s windows; 500,000 steps</dd><dt>Why ours</dt><dd>no code was released</dd><dt>Folder</dt><dd><code>/ptmp/enazaren/nymeria/ego_runs/egoprimo/all-medium-v1</code></dd></dl></details>
       <details class="emb item"><summary><span class="what">EgoPriMo reimplementation on both datasets<small><code>mix-medium-v1</code></small></span><span class="tag flat">scored</span><span class="chev" aria-hidden="true"></span></summary>
@@ -468,13 +468,78 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <div class="row" title="Reimplementation: 28.9"><span class="lab">Reimplementation</span><span class="trk"><span class="fill" style="width:43.7%"></span></span><span class="val">28.9</span></div>
       <div class="row" title="Paper: 45.6"><span class="lab">Paper</span><span class="trk"><span class="fill ref" style="width:69.0%"></span></span><span class="val">45.6</span></div>
     </div>
-    <details class="more foot"><summary>Numbers</summary><div class="in"><span>Not the same measure: ours is on 3,000 windows of our own held-out split and not aligned; the paper aligns each sequence for reconstruction. The paper's Nymeria-only generation is 56.0 cm. The scoring of <code>uem-mix-v1</code> is the check on whether we score as the paper does.</span></div>
+    <details class="more foot"><summary>Numbers</summary><div class="in"><span>Not the same measure: ours is on 3,000 windows of our own held-out split and not aligned; the paper aligns each sequence for reconstruction. The paper's Nymeria-only generation is 56.0 cm. The retrained UniEgoMotion (next panel) was the check on whether we score as the paper does: only its generation rows are reproduced, so this stays open.</span></div>
       <div class="scroll"><table>
       <tr><th>Joint error / after aligning, cm</th><th class="n">Reconstruction</th><th class="n">Generation</th><th class="n">Forecasting</th></tr>
       <tr class="ref"><td>Paper</td><td class="n">17.60 / 7.54</td><td class="n">47.7 / 11.3</td><td class="n">45.6 / 11.1</td></tr>
       <tr><td><code>all-medium-v1</code>, Nymeria</td><td class="n">10.4 / 6.1</td><td class="n">66.1 / 9.1</td><td class="n">28.9 / 7.6</td></tr>
       <tr><td><code>mix-medium-v1</code>, Nymeria and Ego-Exo4D</td><td class="n">11.5 / 6.7</td><td class="n">69.6 / 9.5</td><td class="n">31.2 / 8.1</td></tr>
     </table></div></details>
+  </div>
+
+  <div class="panel">
+    <header><h2>UniEgoMotion retrained: the paper's generation rows are reproduced, the others not</h2><span>joint error, cm, 8 s clips</span></header>
+    <div class="pad" style="padding-bottom:0"><div class="legend"><span><span class="sq ours"></span>UniEgoMotion retrained by us (<code>uem-mix-v1</code>)</span><span><span class="sq other"></span>UniEgoMotion as the EgoPriMo paper reports it (arXiv 2606.08495)</span></div></div>
+    <div class="bars" role="img" aria-label="UniEgoMotion retrained by us against the UniEgoMotion rows of the EgoPriMo paper">
+      <div class="gh">Ego-Exo4D, generation, whole clip</div>
+      <div class="row" title="Retrained by us: 46.7"><span class="lab">Retrained by us</span><span class="trk"><span class="fill" style="width:40.0%"></span></span><span class="val">46.7</span></div>
+      <div class="row" title="In the EgoPriMo paper: 48.8"><span class="lab">In the EgoPriMo paper</span><span class="trk"><span class="fill ref" style="width:41.8%"></span></span><span class="val">48.8</span></div>
+      <div class="gh">Nymeria, generation, whole clip</div>
+      <div class="row" title="Retrained by us: 104.9"><span class="lab">Retrained by us</span><span class="trk"><span class="fill" style="width:89.8%"></span></span><span class="val">104.9</span></div>
+      <div class="row" title="In the EgoPriMo paper: 116.8"><span class="lab">In the EgoPriMo paper</span><span class="trk"><span class="fill ref" style="width:100.0%"></span></span><span class="val">116.8</span></div>
+      <div class="gh">Nymeria, forecasting</div>
+      <div class="row" title="Retrained by us: 57.1"><span class="lab">Retrained by us<small>whole clip, 0 to 8 s</small></span><span class="trk"><span class="fill" style="width:48.9%"></span></span><span class="val">57.1</span></div>
+      <div class="row" title="Retrained by us: 71.3"><span class="lab">Retrained by us<small>only what is not given, 2 to 8 s</small></span><span class="trk"><span class="fill" style="width:61.0%"></span></span><span class="val">71.3</span></div>
+      <div class="row" title="In the EgoPriMo paper: 88.8"><span class="lab">In the EgoPriMo paper<small>window not stated</small></span><span class="trk"><span class="fill ref" style="width:76.0%"></span></span><span class="val">88.8</span></div>
+      <div class="gh">Nymeria, reconstruction, whole clip</div>
+      <div class="row" title="Retrained by us: 18.6"><span class="lab">Retrained by us</span><span class="trk"><span class="fill" style="width:15.9%"></span></span><span class="val">18.6</span></div>
+      <div class="row" title="In the EgoPriMo paper: 38.9"><span class="lab">In the EgoPriMo paper</span><span class="trk"><span class="fill ref" style="width:33.3%"></span></span><span class="val">38.9</span></div>
+    </div>
+    <div class="pad"><p>The EgoPriMo paper compares with a UniEgoMotion its authors retrained on Nymeria and Ego-Exo4D. We retrained it the same way to find out how the paper scores. Generation over the whole 8 s lands at 96 % (Ego-Exo4D) and 90 % (Nymeria) of the paper's rows. Forecasting is at 64 %, or 80 % when only the 6 s that are not given are scored. Reconstruction is at 48 %: ours is twice as good as the paper's UniEgoMotion and level with what the paper gives for EgoPriMo itself (17.60). Every difference goes the same way, ours better, so the paper's baseline may be weaker than it could be, and its protocol is only partly pinned down.</p></div>
+    <details class="more foot"><summary>Numbers</summary><div class="in"><span>Joint error / after aligning the pose, cm. One sample per clip. "Whole clip" is 8 s on Nymeria and 2.1 to 8 s on Ego-Exo4D.</span></div>
+      <div class="scroll"><table>
+      <tr><th>Held-out Nymeria, 4,909 clips</th><th class="n">Reconstruction</th><th class="n">Generation, 8 s</th><th class="n">Forecasting, 8 s</th><th class="n">Forecasting, 2 to 8 s</th></tr>
+      <tr><td>UniEgoMotion retrained by us</td><td class="n">18.6 / 7.9</td><td class="n">104.9 / 10.9</td><td class="n">57.1 / 10.2</td><td class="n">71.3 / 10.7</td></tr>
+      <tr class="ref"><td>UniEgoMotion in the EgoPriMo paper</td><td class="n">38.9 / 11.1</td><td class="n">116.8 / 12.7</td><td class="n" colspan="2">88.8 / 12.4, window not stated</td></tr>
+      <tr class="ref"><td>EgoPriMo in its paper</td><td class="n">17.60 / 7.54</td><td class="n">47.7 / 11.3</td><td class="n" colspan="2">45.6 / 11.1, window not stated</td></tr>
+      <tr><td>Our chain, trained on Ego-Exo4D only (<code>ee-head-v2</code>, <code>ee-motion-v2</code>)</td><td class="n">19.6 / 10.2</td><td class="n">75.9 / 10.8</td><td class="n">52.0 / 10.6</td><td class="n">64.0 / 10.8</td></tr>
+    </table></div>
+      <div class="scroll"><table>
+      <tr><th>Ego-Exo4D validation, 4,405 clips</th><th class="n">Reconstruction</th><th class="n">Generation, 0 to 2 s</th><th class="n">Generation, whole clip</th><th class="n">Forecasting, 2 to 4 s</th></tr>
+      <tr><td>UniEgoMotion retrained by us</td><td class="n">17.2 / 6.4</td><td class="n">26.5 / 7.9</td><td class="n">46.7 / 8.4</td><td class="n">26.0 / 8.0</td></tr>
+      <tr class="ref"><td>UniEgoMotion as released</td><td class="n">10.0 / 5.3</td><td class="n">22.5 / 7.0</td><td class="n">37.6 / 7.4</td><td class="n">20.5 / 7.0</td></tr>
+      <tr class="ref"><td>UniEgoMotion in the EgoPriMo paper</td><td class="n"></td><td class="n"></td><td class="n">48.8 / 11.6</td><td class="n"></td></tr>
+      <tr class="ref"><td>EgoPriMo in its paper</td><td class="n"></td><td class="n"></td><td class="n">45.2 / 10.6</td><td class="n"></td></tr>
+    </table></div>
+      <div class="in" style="padding-top:12px">
+      <span>In the windows of UniEgoMotion's own paper, on Nymeria: generation over 0 to 2 s 57.6 / 10.8 (our chain 36.8 / 10.6), forecasting over 2 to 4 s 38.6 / 10.4 (our chain 35.0 / 10.6). Forecasting of the retrained model on Ego-Exo4D: 31.4 / 7.8 over the whole clip, 39.9 / 8.3 from 2 s on.</span>
+      <span>After aligning, ours is 2 to 3 cm below the paper in every row, also where the unaligned error matches. The paper's alignment is probably not the one of UniEgoMotion's script.</span>
+      <span>On Ego-Exo4D the retrained model is worse than the released one (reconstruction 17.2 against 10.0 cm). Not explained: the mix is 74 % Nymeria at the same number of steps, and our Nymeria conversion is approximate.</span>
+      <span>Our chain never saw Nymeria and is ahead of the retrained UniEgoMotion in generation and forecasting. How far each model moves on these clips is not measured yet, and this error rewards standing still, so this is not yet a claim of better motion.</span></div></details>
+    <details class="more foot"><summary>How it was trained</summary><div class="in">
+      <span><b>Code and settings:</b> UniEgoMotion's released code and its configuration <code>uem.yaml</code>: one model (not its two-stage variant), windows of 8 s at 10 frames per second, DINOv2 image features, 1,000 diffusion steps with a cosine schedule, batch 64, learning rate 3e-5, weight decay 0.01. No text; its model has none.</span>
+      <span><b>Length:</b> 785,400 steps, which is the original's 350 epochs of Ego-Exo4D counted in steps (91 epochs of the mix). The learning rate drops at 6/7 of the steps. The code was changed only to count steps and to resume, since it ran as 27 jobs of 1 h on Viper (23.5 GPU hours, 2 to 4 Dec).</span>
+      <span><b>Data:</b> Ego-Exo4D as UniEgoMotion releases it (84.4 h, unchanged) and Nymeria converted by us into the same format (899 recordings, 234.1 h). The mix is 74 % Nymeria. Normalisation statistics are of the mix, over a quarter of its frames.</span>
+      <span><b>Checkpoint:</b> the last one. No selection on validation data. One run, one seed.</span></div></details>
+    <details class="more foot"><summary>How it was scored</summary><div class="in">
+      <span><b>Scripts:</b> UniEgoMotion's own, unchanged: <code>eval/save_uem_preds.py</code> and <code>eval/compute_3d_metrics.py</code>. With the released model the same scripts give the numbers of UniEgoMotion's own paper (10.0, 22.5, 20.5 cm).</span>
+      <span><b>Clips:</b> every 10th validation window, which is one clip per 20 s of recording. Ego-Exo4D: its 4,405 validation clips. Nymeria: 4,909 clips of 8 s from 109 recordings in homes held out from training (28.2 h).</span>
+      <span><b>Tasks:</b> reconstruction is given the whole camera path and all images; forecasting the camera path and images of the first 2 s; generation only the first image.</span>
+      <span><b>Sampling:</b> 1,000 steps, one sample per clip, seed 62, no guidance.</span>
+      <span><b>Joint error:</b> mean distance over the 22 body joints, in the world, without any alignment, averaged over the frames of a clip and then over clips. <b>After aligning:</b> each frame is fitted to the recorded pose with rotation, shift and scale first.</span>
+      <span><b>Windows:</b> the script scores the whole clip and every stretch of 2 s. UniEgoMotion's paper reports generation over 0 to 2 s and forecasting over 2 to 4 s. The comparison with the EgoPriMo paper uses the whole clip, which is our assumption (see below).</span>
+      <span><b>Truth on Nymeria:</b> the bodies of our conversion, with its approximations, not the bodies the paper's authors used.</span></div></details>
+    <details class="more foot"><summary>Assumptions, and what the paper does not say</summary><div class="in">
+      <span><b>What the paper says:</b> UniEgoMotion was "retrained on Nymeria and processed EgoExo4D without text conditioning". It does not give the clip length, the frame rate, the scored window, the alignment, the number of samples, the training length, the share of each data set, or how Nymeria was brought into UniEgoMotion's format. Everything below is our choice.</span>
+      <span><b>Bodies:</b> Nymeria gives SMPL bodies; UniEgoMotion reads SMPL-X. The joint rotations are taken as they are, and the SMPL-X shape is fitted to the person's skeleton lengths. The worst joint of the skeleton is off by 7.0 cm.</span>
+      <span><b>Hands:</b> every frame has the mean hand pose of Ego-Exo4D. The 22 scored joints do not include fingers.</span>
+      <span><b>Floor:</b> per segment, the 5th percentile of the lower toe.</span>
+      <span><b>Image features:</b> DINOv2 ViT-L/14 with registers, class token, 5 per second, as UniEgoMotion's; computed from Nymeria's 15 frames-per-second preview video (fisheye, turned upright, resized to 336).</span>
+      <span><b>Recordings:</b> 1,074 converted. 66 dropped because body and camera clocks do not line up (correlation under 0.5). Recordings are cut into segments of 60 s.</span>
+      <span><b>Split:</b> by home, the split of our EgoPriMo reimplementation. The paper's split is not known, so the test clips are not the paper's.</span>
+      <span><b>Training length and mix:</b> the original's step count, all of both data sets. The paper's may differ.</span>
+      <span><b>Scored window:</b> the whole 8 s. Chosen because generation then lands near the paper on both data sets; forecasting and reconstruction do not confirm it.</span>
+      <span><b>One sample per clip.</b> The spread over samples and seeds is not measured for this model.</span></div></details>
   </div>
 
   <div class="panel">
@@ -509,8 +574,8 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
 
   <div class="panel">
     <header><h2>Running</h2><span>Viper</span></header>
-      <details class="emb item"><summary><span class="what">Scoring the retrained UniEgoMotion<small><code>uem-mix-v1</code>, on Ego-Exo4D and on held-out Nymeria</small></span><span class="tag run">running</span><span class="chev" aria-hidden="true"></span></summary>
-        <div class="in wide"><span>If it lands near the UniEgoMotion rows of the EgoPriMo paper, the paper's scoring is reproduced and its EgoPriMo rows become comparable with ours. The paper's rows, joint error / after aligning, cm: Ego-Exo4D generation 48.8 / 11.6; Nymeria generation 116.8 / 12.7, forecasting 88.8 / 12.4, reconstruction 38.9 / 11.1. Results go to <code>/ptmp/enazaren/uem/exp/uem-mix-v1/on-ee4d</code> and <code>on-nymeria</code>.</span></div></details>
+      <details class="emb item"><summary><span class="what">Nothing runs<small>open after the retrained UniEgoMotion: how far each model moves on the Nymeria clips</small></span><span class="tag flat">to do</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span>The joint error rewards standing still (on Ego-Exo4D, standing still beat both models). Before "our chain is ahead of the retrained UniEgoMotion on Nymeria" can be said, the travelled distance of both and a standing-still row are needed on the same 4,909 clips. The prediction files are on Viper (<code>/ptmp/enazaren/uem/exp/uem-mix-v1/on-nymeria</code>, <code>gray/runs/ee-motion-v2/as_uem_nymeria</code>). Also open: why the retrained model is worse on Ego-Exo4D than the released one.</span></div></details>
   </div>
 
   <div class="panel">
