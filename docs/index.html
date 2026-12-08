@@ -488,21 +488,20 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <div class="row" title="Retrained by us: 104.9"><span class="lab">Retrained by us</span><span class="trk"><span class="fill" style="width:89.8%"></span></span><span class="val">104.9</span></div>
       <div class="row" title="In the EgoPriMo paper: 116.8"><span class="lab">In the EgoPriMo paper</span><span class="trk"><span class="fill ref" style="width:100.0%"></span></span><span class="val">116.8</span></div>
       <div class="gh">Nymeria, forecasting</div>
-      <div class="row" title="Retrained by us: 57.1"><span class="lab">Retrained by us<small>whole clip, 0 to 8 s</small></span><span class="trk"><span class="fill" style="width:48.9%"></span></span><span class="val">57.1</span></div>
-      <div class="row" title="Retrained by us: 71.3"><span class="lab">Retrained by us<small>only what is not given, 2 to 8 s</small></span><span class="trk"><span class="fill" style="width:61.0%"></span></span><span class="val">71.3</span></div>
-      <div class="row" title="In the EgoPriMo paper: 88.8"><span class="lab">In the EgoPriMo paper<small>window not stated</small></span><span class="trk"><span class="fill ref" style="width:76.0%"></span></span><span class="val">88.8</span></div>
+      <div class="row" title="Retrained by us: 71.3"><span class="lab">Retrained by us<small>the 6 s after the 2 s it is given</small></span><span class="trk"><span class="fill" style="width:61.0%"></span></span><span class="val">71.3</span></div>
+      <div class="row" title="In the EgoPriMo paper: 88.8"><span class="lab">In the EgoPriMo paper</span><span class="trk"><span class="fill ref" style="width:76.0%"></span></span><span class="val">88.8</span></div>
       <div class="gh">Nymeria, reconstruction, whole clip</div>
       <div class="row" title="Retrained by us: 18.6"><span class="lab">Retrained by us</span><span class="trk"><span class="fill" style="width:15.9%"></span></span><span class="val">18.6</span></div>
       <div class="row" title="In the EgoPriMo paper: 38.9"><span class="lab">In the EgoPriMo paper</span><span class="trk"><span class="fill ref" style="width:33.3%"></span></span><span class="val">38.9</span></div>
     </div>
-    <div class="pad"><p>The EgoPriMo paper compares with a UniEgoMotion its authors retrained on Nymeria and Ego-Exo4D. We retrained it the same way to find out how the paper scores. Generation over the whole 8 s lands at 96 % (Ego-Exo4D) and 90 % (Nymeria) of the paper's rows. Forecasting is at 64 %, or 80 % when only the 6 s that are not given are scored. Reconstruction is at 48 %: ours is twice as good as the paper's UniEgoMotion and level with what the paper gives for EgoPriMo itself (17.60). Every difference goes the same way, ours better, so the paper's baseline may be weaker than it could be, and its protocol is only partly pinned down.</p></div>
+    <div class="pad"><p>The EgoPriMo paper compares with a UniEgoMotion its authors retrained on Nymeria and Ego-Exo4D. We retrained it the same way to find out how the paper scores. Generation over the whole 8 s lands at 96 % (Ego-Exo4D) and 90 % (Nymeria) of the paper's rows. Forecasting is at 80 %, scored over the 6 s that follow the 2 s it is given. Reconstruction is at 48 %: ours is twice as good as the paper's UniEgoMotion and level with what the paper gives for EgoPriMo itself (17.60). Every difference goes the same way, ours better, so the paper's baseline may be weaker than it could be, and its protocol is only partly pinned down.</p></div>
     <details class="more foot"><summary>Numbers</summary><div class="in"><span>Joint error / after aligning the pose, cm. One sample per clip. "Whole clip" is 8 s on Nymeria and 2.1 to 8 s on Ego-Exo4D.</span></div>
       <div class="scroll"><table>
-      <tr><th>Held-out Nymeria, 4,909 clips</th><th class="n">Reconstruction</th><th class="n">Generation, 8 s</th><th class="n">Forecasting, 8 s</th><th class="n">Forecasting, 2 to 8 s</th></tr>
-      <tr><td>UniEgoMotion retrained by us</td><td class="n">18.6 / 7.9</td><td class="n">104.9 / 10.9</td><td class="n">57.1 / 10.2</td><td class="n">71.3 / 10.7</td></tr>
-      <tr class="ref"><td>UniEgoMotion in the EgoPriMo paper</td><td class="n">38.9 / 11.1</td><td class="n">116.8 / 12.7</td><td class="n" colspan="2">88.8 / 12.4, window not stated</td></tr>
-      <tr class="ref"><td>EgoPriMo in its paper</td><td class="n">17.60 / 7.54</td><td class="n">47.7 / 11.3</td><td class="n" colspan="2">45.6 / 11.1, window not stated</td></tr>
-      <tr><td>Our chain, trained on Ego-Exo4D only (<code>ee-head-v2</code>, <code>ee-motion-v2</code>)</td><td class="n">19.6 / 10.2</td><td class="n">75.9 / 10.8</td><td class="n">52.0 / 10.6</td><td class="n">64.0 / 10.8</td></tr>
+      <tr><th>Held-out Nymeria, 4,909 clips</th><th class="n">Reconstruction</th><th class="n">Generation, 8 s</th><th class="n">Forecasting, 2 to 8 s</th></tr>
+      <tr><td>UniEgoMotion retrained by us</td><td class="n">18.6 / 7.9</td><td class="n">104.9 / 10.9</td><td class="n">71.3 / 10.7</td></tr>
+      <tr class="ref"><td>UniEgoMotion in the EgoPriMo paper</td><td class="n">38.9 / 11.1</td><td class="n">116.8 / 12.7</td><td class="n">88.8 / 12.4</td></tr>
+      <tr class="ref"><td>EgoPriMo in its paper</td><td class="n">17.60 / 7.54</td><td class="n">47.7 / 11.3</td><td class="n">45.6 / 11.1</td></tr>
+      <tr><td>Our chain, trained on Ego-Exo4D only (<code>ee-head-v2</code>, <code>ee-motion-v2</code>)</td><td class="n">19.6 / 10.2</td><td class="n">75.9 / 10.8</td><td class="n">64.0 / 10.8</td></tr>
     </table></div>
       <div class="scroll"><table>
       <tr><th>Ego-Exo4D validation, 4,405 clips</th><th class="n">Reconstruction</th><th class="n">Generation, 0 to 2 s</th><th class="n">Generation, whole clip</th><th class="n">Forecasting, 2 to 4 s</th></tr>
@@ -512,7 +511,8 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <tr class="ref"><td>EgoPriMo in its paper</td><td class="n"></td><td class="n"></td><td class="n">45.2 / 10.6</td><td class="n"></td></tr>
     </table></div>
       <div class="in" style="padding-top:12px">
-      <span>In the windows of UniEgoMotion's own paper, on Nymeria: generation over 0 to 2 s 57.6 / 10.8 (our chain 36.8 / 10.6), forecasting over 2 to 4 s 38.6 / 10.4 (our chain 35.0 / 10.6). Forecasting of the retrained model on Ego-Exo4D: 31.4 / 7.8 over the whole clip, 39.9 / 8.3 from 2 s on.</span>
+      <span>In the windows of UniEgoMotion's own paper, on Nymeria: generation over 0 to 2 s 57.6 / 10.8 (our chain 36.8 / 10.6), forecasting over 2 to 4 s 38.6 / 10.4 (our chain 35.0 / 10.6). Forecasting of the retrained model on Ego-Exo4D, from 2 s on: 39.9 / 8.3.</span>
+      <span>Forecasting is scored over the 6 s the model has to predict. The paper does not say whether it also counts the 2 s that are given; counting them lowers the error (retrained 57.1 / 10.2, our chain 52.0 / 10.6 on Nymeria), because the model is shown the camera path there.</span>
       <span>After aligning, ours is 2 to 3 cm below the paper in every row, also where the unaligned error matches. The paper's alignment is probably not the one of UniEgoMotion's script.</span>
       <span>On Ego-Exo4D the retrained model is worse than the released one (reconstruction 17.2 against 10.0 cm). Not explained: the mix is 74 % Nymeria at the same number of steps, and our Nymeria conversion is approximate.</span>
       <span>Our chain never saw Nymeria and is ahead of the retrained UniEgoMotion in generation and forecasting. How far each model moves on these clips is not measured yet, and this error rewards standing still, so this is not yet a claim of better motion.</span></div></details>
@@ -538,7 +538,7 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <span><b>Recordings:</b> 1,074 converted. 66 dropped because body and camera clocks do not line up (correlation under 0.5). Recordings are cut into segments of 60 s.</span>
       <span><b>Split:</b> by home, the split of our EgoPriMo reimplementation. The paper's split is not known, so the test clips are not the paper's.</span>
       <span><b>Training length and mix:</b> the original's step count, all of both data sets. The paper's may differ.</span>
-      <span><b>Scored window:</b> the whole 8 s. Chosen because generation then lands near the paper on both data sets; forecasting and reconstruction do not confirm it.</span>
+      <span><b>Scored window:</b> the whole 8 s for generation and reconstruction, the last 6 s for forecasting. The whole clip was chosen because generation then lands near the paper on both data sets; forecasting and reconstruction do not confirm it.</span>
       <span><b>One sample per clip.</b> The spread over samples and seeds is not measured for this model.</span></div></details>
   </div>
 
