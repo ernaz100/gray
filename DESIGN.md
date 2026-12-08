@@ -2480,3 +2480,52 @@ steps, 5.5 h); not started (user, 4 Dec: no training for now). `jobs/uem.sbatch 
 Other differences from the original training: the data (the mix, 74 % Nymeria, so each Ego-Exo4D clip is seen a quarter as often),
 the normalisation statistics (of the mix), and 26 resumes (each repeats up to 1,000 steps; whether the averaged weights survive
 a resume was not checked).
+
+### steerv1: trained, and its head path scored against head-v5 (8 Dec 2026)
+
+Training: 80,000 steps, batch 128. Steps 0 to 32,000 on Viper (three 1-hour jobs, about 10,000 steps each), the rest on the
+workstation (5.9 steps/s on the RTX 3090, 2.4 h), from Viper's checkpoint; the queued Viper jobs were cancelled. The finished
+run is on the workstation only (`local/data/runs/steerv1`); Viper's `runs/steerv1` holds step 32,000.
+
+Held-out homes, as the training reports it (20 steps, full noise, 1,024 moments, one draw):
+
+| Step | Head from 1 frame | ... moments that go | Head from 30 frames | Pelvis along the generated path, from 1 / 30 frames | Pelvis, all frames seen | Pose latent, all frames seen |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 80.3 cm | 98.6 cm | 57.5 cm | 75.1 / 37.1 cm | 12.1 cm | 0.852 |
+| 30,000 | 68.7 cm | 85.4 cm | 44.7 cm | 64.6 / 28.4 cm | 8.3 cm | 0.779 |
+| 50,000 | 64.6 cm | 80.0 cm | 40.4 cm | 60.2 / 26.0 cm | 8.0 cm | 0.728 |
+| 80,000 | 62.2 cm | 77.8 cm | 36.8 cm | 58.1 / 23.4 cm | 7.2 cm | 0.696 |
+| standing still / under the camera | 84.9 cm | 112.6 cm | 58.3 cm | | 22.2 cm | |
+
+The head path with `gray/score.py` (which now reads steerv1 runs; `--history` gives a head model fewer frames, `--data` reads
+the inputs from another machine's data folder). 3,000 held-out moments with a map, 8 draws, 4 steps, noise 0.5 unless said.
+One training run each. steerv1 is given one frame; head-v5 was trained with 1 to 30 frames of history.
+
+| | head-v5, 2 s given | head-v5, 1 frame given | steerv1, 1 frame given | steerv1, 20 steps, full noise | Recorded |
+|---|---:|---:|---:|---:|---:|
+| Goes through something, moments that go | 17.5 % | 18.3 % | 19.0 % | 40.2 % | 7.3 % |
+| ... within the first 2 s | 3.1 % | 3.0 % | 3.3 % | 11.8 % | 2.9 % |
+| Touches a wall, moments that go | 8.9 % | 8.7 % | 8.8 % | 15.7 % | 0 % |
+| Gets 1 m or further, moments that go | 84.1 % | 83.2 % | 81.1 % | 86.2 % | 100 % |
+| Goes when the sentence mentions walking | 82.0 % | 81.4 % | 79.6 % | 84.3 % | 92.0 % |
+| Goes when it does not | 7.8 % | 6.9 % | 5.7 % | 12.5 % | 15.9 % |
+| Named object (58 moments): ends within 1 m | 61.0 % | 61.0 % | 60.1 % | 56.7 % | |
+| ... at least one of 8 draws | 67.2 % | 72.4 % | 74.1 % | 87.9 % | |
+| ... with another moment's sentence | 21.6 % | 22.8 % | 14.0 % | 19.0 % | |
+| ... median distance at the end | 0.68 m | 0.87 m | 0.84 m | 0.86 m | |
+| One draw from the recorded path, moments that go | 59.4 cm | 64.7 cm | 63.9 cm | 79.7 cm | |
+| ... best of 8 draws | 50.2 cm | 54.8 cm | 52.9 cm | 44.4 cm | |
+
+- **From one frame the unified model's head path is level with head-v5's.** Collisions 19.0 against 18.3 %, named object 60 against
+  61 %, path distance 63.9 against 64.7 cm; it goes a little less often (81.1 against 83.2 %). None of the differences is beyond
+  what one training run and 58 named-object moments can show. Training the body in the same network did not cost the head path.
+- **The 2 s of history are worth about 5 cm** of path distance and 0.2 m at the named object for head-v5 (64.7 -> 59.4 cm, 0.87 ->
+  0.68 m), and almost nothing on collisions. steerv1 from more seen frames is not scored this way yet (`--seen`).
+- **Sampling matters as for the head models**: at 20 steps and full noise the collisions double (40.2 %), while the best of 8 draws
+  gets nearer the recorded path (44.4 cm). The planner setting stays 4 steps, noise 0.5.
+- **The body** is so far only measured by the training's own numbers: with all frames seen the pelvis is 7.2 cm from the recorded
+  one (under the camera: 22.2 cm). Along a generated head path the pelvis error (58.1 cm from one frame) is mostly the head
+  path's own error (62.2 cm). A comparison with motion-v1 on its measures is not done.
+- The workstation's first try ran at 2.5 s per step: the image grids had been written to the hard disks of its filesystem (two
+  SSDs and two hard disks in one btrfs, data goes to the disk with the most free space). After the hard disks were limited to
+  1 TB each in the filesystem and the data rewritten, it sits on the SSDs (0.28 ms per random read against 10 ms).

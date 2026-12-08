@@ -60,6 +60,9 @@ map (`gray/ground.py`: walls, plus what Aria measured in the same place in most 
   named object 58 %. No gain; the encoder is not what limits the model. head-v5 stays the planner.
 - The sentence as CLIP's one vector in place of its word pieces (`head-v10`, 7 Dec): the named object is reached in 46 %
   against 61 %, and it goes when told in 76 against 82 %. The word pieces stay.
+- **steerv1** (`gray/steer.py`, 8 Dec): one model for head path and body, trained 80,000 steps. From one frame its head path is
+  level with head-v5 given one frame (through something 19.0 against 18.3 %, named object 60 against 61 %, goes when told 80
+  against 81 %). Body with all frames seen: pelvis 7.2 cm. Not yet compared with motion-v1. Run on the workstation.
 - T5's word pieces in place of CLIP's (`head-v11`, 7 Dec): level with head-v5 (goes when told 82 %, obstacles 18.9 against
   17.5 %, named object 55 against 61 % of 58 moments). No gain, and it trains almost twice as long. CLIP's word pieces stay.
 

@@ -13,8 +13,8 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 - [x] **Text as one CLIP vector** (`head-v10`, 7 Dec): worse on the named object (46 against 61 %); the word pieces stay.
 - [x] **T5 word pieces** (`head-v11`, 7 Dec; features of all 169,561 sentences in Viper `t5/`): level with CLIP's, no gain.
-- [ ] **steerv1** (`gray/steer.py`): one model for head path and body, all three tasks. Design in DESIGN.md; training
-  submitted on Viper 7 Dec (80,000 steps). Next: score it against head-v5 (from one frame) and motion-v1.
+- [x] **steerv1 trained** (`gray/steer.py`, 8 Dec): head path from one frame level with head-v5 from one frame. DESIGN.md.
+- [ ] **steerv1's body against motion-v1**, and steerv1 from more seen frames (`gray.score --seen`).
 - [ ] **Move the earlier runs to an archive** once steerv1 is the baseline (asked 7 Dec; not started).
 
 - [x] **HumanML3D in our format** (`gray/hml.py`, 24 Nov). 26,682 motions (half of them mirrored copies), 54.9 h,
