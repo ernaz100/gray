@@ -69,7 +69,13 @@ map (`gray/ground.py`: walls, plus what Aria measured in the same place in most 
   - The three tasks on 3,663 held-out Nymeria clips in UniEgoMotion's protocol, joint error / aligned, cm, steerv1 against
     the retrained UniEgoMotion: reconstruction 8 s 13.1 / 6.9 against 18.9 / 7.9; generation 0 to 2 s 22.8 / 8.0 against
     58.0 / 10.9; forecasting 2 to 4 s 19.8 / 7.8 against 39.3 / 10.6. EgoPriMo's paper (8 s, its split): 17.60 / 7.54,
-    47.7 / 11.3, 45.6 / 11.1; steerv1 makes 5 s, so only reconstruction can be set next to it.
+    47.7 / 11.3, 45.6 / 11.1.
+  - 8 s by chaining two windows (second starts at 3 s, sees the generated 3 to 5 s, no real pictures): generation 50.6 / 8.3
+    against the retrained UniEgoMotion's 106.0 / 11.0 and the paper's 47.7 / 11.3; forecasting 2 to 8 s 41.5 / 8.2 against
+    73.1 / 10.8 and the paper's 45.6 / 11.1.
+  - Replica with the frames just walked as seen frames: every 1 s with 2 s / 4 s seen 33 / 30 of 216 into something (from one
+    frame 44, old chain 31). A new plan at every frame runs away (6.7 to 18 m in 8 s, 182 to 216 into something); not diagnosed.
+  - Viper: final checkpoint in `gray/runs/steerv1`; all earlier runs moved to `/ptmp/enazaren/gray/archive/runs/`.
   - Replica, 216 starts, each plan from one frame, into something over 8 s: looking again every 4 / 3 / 2 / 1 s 66 / 61 /
     56 / 44, at every frame 88; one look in 5 s 42 (head-v5 chain 36; every second with history 31 over 8 s).
 - T5's word pieces in place of CLIP's (`head-v11`, 7 Dec): level with head-v5 (goes when told 82 %, obstacles 18.9 against

@@ -255,7 +255,7 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
 
   <div class="panel">
     <header><h2>Running now</h2><span>Viper and the workstation</span></header>
-    <div class="pad"><p>Nothing. Last finished (8 Dec): <code>steerv1</code> trained and scored: head path, body, the three tasks against the retrained UniEgoMotion, and open loop in Replica with a new plan every 1 to 4 s and at every frame. See <a href="#results">Results</a>.</p></div>
+    <div class="pad"><p>Nothing. Last finished (8 Dec): <code>steerv1</code> trained and scored: head path, body, the three tasks against the retrained UniEgoMotion (8 s by chaining two windows), and open loop in Replica with a new plan every 1 to 4 s and at every frame, from one frame and given the frames just walked. See <a href="#results">Results</a>.</p></div>
   </div>
 </section>
 
@@ -349,7 +349,7 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
   <div class="panel set"><span class="role">Head path and body in one model · the baseline since 8 Dec</span><span class="name"><code>steerv1</code></span>
       <span class="big">19.0 %<small>of 5 s paths from one frame go through something; pelvis 6.5 cm along a given path</small></span>
       <span class="one">One transformer for both. It is given any number of seen frames (1 to 75 of the 5 s window) and the sentence, generates the head path of the rest, then the body along it.</span>
-      <details class="more"><summary>Details</summary><div class="in"><span>Trained on 39,130 Nymeria moments, 80,000 steps, batch 128; 27 M parameters (8 layers, 512 wide)</span><span>75 frame tokens, each a head pose and a body (pose latent and pelvis); a seen frame has its head pose given</span><span>Inputs: the 7 × 7 DINOv3 grid of the last seen frame, the sentence as CLIP word pieces, the head poses of the seen frames</span><span>In training the number of seen frames is 1 (15 %), 2 to 60 (70 %) or all 75 (15 %), which makes generation, forecasting and reconstruction one model</span><span>Sampled head path first (4 steps, half the starting noise), then the body (4 steps, noise 0.3)</span><span>On the workstation, <code>gray/local/data/runs/steerv1</code>; Viper has step 32,000 only</span></div></details></div>
+      <details class="more"><summary>Details</summary><div class="in"><span>Trained on 39,130 Nymeria moments, 80,000 steps, batch 128; 27 M parameters (8 layers, 512 wide)</span><span>75 frame tokens, each a head pose and a body (pose latent and pelvis); a seen frame has its head pose given</span><span>Inputs: the 7 × 7 DINOv3 grid of the last seen frame, the sentence as CLIP word pieces, the head poses of the seen frames</span><span>In training the number of seen frames is 1 (15 %), 2 to 60 (70 %) or all 75 (15 %), which makes generation, forecasting and reconstruction one model</span><span>Sampled head path first (4 steps, half the starting noise), then the body (4 steps, noise 0.3)</span><span>On the workstation, <code>gray/local/data/runs/steerv1</code>, and on Viper, <code>/ptmp/enazaren/gray/runs/steerv1</code>. All earlier runs on Viper are in <code>/ptmp/enazaren/gray/archive/runs</code> since 8 Dec</span></div></details></div>
 
   <div class="sets">
     <div class="panel set"><span class="role">Head path · the planner before <code>steerv1</code></span><span class="name"><code>head-v5</code></span>
@@ -410,17 +410,25 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
     <div class="pad" style="padding-bottom:0"><div class="legend"><span><span class="sq ours"></span><code>steerv1</code></span><span><span class="sq other"></span>others and references</span></div></div>
     <div class="bars" role="img" aria-label="Joint error of steerv1 against the retrained UniEgoMotion in three tasks">
       <div class="gh">Reconstruction, whole clip of 8 s</div>
-      <div class="row" title="steerv1: 13.1"><span class="lab">steerv1</span><span class="trk"><span class="fill" style="width:22.6%"></span></span><span class="val">13.1</span></div>
-      <div class="row" title="UniEgoMotion retrained: 18.9"><span class="lab">UniEgoMotion retrained<small>on Nymeria and Ego-Exo4D</small></span><span class="trk"><span class="fill ref" style="width:32.6%"></span></span><span class="val">18.9</span></div>
-      <div class="row" title="EgoPriMo, its paper: 17.60"><span class="lab">EgoPriMo in its paper<small>other clips, its protocol</small></span><span class="trk"><span class="fill ref" style="width:30.3%"></span></span><span class="val">17.6</span></div>
+      <div class="row" title="steerv1: 13.1"><span class="lab">steerv1</span><span class="trk"><span class="fill" style="width:12.4%"></span></span><span class="val">13.1</span></div>
+      <div class="row" title="UniEgoMotion retrained: 18.9"><span class="lab">UniEgoMotion retrained<small>on Nymeria and Ego-Exo4D</small></span><span class="trk"><span class="fill ref" style="width:17.8%"></span></span><span class="val">18.9</span></div>
+      <div class="row" title="EgoPriMo, its paper: 17.60"><span class="lab">EgoPriMo in its paper<small>other clips, its protocol</small></span><span class="trk"><span class="fill ref" style="width:16.6%"></span></span><span class="val">17.6</span></div>
       <div class="gh">Generation from one frame, 0 to 2 s</div>
-      <div class="row" title="steerv1: 22.8"><span class="lab">steerv1</span><span class="trk"><span class="fill" style="width:39.3%"></span></span><span class="val">22.8</span></div>
-      <div class="row" title="UniEgoMotion retrained: 58.0"><span class="lab">UniEgoMotion retrained</span><span class="trk"><span class="fill ref" style="width:100%"></span></span><span class="val">58.0</span></div>
+      <div class="row" title="steerv1: 22.8"><span class="lab">steerv1</span><span class="trk"><span class="fill" style="width:21.5%"></span></span><span class="val">22.8</span></div>
+      <div class="row" title="UniEgoMotion retrained: 58.0"><span class="lab">UniEgoMotion retrained</span><span class="trk"><span class="fill ref" style="width:54.7%"></span></span><span class="val">58.0</span></div>
       <div class="gh">Forecasting from 2 s seen, 2 to 4 s</div>
-      <div class="row" title="steerv1: 19.8"><span class="lab">steerv1</span><span class="trk"><span class="fill" style="width:34.1%"></span></span><span class="val">19.8</span></div>
-      <div class="row" title="UniEgoMotion retrained: 39.3"><span class="lab">UniEgoMotion retrained</span><span class="trk"><span class="fill ref" style="width:67.8%"></span></span><span class="val">39.3</span></div>
+      <div class="row" title="steerv1: 19.8"><span class="lab">steerv1</span><span class="trk"><span class="fill" style="width:18.7%"></span></span><span class="val">19.8</span></div>
+      <div class="row" title="UniEgoMotion retrained: 39.3"><span class="lab">UniEgoMotion retrained</span><span class="trk"><span class="fill ref" style="width:37.1%"></span></span><span class="val">39.3</span></div>
+      <div class="gh">Generation from one frame, whole 8 s (two windows chained)</div>
+      <div class="row" title="steerv1: 50.6"><span class="lab">steerv1</span><span class="trk"><span class="fill" style="width:47.7%"></span></span><span class="val">50.6</span></div>
+      <div class="row" title="UniEgoMotion retrained: 106.0"><span class="lab">UniEgoMotion retrained</span><span class="trk"><span class="fill ref" style="width:100.0%"></span></span><span class="val">106.0</span></div>
+      <div class="row" title="EgoPriMo in its paper: 47.7"><span class="lab">EgoPriMo in its paper<small>other clips, its protocol</small></span><span class="trk"><span class="fill ref" style="width:45.0%"></span></span><span class="val">47.7</span></div>
+      <div class="gh">Forecasting from 2 s seen, 2 to 8 s (two windows chained)</div>
+      <div class="row" title="steerv1: 41.5"><span class="lab">steerv1</span><span class="trk"><span class="fill" style="width:39.2%"></span></span><span class="val">41.5</span></div>
+      <div class="row" title="UniEgoMotion retrained: 73.1"><span class="lab">UniEgoMotion retrained</span><span class="trk"><span class="fill ref" style="width:69.0%"></span></span><span class="val">73.1</span></div>
+      <div class="row" title="EgoPriMo in its paper: 45.6"><span class="lab">EgoPriMo in its paper<small>other clips, its protocol</small></span><span class="trk"><span class="fill ref" style="width:43.0%"></span></span><span class="val">45.6</span></div>
     </div>
-    <div class="pad"><p><code>steerv1</code> does all three tasks with one set of weights, by how many frames it is shown: all (reconstruction), the first 2 s (forecasting), one (generation). It is ahead of the retrained UniEgoMotion in every row. It makes 5 s, so EgoPriMo's 8 s rows for generation and forecasting (47.7 and 45.6 cm) have no counterpart yet; only reconstruction can be set next to the paper.</p></div>
+    <div class="pad"><p><code>steerv1</code> does all three tasks with one set of weights, by how many frames it is shown: all (reconstruction), the first 2 s (forecasting), one (generation). It is ahead of the retrained UniEgoMotion in every row. It makes 5 s; for 8 s a second window is started at 3 s and given the generated 3 to 5 s as its seen frames. Chained like this, generation over 8 s is 50.6 cm (retrained UniEgoMotion 106.0, EgoPriMo in its paper 47.7) and forecasting over 2 to 8 s is 41.5 cm (73.1, paper 45.6). That is level with the paper's numbers, on other clips and a protocol only partly known.</p></div>
     <details class="more foot"><summary>Numbers</summary><div class="in"><span>Joint error / after aligning the pose, cm; 22 body joints, UniEgoMotion's metric script. 3,663 held-out Nymeria clips, the same for the first four columns. One draw per clip.</span></div>
       <div class="scroll"><table>
       <tr><th>Task and window</th><th class="n">steerv1, 4 steps, reduced noise</th><th class="n">steerv1, 20 steps, full noise</th><th class="n">UniEgoMotion retrained</th><th class="n">Old chain, trained on Ego-Exo4D only</th><th class="n">EgoPriMo in its paper, 8 s</th></tr>
@@ -428,14 +436,16 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <tr><td>Reconstruction, 0 to 4 s</td><td class="n">12.6 / 6.9</td><td class="n">13.3 / 7.4</td><td class="n">15.9 / 7.9</td><td class="n">19.5 / 10.2</td><td class="n"></td></tr>
       <tr><td>Generation, 0 to 2 s</td><td class="n">22.8 / 8.0</td><td class="n">26.5 / 8.8</td><td class="n">58.0 / 10.9</td><td class="n">37.3 / 10.7</td><td class="n"></td></tr>
       <tr><td>Generation, 0 to 4 s</td><td class="n">32.4 / 8.2</td><td class="n">38.7 / 9.0</td><td class="n">75.5 / 10.9</td><td class="n">53.7 / 10.8</td><td class="n"></td></tr>
-      <tr><td>Generation, 8 s</td><td class="n">not made</td><td class="n">not made</td><td class="n">104.9 / 10.9 (all 4,909 clips)</td><td class="n"></td><td class="n">47.7 / 11.3</td></tr>
+      <tr><td>Generation, 4 to 8 s (two windows chained)</td><td class="n">70.8 / 8.5</td><td class="n"></td><td class="n">139.3 / 11.0</td><td class="n">102.9 / 11.0</td><td class="n"></td></tr>
+      <tr><td>Generation, 8 s (two windows chained)</td><td class="n">50.6 / 8.3</td><td class="n"></td><td class="n">106.0 / 11.0</td><td class="n">77.2 / 10.9</td><td class="n">47.7 / 11.3</td></tr>
       <tr><td>Forecasting, 2 to 4 s</td><td class="n">19.8 / 7.8</td><td class="n">23.3 / 8.5</td><td class="n">39.3 / 10.6</td><td class="n">35.5 / 10.7</td><td class="n"></td></tr>
-      <tr><td>Forecasting, 2 to 8 s</td><td class="n">not made</td><td class="n">not made</td><td class="n">71.3 / 10.7 (all 4,909 clips)</td><td class="n"></td><td class="n">45.6 / 11.1</td></tr>
+      <tr><td>Forecasting, 2 to 8 s (two windows chained)</td><td class="n">41.5 / 8.2</td><td class="n"></td><td class="n">73.1 / 10.8</td><td class="n">65.6 / 10.9</td><td class="n">45.6 / 11.1</td></tr>
       <tr class="ref"><td>UniEgoMotion in the EgoPriMo paper, 8 s</td><td class="n" colspan="5">reconstruction 38.9 / 11.1, generation 116.8 / 12.7, forecasting 88.8 / 12.4</td></tr>
     </table></div>
       <div class="in" style="padding-top:12px">
       <span><b>Clips:</b> the 4,909 clips of 8 s the retrained UniEgoMotion was scored on. <code>steerv1</code> needs a sentence, so 3,663 are scored: 1,181 have no narration sentence begun before the clip, 46 are not on the workstation, 19 are too short. None is from a recording <code>steerv1</code> trained on.</span>
       <span><b>What it is given:</b> the last sentence begun before the clip starts; one frame (generation), 2 s (forecasting), every frame (reconstruction, two 5 s windows joined).</span>
+      <span><b>Chaining for 8 s:</b> the first window makes 0 to 5 s. The second starts at 3 s; its 30 seen frames are the head poses the first window generated for 3 to 5 s, and it adds 5 to 8 s. No camera picture exists after the last given frame, so the second window gets the last real picture again for its seen frames, which it was not trained for. Its body does not know the first window's body, so the body can jump at 5 s. Planner sampling only.</span>
       <span><b>Not like for like:</b> <code>steerv1</code> has the sentence, UniEgoMotion has no text. The error rewards moving less, and how far each model travels on these clips is not measured. The truth bodies are our approximate conversion. One training run, one draw.</span>
       <span><b>The paper's column</b> is on the authors' split and protocol, which are only partly known (see the panel on the retrained UniEgoMotion below).</span></div></details>
   </div>
@@ -466,19 +476,23 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
   </div>
 
   <div class="panel">
-    <header><h2>Open loop in unseen homes: a new plan every second is best, one at every frame worst</h2><span>starts that go into something within 8 s, of 216</span></header>
-    <div class="pad" style="padding-bottom:0"><div class="legend"><span><span class="sq ours"></span><code>steerv1</code>, each plan from one frame</span><span><span class="sq other"></span>others</span></div></div>
+    <header><h2>Open loop in unseen homes: a new plan every second, given the seconds just walked, is best; a new plan at every frame fails</h2><span>starts that go into something within 8 s, of 216</span></header>
+    <div class="pad" style="padding-bottom:0"><div class="legend"><span><span class="sq ours"></span><code>steerv1</code></span><span><span class="sq other"></span>others</span></div></div>
     <div class="bars" role="img" aria-label="Replica starts that go into something within 8 s, by how often a new plan is made">
-      <div class="row" title="New plan every 4 s: 66"><span class="lab">New plan every 4 s</span><span class="trk"><span class="fill" style="width:50.4%"></span></span><span class="val">66</span></div>
-      <div class="row" title="Every 3 s: 61"><span class="lab">Every 3 s</span><span class="trk"><span class="fill" style="width:46.6%"></span></span><span class="val">61</span></div>
-      <div class="row" title="Every 2 s: 56"><span class="lab">Every 2 s</span><span class="trk"><span class="fill" style="width:42.7%"></span></span><span class="val">56</span></div>
-      <div class="row" title="Every 1 s: 44"><span class="lab">Every 1 s</span><span class="trk"><span class="fill" style="width:33.6%"></span></span><span class="val">44</span></div>
-      <div class="row" title="Every frame: 88"><span class="lab">Every frame<small>15 plans a second</small></span><span class="trk"><span class="fill" style="width:67.2%"></span></span><span class="val">88</span></div>
-      <div class="row" title="head-v5 then motion-v1, every 1 s: 31"><span class="lab">Old chain, every 1 s<small>given the 2 s it just walked</small></span><span class="trk"><span class="fill ref" style="width:23.7%"></span></span><span class="val">31</span></div>
-      <div class="row" title="EgoPriMo reimplementation: 131"><span class="lab">EgoPriMo reimplementation<small>one look, 8 s</small></span><span class="trk"><span class="fill ref" style="width:100%"></span></span><span class="val">131</span></div>
-      <div class="row" title="UniEgoMotion: 14"><span class="lab">UniEgoMotion as released<small>one look; walks 1.2 m</small></span><span class="trk"><span class="fill ref" style="width:10.7%"></span></span><span class="val">14</span></div>
+      <div class="row" title="New plan every 4 s, from one frame: 66"><span class="lab">New plan every 4 s<small>from one frame</small></span><span class="trk"><span class="fill" style="width:30.6%"></span></span><span class="val">66</span></div>
+      <div class="row" title="Every 3 s, from one frame: 61"><span class="lab">Every 3 s<small>from one frame</small></span><span class="trk"><span class="fill" style="width:28.2%"></span></span><span class="val">61</span></div>
+      <div class="row" title="Every 2 s, from one frame: 56"><span class="lab">Every 2 s<small>from one frame</small></span><span class="trk"><span class="fill" style="width:25.9%"></span></span><span class="val">56</span></div>
+      <div class="row" title="Every 1 s, from one frame: 44"><span class="lab">Every 1 s<small>from one frame</small></span><span class="trk"><span class="fill" style="width:20.4%"></span></span><span class="val">44</span></div>
+      <div class="row" title="Every 1 s, given the 2 s just walked: 33"><span class="lab">Every 1 s<small>given the 2 s just walked</small></span><span class="trk"><span class="fill" style="width:15.3%"></span></span><span class="val">33</span></div>
+      <div class="row" title="Every 1 s, given the 4 s just walked: 30"><span class="lab">Every 1 s<small>given the 4 s just walked</small></span><span class="trk"><span class="fill" style="width:13.9%"></span></span><span class="val">30</span></div>
+      <div class="row" title="Every frame, from one frame: 88"><span class="lab">Every frame<small>from one frame</small></span><span class="trk"><span class="fill" style="width:40.7%"></span></span><span class="val">88</span></div>
+      <div class="row" title="Every frame, given the 5 frames just walked; walks 6.7 m: 182"><span class="lab">Every frame<small>given the 5 frames just walked; walks 6.7 m</small></span><span class="trk"><span class="fill" style="width:84.3%"></span></span><span class="val">182</span></div>
+      <div class="row" title="Every frame, given the 2 s just walked; walks 18 m: 216"><span class="lab">Every frame<small>given the 2 s just walked; walks 18 m</small></span><span class="trk"><span class="fill" style="width:100.0%"></span></span><span class="val">216</span></div>
+      <div class="row" title="Old chain, every 1 s, given the 2 s it just walked: 31"><span class="lab">Old chain, every 1 s<small>given the 2 s it just walked</small></span><span class="trk"><span class="fill ref" style="width:14.4%"></span></span><span class="val">31</span></div>
+      <div class="row" title="EgoPriMo reimplementation, one look, 8 s: 131"><span class="lab">EgoPriMo reimplementation<small>one look, 8 s</small></span><span class="trk"><span class="fill ref" style="width:60.6%"></span></span><span class="val">131</span></div>
+      <div class="row" title="UniEgoMotion as released, one look; walks 1.2 m: 14"><span class="lab">UniEgoMotion as released<small>one look; walks 1.2 m</small></span><span class="trk"><span class="fill ref" style="width:6.5%"></span></span><span class="val">14</span></div>
     </div>
-    <div class="pad"><p>Each plan is made from the single view at that moment and the sentence; no step is refused. Looking again more often helps down to one second. At every frame it gets worse: each plan is a fresh draw and only its first 1/15 s is walked, so nothing holds the direction from one frame to the next. Streaming needs the plan to carry over, by showing the model the frames it just walked.</p></div>
+    <div class="pad"><p>No step is refused. From one frame, looking again more often helps down to one second. Giving each plan the seconds just walked as seen frames helps further: every second with 2 s seen, 33 starts go into something (44 from one frame), level with the old chain (31). A new plan at every frame fails either way. From one frame nothing holds the direction. Given the frames just walked, the speed climbs from plan to plan until it walks 7 to 18 m in 8 s and ends in a wall. Why is not found yet.</p></div>
     <details class="more foot"><summary>Numbers</summary><div class="in"><span>Replica, 9 apartments, 216 starts, "C walks towards the &lt;object&gt;." In something: the pelvis 10 cm or deeper inside scene geometry for 0.3 s while moving. One draw per start. The EgoPriMo paper has no number for this test.</span></div>
       <div class="scroll"><table>
       <tr><th>Of 216 starts</th><th class="n">First 5 s: into something</th><th class="n">walked</th><th class="n">8 s: into something</th><th class="n">walked</th><th class="n">Within 1 m of the object, 5 s / 8 s</th></tr>
@@ -488,12 +502,17 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <tr><td>steerv1, every 2 s</td><td class="n">26</td><td class="n">2.37 m</td><td class="n">56</td><td class="n">3.72 m</td><td class="n">13 / 54</td></tr>
       <tr><td>steerv1, every 1 s</td><td class="n">25</td><td class="n">2.34 m</td><td class="n">44</td><td class="n">3.67 m</td><td class="n">13 / 45</td></tr>
       <tr><td>steerv1, every frame</td><td class="n">54</td><td class="n">2.12 m</td><td class="n">88</td><td class="n">3.33 m</td><td class="n">4 / 36</td></tr>
+      <tr><td>steerv1, every 1 s, given the 2 s just walked</td><td class="n">20</td><td class="n">2.31 m</td><td class="n">33</td><td class="n">3.46 m</td><td class="n">13 / 44</td></tr>
+      <tr><td>steerv1, every 1 s, given the 4 s just walked</td><td class="n">18</td><td class="n">2.31 m</td><td class="n">30</td><td class="n">3.28 m</td><td class="n">15 / 49</td></tr>
+      <tr><td>steerv1, every frame, given the 5 frames just walked</td><td class="n">140</td><td class="n">4.18 m</td><td class="n">182</td><td class="n">6.71 m</td><td class="n">13 / 25</td></tr>
+      <tr><td>steerv1, every frame, given the 1 s just walked</td><td class="n">208</td><td class="n">8.82 m</td><td class="n">216</td><td class="n">14.12 m</td><td class="n">28 / 34</td></tr>
+      <tr><td>steerv1, every frame, given the 2 s just walked</td><td class="n">213</td><td class="n">10.87 m</td><td class="n">216</td><td class="n">18.22 m</td><td class="n">36 / 51</td></tr>
       <tr class="ref"><td>head-v5 then motion-v1, one look</td><td class="n">36</td><td class="n">2.27 m</td><td class="n"></td><td class="n"></td><td class="n">6 /</td></tr>
       <tr class="ref"><td>head-v5 then motion-v1, every 1 s</td><td class="n">18</td><td class="n">2.47 m</td><td class="n">31</td><td class="n">3.94 m</td><td class="n">13 / 41</td></tr>
       <tr class="ref"><td>EgoPriMo reimplementation, one look</td><td class="n">95</td><td class="n">2.59 m</td><td class="n">131</td><td class="n">4.00 m</td><td class="n">12 / 27</td></tr>
       <tr class="ref"><td>UniEgoMotion as released, one look</td><td class="n">6</td><td class="n">0.79 m</td><td class="n">14</td><td class="n">1.18 m</td><td class="n">0 / 0</td></tr>
     </table></div>
-      <div class="in" style="padding-top:12px"><span>With one look <code>steerv1</code> is level with the old chain (42 against 36). Looking again every second it is behind (44 against 31), where the old planner is given the 2 s it just walked and <code>steerv1</code> one frame. Neighbouring settings (56 against 61) are within what one draw can show.</span></div></details>
+      <div class="in" style="padding-top:12px"><span>With one look <code>steerv1</code> is level with the old chain (42 against 36). Looking again every second from one frame it is behind (44 against 31); given the 2 s it just walked, as the old planner is, it is level (33 against 31). Neighbouring settings (33 against 30, 56 against 61) are within what one draw can show.</span><span>In the rows "given the … just walked", the frames walked so far, with the views drawn along them, are the plan's seen frames; before enough frames are walked it gets the ones there are. In the every-frame rows "within 1 m of the object" means little: the path runs through the room at 1 to 2 m/s.</span></div></details>
   </div>
 
   <div class="panel">
@@ -673,10 +692,10 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
 
   <div class="panel">
     <header><h2>Running</h2><span>Viper</span></header>
-      <details class="emb item"><summary><span class="what">Nothing runs<small>open after <code>steerv1</code>: streaming with carried-over frames, and 8 s by chaining two windows</small></span><span class="tag flat">to do</span><span class="chev" aria-hidden="true"></span></summary>
-        <div class="in wide"><span>A new plan at every frame from one frame is the worst Replica setting (88 of 216 into something, against 44 at every second). <code>steerv1</code> was trained to take 2 to 60 seen frames; giving each plan the frames just walked is the next test. For EgoPriMo's 8 s generation and forecasting rows, two 5 s windows have to be chained.</span></div></details>
+      <details class="emb item"><summary><span class="what">Nothing runs<small>open after <code>steerv1</code>: why a new plan at every frame speeds up</small></span><span class="tag flat">to do</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span>Given the frames just walked, a new plan every second works (33 of 216 into something, 30 with 4 s). A new plan at every frame does not: the walked speed climbs from plan to plan (6.7 m in 8 s with 5 frames seen, 18 m with 2 s seen). To check first: whether the first generated frame after the seen frames is a longer step than the seen ones, on recorded data. Until then the robot loop plans once a second.</span></div></details>
       <details class="emb item"><summary><span class="what">How far each model moves on the Nymeria clips<small>open since the retrained UniEgoMotion</small></span><span class="tag flat">to do</span><span class="chev" aria-hidden="true"></span></summary>
-        <div class="in wide"><span>The joint error rewards standing still (on Ego-Exo4D, standing still beat both models). Before "our chain is ahead of the retrained UniEgoMotion on Nymeria" can be said, the travelled distance of both and a standing-still row are needed on the same 4,909 clips. The prediction files are on Viper (<code>/ptmp/enazaren/uem/exp/uem-mix-v1/on-nymeria</code>, <code>gray/runs/ee-motion-v2/as_uem_nymeria</code>). Also open: why the retrained model is worse on Ego-Exo4D than the released one.</span></div></details>
+        <div class="in wide"><span>The joint error rewards standing still (on Ego-Exo4D, standing still beat both models). Before "our chain is ahead of the retrained UniEgoMotion on Nymeria" can be said, the travelled distance of both and a standing-still row are needed on the same 4,909 clips. The prediction files are on Viper (<code>/ptmp/enazaren/uem/exp/uem-mix-v1/on-nymeria</code>, <code>gray/archive/runs/ee-motion-v2/as_uem_nymeria</code>). Also open: why the retrained model is worse on Ego-Exo4D than the released one.</span></div></details>
   </div>
 
   <div class="panel">

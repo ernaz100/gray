@@ -38,7 +38,9 @@ from gray.moments import collate
 
 CLIP = 120  # frames of ours in a clip of 8 s
 STRETCHES = (("reconstruction, whole clip", "recon", ("",)), ("reconstruction, 0 to 4 s", "recon", ("_seg_0", "_seg_20")), ("generation, 0 to 2 s", "gen", ("_seg_0",)),
-             ("generation, 0 to 4 s", "gen", ("_seg_0", "_seg_20")), ("forecasting, 2 to 4 s", "fore", ("_seg_20",)))
+             ("generation, 0 to 4 s", "gen", ("_seg_0", "_seg_20")), ("generation, 4 to 8 s", "gen", ("_seg_40", "_seg_60")), ("generation, whole clip", "gen", ("",)),
+             ("forecasting, 2 to 4 s", "fore", ("_seg_20",)), ("forecasting, 2 to 8 s", "fore", ("_seg_20", "_seg_40", "_seg_60")), ("forecasting, whole clip", "fore", ("",)))
+# without --chain the bodies end at 5 s and the last pose is held: only the rows up to 4 s mean something then
 
 
 def write(args) -> None:
@@ -108,6 +110,20 @@ def write(args) -> None:
         for task, seen in (("gen", 1), ("fore", 30)):
             batch = load(seen)
             head, body = draw(batch)  # anchored at the last seen frame
+            if args.chain:  # 8 s: a second window from frame 45 on, given the 2 s of head path before it as seen frames
+                keep, again = 2 * steer.FRAMES - CLIP, steer.FRAMES - (2 * steer.FRAMES - CLIP)  # 30 frames seen again, the window starts at frame 45
+                rotation = frames.matrix(head[..., 3:])
+                made = torch.cat([head[..., :3], rotation[..., 0, :], rotation[..., 1, :]], dim=-1)  # proper rotations, in the first window's anchored frame
+                at = torch.arange(len(some), device=device)
+                picture = batch["image"][at, batch["seen"] - 1]  # no picture exists after the last seen frame: the last one that does
+                idle = torch.zeros_like(batch["body"])
+                idle[..., 35] = 1.0
+                second = {**batch, "pose": torch.cat([made[:, again:], made[:, -1:].expand(-1, again, -1)], dim=1), "image": picture[:, None].expand(-1, steer.FRAMES, -1),
+                          "seen": torch.full_like(batch["seen"], keep), "body": idle}
+                head2, body2 = draw(second)  # anchored at its frame 29, which is frame 74 of the first window
+                here = made[:, -1]
+                head = torch.cat([made, frames.unanchor(head2[:, keep:], here)], dim=1)
+                body = torch.cat([body, torch.cat([body2[:, keep:, :32], to_ground(body2[:, keep:, 32:], here)], dim=-1)], dim=1)
             exists = torch.ones(head.shape[:2], dtype=torch.bool, device=device)
             records[task] |= in_clip_frame(torch.cat([body[..., :32], frames.anchor_root(body[..., 32:], head, zero)], dim=-1), frames.anchor(head, zero), exists, some, truth, decoder, layer)
         first, second = load(steer.FRAMES), load(steer.FRAMES, CLIP - steer.FRAMES)
@@ -174,6 +190,8 @@ def main() -> None:
     w.add_argument("--head-noise", type=float, default=1.0)
     w.add_argument("--body-noise", type=float, default=1.0)
     w.add_argument("--clips", type=int, default=None)
+    w.add_argument("--chain", action="store_true", help="generation and forecasting over the clip's 8 s: a second window of 5 s from 3 s on, given the generated head path "
+                   "of 3 to 5 s as its 30 seen frames and, for want of a picture there, the last picture the first window saw")
     w.add_argument("--batch", type=int, default=128)
     w.add_argument("--seed", type=int, default=0)
     t = steps.add_parser("table")

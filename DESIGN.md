@@ -2633,3 +2633,61 @@ The EgoPriMo paper has no number for this test.
 - It comes within 1 m of the named object at some time in 8 s in 45 to 54 starts (head-v5 chain 41, EgoPriMo 27).
 - Limits: one draw per start, rendered views, each plan from a single frame by the owner's choice, a reimplemented EgoPriMo.
   The differences between neighbouring settings (56 against 61) are within what one draw can show.
+
+### steerv1: 8 s by chaining two windows, and Replica with the frames just walked as seen frames (8 Dec 2026, workstation)
+
+Question (owner): the streaming test with carried-over frames, and generation and forecasting over 8 s by chaining, to set next to
+the 8 s rows of the retrained UniEgoMotion (which makes 8 s clips: 80 frames at 10 per second) and the EgoPriMo paper.
+
+**8 s by chaining** (`gray/steer_as_uem.py write --chain`, `local/steer_chain.sh`; the same 3,663 clips, planner sampling, one
+draw). Window 1 makes frames 0 to 74 (0 to 5 s) from the seen frames of the task (1 generation, 30 forecasting). Window 2 starts
+at frame 45 (3 s): its 30 seen frames are the head poses window 1 generated for 3 to 5 s, and it adds 5 to 8 s. Caveats: no
+camera picture exists after the last given frame, so window 2's seen frames carry the last real picture again and its grid is
+that picture's, which the model was not trained for (it always had the true picture of each seen frame); window 2's body does
+not know window 1's body, so the body can jump at 5 s.
+
+| Joint error / aligned, cm | steerv1, chained | UniEgoMotion retrained (`uem-mix-v1`) | Chain trained on Ego-Exo4D (`ee-v2`) | EgoPriMo in its paper |
+|---|---:|---:|---:|---:|
+| Generation, 4 to 8 s | 70.8 / 8.5 | 139.3 / 11.0 | 102.9 / 11.0 | |
+| Generation, whole clip (8 s) | 50.6 / 8.3 | 106.0 / 11.0 | 77.2 / 10.9 | 47.7 / 11.3 |
+| Forecasting, 2 to 8 s | 41.5 / 8.2 | 73.1 / 10.8 | 65.6 / 10.9 | 45.6 / 11.1 |
+| Forecasting, whole clip (8 s) | 33.7 / 7.9 | 58.3 / 10.3 | 53.1 / 10.7 | |
+
+(The paper's retrained UniEgoMotion: generation 116.8 / 12.7, forecasting 88.8 / 12.4, reconstruction 38.9 / 11.1; EgoPriMo
+reconstruction 17.60 / 7.54. The rows up to 4 s are unchanged: 22.9, 32.4, 19.8.)
+
+- Over 8 s steerv1 has half the joint error of the retrained UniEgoMotion on the same clips (50.6 against 106.0, 41.5 against 73.1).
+- It is level with EgoPriMo's paper numbers (50.6 against 47.7 generation, 41.5 against 45.6 forecasting; aligned 8.3 against
+  11.3), on other clips and a protocol only partly known. Not a ranking.
+- The same limits as before: steerv1 has the sentence; only the 75 % of clips with one; the error rewards moving less and travel
+  is not measured; approximate truth bodies; one draw, one seed.
+- A wrong table was printed first: UniEgoMotion's metric script skips when its result file exists, and the folder held the files
+  of a 128-clip test (26.5 and 25.6, reported to the owner as a 128-clip test, then mistaken for the full result for a moment).
+  `steer_chain.sh` now deletes them first.
+
+**Replica, each plan given the frames just walked** (`replica/blind_steer.py --seen k`; 216 starts, rule of 2 Dec, no step
+refused, one draw). The last k walked frames, with the views drawn along them, are the plan's seen frames; before k frames are
+walked it gets the ones there are.
+
+| Of 216 starts | First 5 s: into something | walked | 8 s: into something | walked | Within 1 m of the object, 5 s / 8 s |
+|---|---:|---:|---:|---:|---:|
+| Every 1 s, from one frame (above) | 25 | 2.34 m | 44 | 3.67 m | 13 / 45 |
+| Every 1 s, 2 s seen | 20 | 2.31 m | 33 | 3.46 m | 13 / 44 |
+| Every 1 s, 4 s seen | 18 | 2.31 m | 30 | 3.28 m | 15 / 49 |
+| Every frame, from one frame (above) | 54 | 2.12 m | 88 | 3.33 m | 4 / 36 |
+| Every frame, 5 frames seen | 140 | 4.18 m | 182 | 6.71 m | 13 / 25 |
+| Every frame, 1 s seen | 208 | 8.82 m | 216 | 14.12 m | 28 / 34 |
+| Every frame, 2 s seen | 213 | 10.87 m | 216 | 18.22 m | 36 / 51 |
+| head-v5 then motion-v1, every 1 s, with its 2 s | 18 | 2.47 m | 31 | 3.94 m | 13 / 41 |
+
+- Every second with the walked frames seen closes the gap to the old chain: 33 (2 s seen) and 30 (4 s seen) against 31; from
+  one frame it was 44. 33 against 30 is within one draw.
+- A new plan at every frame fails: the walked speed climbs from plan to plan (2 to 3 m/s with 2 s seen on a 2-start check) and
+  every start ends in something. More seen frames make it worse. Not diagnosed. First check: on recorded data, whether the first
+  generated frame after the seen frames is a longer step than the seen ones (a small bias would compound, since each plan sees
+  the last one's first step as history).
+- For the robot loop: plan once a second with the last 2 to 4 s as seen frames.
+
+**Viper** (8 Dec, asked by the owner): final checkpoint copied to `/ptmp/enazaren/gray/runs/steerv1/last.pt` (checksum equal to the
+workstation's; step 32,000 kept as `step-32000.pt`); `runs/steerv1-test` and `grids-moments` deleted; every other run moved to
+`/ptmp/enazaren/gray/archive/runs/` (old job scripts need that path). Baselines outside `gray/runs` and workstation runs not moved.

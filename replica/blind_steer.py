@@ -45,11 +45,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--every", type=int, required=True, help="frames walked of each plan (15 per second); 75 or more: one plan, 5 s")
+    parser.add_argument("--seen", type=int, default=1, help="how many of the frames just walked each plan is given as seen frames (poses and views); fewer while fewer exist")
     parser.add_argument("--seconds", type=int, default=8, help="how long, when it looks again")
     parser.add_argument("--run", default="steerv1")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--limit", type=int, default=None)
     args = parser.parse_args()
+    assert args.seen + args.every <= FRAMES or args.every >= FRAMES, "a plan has 75 frames: seen + every must fit"
     from data.nymeria import to_actionplan as ap
     from dinov3.hub.backbones import dinov3_vits16
     from egoprimo.codec import MotionCodec
@@ -120,10 +122,11 @@ def main() -> None:
             scene, renderer = Scene(name), Wide(name)
         track, tokens, grids = [pose0], [token[0]], [grid[0]]
         while len(track) < total + 1:
-            here = track[-1]
-            batch = given(as_tensor(np.repeat(here[None], FRAMES, 0)), tokens[-1].expand(FRAMES, -1), grids[-1], text, 1)
-            path = steer.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True)[0]  # the body of a plan is not used here
-            plan = place(proper(path)[0, 1:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2])
+            here, k = track[-1], min(len(track), args.seen)
+            recent = np.stack(track[-k:])
+            batch = given(as_tensor(np.concatenate([recent, np.repeat(here[None], FRAMES - k, 0)])), torch.stack(tokens[-k:] + [tokens[-1]] * (FRAMES - k)), grids[-1], text, k)
+            path = steer.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True)[0]  # anchored at the last seen frame; the body of a plan is not used here
+            plan = place(proper(path)[0, k:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2])
             views = []
             for step in range(min(args.every, total + 1 - len(track))):
                 now = plan[step].copy()
@@ -147,7 +150,7 @@ def main() -> None:
             print(f"{i + 1} of {count}", flush=True)
     if renderer:
         renderer.close()
-    label = "once" if once else f"every{args.every}"
+    label = "once" if once else f"every{args.every}" + (f"_seen{args.seen}" if args.seen > 1 else "")
     np.savez_compressed(args.out / f"steer_{label}.npz", joints=joints_out, skin=skin_out, track=track_out, vertices=mesh.vertices.astype(np.float32), faces=mesh.faces,
                         joints4=mesh.joints4, weights4=mesh.weights4.astype(np.float32), fps=30)
     travel = np.linalg.norm(np.diff(joints_out[:, :, 0, [0, 2]], axis=1), axis=-1).sum(1)

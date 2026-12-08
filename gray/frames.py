@@ -47,6 +47,16 @@ def anchor(head: torch.Tensor, now: torch.Tensor) -> torch.Tensor:
     return torch.cat([position, first, rotation[..., 1, :]], dim=-1)
 
 
+def unanchor(head: torch.Tensor, here: torch.Tensor) -> torch.Tensor:
+    """Head poses (B, L, 9) in the frame anchored at the pose ``here`` (B, 9) -> the ground frame ``here`` is given in (the inverse of anchor)."""
+    yaw = heading(here[:, 3:])
+    cosine, sine = torch.cos(yaw)[:, None], torch.sin(yaw)[:, None]
+    position = torch.stack([cosine * head[..., 0] - sine * head[..., 2] + here[:, None, 0], head[..., 1], sine * head[..., 0] + cosine * head[..., 2] + here[:, None, 2]], dim=-1)
+    rotation = matrix(head[..., 3:])
+    first = cosine[..., None] * rotation[..., 0, :] - sine[..., None] * rotation[..., 2, :]
+    return torch.cat([position, first, rotation[..., 1, :]], dim=-1)
+
+
 def anchor_root(root: torch.Tensor, head: torch.Tensor, now: torch.Tensor) -> torch.Tensor:
     """STEER's root channels (B, L, 4) -> the frame anchored at token ``now`` of the head path (B, L, 9).
 
