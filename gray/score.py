@@ -28,6 +28,11 @@ and for the recorded path turned by 90 degrees about its start. The distance to 
 path (one draw, the best draw, standing still) is reported as well. Writes <run>/score.json.
 
 The same measures for the models of gray/joint.py, on 8 s windows, are in gray/navigate.py.
+
+A run of gray/steer.py (steerv1) is scored the same way: it is given the first ``--seen`` frames from the start of the
+sentence (default 1) and the path it makes for the rest of the 5 s is checked. ``--history`` gives a head model fewer
+frames than its 2 s, so ``--history 1`` is the same setting as steerv1 from one frame. ``--temperature`` and ``--steps``
+are the head path's starting noise and steps in both.
 """
 
 from __future__ import annotations
@@ -43,6 +48,7 @@ from torch.utils.data import DataLoader, Subset
 
 from gray import frames
 from gray.census import WALK
+from gray import steer
 from gray.head import NOW, free_guess, load, sample
 from gray.joint import to_device
 from gray.ground import Ground
@@ -74,6 +80,10 @@ def main() -> None:
     parser.add_argument("--guidance", type=float, default=1.0, help="weight of the text in sampling (gray.head.sample); other than 1 the result goes to score-guidance-<value>.json")
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--data", type=Path, default=None, help="read the run's inputs from this data folder (moments/, tracks/, pinhole/, grids/, cache/, body/) "
+                        "instead of the paths the run was trained with, for a run trained on another machine")
+    parser.add_argument("--history", type=int, default=HISTORY, help="frames of history a head model is given (1 to 30); other than 30 the result goes to a file of its own")
+    parser.add_argument("--seen", type=int, default=1, help="for a run of gray/steer.py: the frames it is given, counted from the start of the sentence")
     parser.add_argument("--recall", type=Path, default=None, help="recall.npz of gray/recall.py: the measures are also given by when the place the person goes to was last in view; "
                         "the result goes to a file of its own (...-recall.json)")
     args = parser.parse_args()
@@ -84,18 +94,33 @@ def main() -> None:
     resource.setrlimit(resource.RLIMIT_NOFILE, (hard, hard))
     device = "cuda" if torch.cuda.is_available() else "cpu"
     amp = device == "cuda"
-    model, mean, std, config = load(args.run, device)
+    unified = "model" in (saved := torch.load(args.run / "last.pt", map_location="cpu")) and any(k.startswith("body_in.") for k in saved["model"])  # gray/steer.py
+    del saved
+    if unified:
+        model, stats, config = steer.load(args.run, device)
+        mean = std = None
+    else:
+        model, mean, std, config = load(args.run, device)
     if args.steps is None:
         args.steps = 1 if config.get("one_step") else 20
+    if args.data is not None:
+        there = {"moments": "moments/moments.npz", "tracks": "tracks", "images": "pinhole", "patches": "grids", "cache": "cache", "body": "body"}
+        config = {**config, **{key: str(args.data / value) for key, value in there.items() if config.get(key) not in (None, "None")}}
     cache = Path(config["cache"])
     listing = dict(np.load(config["moments"]))
-    data = Moments(Path(config["moments"]), Path(config["tracks"]), Path(config["images"]), cache, held=True,
-                   patches=Path(config["patches"]) if config.get("patches") else None, only=listing["has_map"],
-                   depth=Path(config["depth"]) if config.get("depth") and config["depth"] != "None" else None, text=config.get("text", "tokens"),
-                   t5=Path(config["t5"]) if config.get("t5") not in (None, "None") else None)
+    t5 = Path(config["t5"]) if config.get("t5") not in (None, "None") else None
+    if unified:
+        data = steer.Clips(Path(config["moments"]), Path(config["tracks"]), Path(config["images"]), cache, held=True, patches=Path(config["patches"]),
+                           only=listing["has_map"], body=Path(config["body"]), text=config.get("text", "tokens"), t5=t5, seen=args.seen)
+        at, first = args.seen - 1, args.seen  # in a sample's poses: the frame the path starts from, and the first frame that is generated
+    else:
+        data = Moments(Path(config["moments"]), Path(config["tracks"]), Path(config["images"]), cache, held=True,
+                       patches=Path(config["patches"]) if config.get("patches") else None, only=listing["has_map"],
+                       depth=Path(config["depth"]) if config.get("depth") and config["depth"] != "None" else None, text=config.get("text", "tokens"), t5=t5)
+        at, first = NOW, HISTORY
     picked = np.random.default_rng(0).permutation(len(data))[: args.moments]
     loader = DataLoader(Subset(data, picked.tolist()), batch_size=args.batch_size, num_workers=args.workers, collate_fn=collate)
-    print(f"{len(picked):,d} held-out moments of the navigation subset with a room map, {args.draws} draws each, {HISTORY} frames of history, "
+    print(f"{len(picked):,d} held-out moments of the navigation subset with a room map, {args.draws} draws each, {args.seen if unified else args.history} frame(s) given, "
           f"text guidance {args.guidance:g}, {args.steps} sampling step(s), noise times {args.temperature:g}", flush=True)
 
     layouts: dict[str, Layout] = {}
@@ -136,22 +161,29 @@ def main() -> None:
             paths = []
             for draw in range(args.draws):
                 generator.manual_seed(1000 + draw)
-                paths.append(sample(model, batch, mean, std, args.steps, generator, amp, text, guidance=args.guidance, temperature=args.temperature))
+                if unified:
+                    head = steer.sample(model, batch, stats, args.steps, 1, args.temperature, 1.0, generator, amp, text)[0][:, first:, :3]  # anchored at the last seen frame
+                    here = batch["pose"][:, at]
+                    turn = frames.heading(here[:, 3:])
+                    c, s = torch.cos(turn)[:, None], torch.sin(turn)[:, None]
+                    paths.append(torch.stack([c * head[..., 0] - s * head[..., 2] + here[:, None, 0], head[..., 1], s * head[..., 0] + c * head[..., 2] + here[:, None, 2]], dim=-1))
+                else:
+                    paths.append(sample(model, batch, mean, std, args.steps, generator, amp, text, history=args.history, guidance=args.guidance, temperature=args.temperature))
             drawn[name] = torch.stack(paths).double().cpu().numpy()  # (K, B, 75, 3) ground frame
         pose = batch["pose"].double().cpu().numpy()
-        guess = free_guess(model, batch, mean, std, amp).cpu().numpy() if hasattr(model, "free_token") else None  # (B, 32)
-        yaw = frames.heading(batch["pose"][:, NOW, 3:]).double().cpu().numpy()
+        guess = free_guess(model, batch, mean, std, amp).cpu().numpy() if hasattr(model, "free_token") and args.history == HISTORY else None  # (B, 32)
+        yaw = frames.heading(batch["pose"][:, at, 3:]).double().cpu().numpy()
         for b in range(size):
             row, other = int(batch["row"][b]), int(batch["row"][(b - 1) % size])
-            name, now = str(listing["sequence"][row]), int(batch["now"][b])
+            name, now = str(listing["sequence"][row]), int(batch["now"][b]) + (at if unified else 0)  # the frame of the recording the path starts from
             if name not in layouts:
                 layouts[name] = Layout(args.maps / f"{name}.npz")
                 floors[name] = np.load(Path(config["tracks"]) / f"{name}.npz")["floor"]
             if location[name] not in grounds:
                 grounds[location[name]] = Ground(args.ground / f"{location[name]}.npz")
             layout, floor, ground = layouts[name], floors[name], grounds[location[name]]
-            start = to_world(pose[b, NOW, :3], floor[now])
-            truth = to_world(pose[b, HISTORY:, :3], floor[now + 1 : now + 1 + pose.shape[1] - HISTORY])
+            start = to_world(pose[b, at, :3], floor[now])
+            truth = to_world(pose[b, first:, :3], floor[now + 1 : now + 1 + pose.shape[1] - first])
             world = {key: to_world(value[:, b], floor[now]) for key, value in drawn.items()}  # (K, 75, 3); generated heights are above the floor at now
             reach = lambda path: float(np.hypot(path[:, 0] - start[0], path[:, 1] - start[1]).max())  # noqa: E731
             text, text_other = sentence_of(row), sentence_of(other)
@@ -165,7 +197,7 @@ def main() -> None:
             item["best_draw"] = float(each[:, 1].min())  # 0 if some draw goes through nothing
             if guess is not None:
                 # how far each draw leaves the free distances the model predicts (the walked ones), summed over its points
-                step = drawn["real"][:, b, ::3, :] - pose[b, NOW, :3]  # (K, P, 3) ground frame
+                step = drawn["real"][:, b, ::3, :] - pose[b, at, :3]  # (K, P, 3) ground frame
                 forward = -np.sin(yaw[b]) * step[..., 0] + np.cos(yaw[b]) * step[..., 2]
                 left = np.cos(yaw[b]) * step[..., 0] + np.sin(yaw[b]) * step[..., 2]
                 ray = np.round(np.arctan2(left, forward) / (2 * np.pi / 16)).astype(int) % 16
@@ -272,6 +304,9 @@ def main() -> None:
     usual = 1 if config.get("one_step") else 20
     plain = args.guidance == 1.0 and args.steps == usual and args.temperature == 1.0
     target = args.run / ("score.json" if plain else f"score-guidance-{args.guidance:g}-steps-{args.steps}-temperature-{args.temperature:g}.json")
+    given = args.seen if unified else args.history
+    if given != (1 if unified else HISTORY):
+        target = target.with_name(target.stem + f"-given-{given}.json")
     if args.recall is not None:
         target = target.with_name(target.stem + "-recall.json")
     target.write_text(json.dumps(result, indent=1))
