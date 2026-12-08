@@ -112,6 +112,8 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       clips (5 Dec): generation 75.9 against 104.9 cm, forecasting 52.0 against 57.1, reconstruction 19.6 against 18.6.
 - [ ] On those clips: travelled distance of both models and a standing-still row. Our chain trained on the mix: not for now (user, 4 Dec).
 - [ ] Why `uem-mix-v1` is worse on Ego-Exo4D than the released model (17.2 against 10.0 cm in reconstruction).
+- [ ] `uem-mix-v1` ran its last 108,000 steps at the full learning rate (the code resets it on every resume; found 8 Dec). Repair:
+      continue from step 602,159 with `TRAIN.USE_CKPT_LR True`, 5.5 h, and score again. Waits for the user.
 
 ## Decided
 

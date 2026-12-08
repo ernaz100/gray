@@ -2467,3 +2467,16 @@ that later models are compared with.
   before the sentence, and what the loop does when the sentence's 5 s are used up.
 - Training: 80,000 steps, batch 128, on Viper (`runs/steerv1`), six chained 1-hour jobs submitted 7 Dec. A 300-step test on
   the real data and `tests/smoke_steer.py` pass. For a fair table head-v5 has to be scored from a single frame as well.
+
+### `uem-mix-v1` did not get the original's low learning rate at the end (found 8 Dec 2026)
+
+The original lowers the learning rate from 3e-5 to 3e-6 for its last 50 of 350 epochs (`StepLR`, `NUM_EPOCHS - 50`). Ours was
+patched to do the same at 6/7 of the steps (673,200). But `UEM_Module.on_train_start` sets the learning rate back to
+`TRAIN.LR` whenever `MODEL.CKPT_PATH` is given and `TRAIN.USE_CKPT_LR` is false, which is the case in every resumed job of the
+chain ("Discarding LR of optimizer dict" in 26 of 27 logs). Read from the event files: 3e-6 from step 673,199 to the end of that
+job (about 677,000), then 3e-5 again to the end (785,400). So 108,000 steps that should have run at 3e-6 ran at 3e-5.
+Effect on the scores: not measured. To repair: continue from `epoch=69-step=602159.ckpt` with `TRAIN.USE_CKPT_LR True` (183,000
+steps, 5.5 h); not started (user, 4 Dec: no training for now). `jobs/uem.sbatch train` should pass `TRAIN.USE_CKPT_LR True` when it resumes.
+Other differences from the original training: the data (the mix, 74 % Nymeria, so each Ego-Exo4D clip is seen a quarter as often),
+the normalisation statistics (of the mix), and 26 resumes (each repeats up to 1,000 steps; whether the averaged weights survive
+a resume was not checked).

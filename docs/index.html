@@ -520,7 +520,8 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <span><b>Code and settings:</b> UniEgoMotion's released code and its configuration <code>uem.yaml</code>: one model (not its two-stage variant), windows of 8 s at 10 frames per second, DINOv2 image features, 1,000 diffusion steps with a cosine schedule, batch 64, learning rate 3e-5, weight decay 0.01. No text; its model has none.</span>
       <span><b>Length:</b> 785,400 steps, which is the original's 350 epochs of Ego-Exo4D counted in steps (91 epochs of the mix). The learning rate drops at 6/7 of the steps. The code was changed only to count steps and to resume, since it ran as 27 jobs of 1 h on Viper (23.5 GPU hours, 2 to 4 Dec).</span>
       <span><b>Data:</b> Ego-Exo4D as UniEgoMotion releases it (84.4 h, unchanged) and Nymeria converted by us into the same format (899 recordings, 234.1 h). The mix is 74 % Nymeria. Normalisation statistics are of the mix, over a quarter of its frames.</span>
-      <span><b>Checkpoint:</b> the last one. No selection on validation data. One run, one seed.</span></div></details>
+      <span><b>Checkpoint:</b> the last one. No selection on validation data. One run, one seed.</span>
+      <span><b>Not as the original, found 8 Dec:</b> the original lowers the learning rate tenfold for its last 50 of 350 epochs. Ours lowered it at step 673,200 but only kept it for 3,800 steps: UniEgoMotion's code sets the learning rate back to its starting value whenever a training is resumed, and ours was resumed every hour. The last 108,000 steps ran at the full rate, so the model did not get the original's low-rate finish. How much this costs is not measured.</span></div></details>
     <details class="more foot"><summary>How it was scored</summary><div class="in">
       <span><b>Scripts:</b> UniEgoMotion's own, unchanged: <code>eval/save_uem_preds.py</code> and <code>eval/compute_3d_metrics.py</code>. With the released model the same scripts give the numbers of UniEgoMotion's own paper (10.0, 22.5, 20.5 cm).</span>
       <span><b>Clips:</b> every 10th validation window, which is one clip per 20 s of recording. Ego-Exo4D: its 4,405 validation clips. Nymeria: 4,909 clips of 8 s from 109 recordings in homes held out from training (28.2 h).</span>
@@ -537,7 +538,7 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <span><b>Image features:</b> DINOv2 ViT-L/14 with registers, class token, 5 per second, as UniEgoMotion's; computed from Nymeria's 15 frames-per-second preview video (fisheye, turned upright, resized to 336).</span>
       <span><b>Recordings:</b> 1,074 converted. 66 dropped because body and camera clocks do not line up (correlation under 0.5). Recordings are cut into segments of 60 s.</span>
       <span><b>Split:</b> by home, the split of our EgoPriMo reimplementation. The paper's split is not known, so the test clips are not the paper's.</span>
-      <span><b>Training length and mix:</b> the original's step count, all of both data sets. The paper's may differ.</span>
+      <span><b>Training length and mix:</b> the original's step count, all of both data sets. The paper's may differ. Ego-Exo4D is a quarter of the mix, so the model saw each Ego-Exo4D clip about a quarter as often as the original did.</span>
       <span><b>Scored window:</b> the whole 8 s for generation and reconstruction, the last 6 s for forecasting. The whole clip was chosen because generation then lands near the paper on both data sets; forecasting and reconstruction do not confirm it.</span>
       <span><b>One sample per clip.</b> The spread over samples and seeds is not measured for this model.</span></div></details>
   </div>
