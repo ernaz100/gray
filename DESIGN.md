@@ -2868,3 +2868,28 @@ whole clip 33.7 → 34.6. Replica, 216 starts (goes into something / comes withi
 On recordings steerv2 is 1 cm behind throughout. In Replica it walks 10 to 25 % further, and with that both goes into more
 and reaches the object more often; one seed each, so differences of ten starts are within what steerv1-fixed showed for a
 retraining. No sign that the view helps as a training signal.
+
+### Why steerv2 did not foresee the view: the pure-noise case was hardly trained (9 Dec 2026, `runs/steerv2-expect`, `steer2.py --expect`)
+
+The user's question: the comparator could do this (`compare-v2`, 22 Nov: 0.53 over 5 s against copying 1.07). Checks on the
+1,024 held-out moments, 1 frame seen:
+
+- Neighbouring frames nearly give the view: the mean of the two neighbours' class tokens is 0.10 off, the frame before 0.16.
+- steerv2 does not use them: a frame at pure noise with every other unseen view given clean scores 0.50 (others at pure noise 0.91).
+- `FrameLevels` draws levels near 0 and 1 eight times as often as middle ones and weights by the inverse, so a frame at
+  pure noise has a loss weight of 0.12 against 1.9 in the middle; 5 % of samples have all frames near pure noise.
+
+Test: `--expect 0.5`, half of the second steps with body and unseen views at pure noise and weight 1 (the one-pass read,
+trained as such). 20,000 steps, otherwise as steerv2. One pass along the recorded head path, held out, 1 / 30 frames seen:
+0.61 / 0.54 (steerv2 after 80,000 steps: 0.91 / 0.86). By distance ahead, 1 frame seen (`views.json`):
+
+| held out | 0 to 1 s | 1 to 2 s | 2 to 3 s | 3 to 5 s |
+|---|---|---|---|---|
+| one pass | 0.45 | 0.59 | 0.65 | 0.69 |
+| sampled with the body, 20 steps | 0.63 | 0.84 | 0.92 | 0.99 |
+| repeating the last seen view | 0.57 | 1.02 | 1.24 | 1.38 |
+
+Training moments: one pass 0.40 / 0.53 / 0.57 / 0.61, so a gap opens. The cause was the objective, not the class token. The
+sampled view is still worse than repeating in the first second. At 20,000 steps head path and body are behind (68.5 / 42.1 cm,
+pelvis 8.5 cm; steerv2 at step 20,000: 70.4 / 43.7, 10.8), as expected this early. Not tested: the full 80,000 steps, other
+shares, all moments as `compare-v2` had.

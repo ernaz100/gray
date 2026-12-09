@@ -71,7 +71,7 @@ def views_of(batch: dict, stats: dict) -> torch.Tensor:
 
 
 def flow_loss(model: Steer2, batch: dict, stats: dict, levels: steer.FrameLevels, text_drop: float = 0.0, generator: torch.Generator | None = None,
-              amp: bool = False, weight: float = 1.0) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+              amp: bool = False, weight: float = 1.0, expect: float = 0.0) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """The loss of a batch and its parts: the head steps', and the second steps' body and view (nan if the batch has none)."""
     head, body, shown = steer.values(batch, stats)
     view = views_of(batch, stats)
@@ -82,7 +82,8 @@ def flow_loss(model: Steer2, batch: dict, stats: dict, levels: steer.FrameLevels
     head_step = (batch["seen"] < head.shape[1]) & ((draw(size) < steer.HEAD_SHARE) | ~known)
     second = ~head_step & known
     head_level = torch.where(shown | ~head_step[:, None], 1.0, draw(size, 1))
-    body_level = torch.where(head_step[:, None], 0.0, levels.draw(size, device))
+    plain = second & (draw(size) < expect)  # the one-pass read, trained as such: body and unseen views at pure noise
+    body_level = torch.where((head_step | plain)[:, None], 0.0, levels.draw(size, device))
     view_level = torch.where(shown, 1.0, body_level)  # a seen view is clean; an unseen one shares its frame's body level
     mix = lambda x, level: (1 - level[..., None]) * noise(x) + level[..., None] * x  # noqa: E731
     text_valid = batch["text_valid"] & (draw(size) >= text_drop)[:, None]
@@ -91,7 +92,7 @@ def flow_loss(model: Steer2, batch: dict, stats: dict, levels: steer.FrameLevels
                                                    batch["text"], text_valid, batch["patches"])
     made = (head_step[:, None] & ~shown).float()
     head_loss = (((guess_head.float() - head) ** 2).mean(-1) * made).sum() / made.sum().clamp_min(1)
-    weights = levels.weights(body_level) * second[:, None]
+    weights = torch.where(plain[:, None], 1.0, levels.weights(body_level)) * second[:, None]
     body_loss = (((guess_body.float() - body) ** 2).mean(-1) * weights).sum() / (second.sum() * body.shape[1]).clamp_min(1)
     ahead = (second[:, None] & ~shown).float()
     view_loss = (((guess_view.float() - view) ** 2).mean(-1) * weights * ahead).sum() / ahead.sum().clamp_min(1)
@@ -189,6 +190,7 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=2e-4)
     parser.add_argument("--warmup", type=int, default=2000)
     parser.add_argument("--weight", type=float, default=1.0, help="of the view's loss")
+    parser.add_argument("--expect", type=float, default=0.0, help="share of the second steps with body and unseen views at pure noise: the one-pass read, trained directly")
     parser.add_argument("--eval-every", type=int, default=5000)
     parser.add_argument("--save-every", type=int, default=1000)
     parser.add_argument("--val-moments", type=int, default=1024)
@@ -258,7 +260,7 @@ def main() -> None:
     model.train()
     while step < args.steps:
         for batch in loader:
-            parts = dict(zip(("loss", "head", "body", "view"), flow_loss(model, to_device(batch, device), stats, levels, 0.1, amp=True, weight=args.weight)))
+            parts = dict(zip(("loss", "head", "body", "view"), flow_loss(model, to_device(batch, device), stats, levels, 0.1, amp=True, weight=args.weight, expect=args.expect)))
             optimizer.zero_grad(set_to_none=True)
             parts["loss"].backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
