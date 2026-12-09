@@ -2823,3 +2823,32 @@ from frame to frame at 30 per second, mean over joints:
 Better, not seamless; why the first generated frame still steps twice as far is not found (4 sampling steps; more are untried).
 By the body's pelvis 29 of 216 go into something (30 without), 48 come within 1 m of the object (49). The videos on the page
 use the handed-over body. Not done: the same in `steer_as_uem.py --chain`, and per plan in the loop.
+
+### steerv2 trained: the head path is unchanged, the views are barely foreseen (9 Dec 2026, `runs/steerv2`, `gray/steer2_views.py`)
+
+80,000 steps on the workstation in 4 h 05 min (batch 128, as steerv1; 27.7 M parameters). The 1,024 held-out moments of steerv1's
+report, one sample each, 20 steps:
+
+| held out | steerv1 | steerv2 |
+|---|---|---|
+| head path from 1 frame | 62.2 cm | 61.6 cm |
+| head path from 30 frames | 36.8 cm | 37.2 cm |
+| pelvis, all frames seen | 7.2 cm | 7.5 cm |
+| pose latent, all frames seen | 0.696 | 0.730 |
+
+As a training signal the view does nothing for the head path and costs the body a little.
+
+The views of the unseen frames along the recorded head path, squared error per number (always saying the average view: 1.0),
+by how far the frame is after the last seen one (`views.json`; training moments give the same within 0.03 to 0.1):
+
+| held out, 1 frame seen | 0 to 1 s | 1 to 2 s | 2 to 3 s | 3 to 5 s |
+|---|---|---|---|---|
+| one pass from pure noise (the average view to expect) | 0.67 | 0.89 | 0.96 | 1.01 |
+| sampled with the body, 20 steps | 0.70 | 1.05 | 1.18 | 1.26 |
+| repeating the last seen view | 0.57 | 1.02 | 1.24 | 1.38 |
+
+With 30 frames seen: one pass 0.72 / 0.92 / 0.95, sampled 0.67 / 1.01 / 1.14, repeating 0.57 / 1.02 / 1.22. So within the
+next second the model's view is worse than repeating the last seen one, and beyond 2 s it knows hardly more than the average
+view. Training and held-out moments are alike, so this is not memorising; the 64-moment test showed the model can produce
+views it has memorised (0.09). Open: whether a class token a second ahead can be foreseen at all from one view and a head
+path, or whether this model fails to learn it (it does not even learn to copy the last seen view for the next frames).

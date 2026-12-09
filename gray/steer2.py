@@ -34,7 +34,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, Subset
 
-from gray import steer
+from gray import frames, steer
 from gray.features import RATE, time_embedding
 from gray.joint import level_embedding, to_device
 from gray.moments import collate
@@ -102,7 +102,8 @@ def flow_loss(model: Steer2, batch: dict, stats: dict, levels: steer.FrameLevels
 
 @torch.no_grad()
 def sample(model: Steer2, batch: dict, stats: dict, head_steps: int = 20, body_steps: int = 20, head_noise: float = 1.0, body_noise: float = 1.0,
-           generator: torch.Generator | None = None, amp: bool = False, text: tuple[torch.Tensor, torch.Tensor] | None = None) -> tuple[torch.Tensor, ...]:
+           generator: torch.Generator | None = None, amp: bool = False, text: tuple[torch.Tensor, torch.Tensor] | None = None,
+           known_body: tuple[torch.Tensor, torch.Tensor] | None = None) -> tuple[torch.Tensor, ...]:
     """One generated sample each, as gray.steer.sample: head poses and body in metres, anchored at the last seen frame; then the
     views (B, L, 384) as DINOv3 class tokens (the seen frames keep theirs), and the average view to expect per frame along the
     generated head path (one pass from pure noise)."""
@@ -124,10 +125,14 @@ def sample(model: Steer2, batch: dict, stats: dict, head_steps: int = 20, body_s
             x = torch.where(shown[..., None], head, x + (guess - x) / (1 - step / head_steps) / head_steps)
     expected = torch.where(shown[..., None], view, run(x, clean, blank, nothing, hidden_view, seen)[2])
     y, v = noise(body) * body_noise, torch.where(shown[..., None], view, noise(view) * body_noise)
+    kept = torch.zeros_like(shown) if known_body is None else known_body[1]
+    if known_body is not None:  # as gray.steer.sample: these frames of the body stay clean at level 1
+        given = torch.cat([known_body[0][..., :32], frames.anchor_root(known_body[0][..., 32:], batch["pose"], batch["seen"] - 1)], dim=-1)
+        y = torch.where(kept[..., None], (given - stats["body_mean"]) / stats["body_std"], y)
     for step in range(body_steps):  # body and views along the finished head path
         level = torch.full_like(seen, step / body_steps)
-        _, guess_body, guess_view = run(x, clean, y, level, v, torch.where(shown, 1.0, level))
-        y = y + (guess_body - y) / (1 - step / body_steps) / body_steps
+        _, guess_body, guess_view = run(x, clean, y, torch.where(kept, 1.0, level), v, torch.where(shown, 1.0, level))
+        y = torch.where(kept[..., None], y, y + (guess_body - y) / (1 - step / body_steps) / body_steps)
         v = torch.where(shown[..., None], view, v + (guess_view - v) / (1 - step / body_steps) / body_steps)
     back = lambda value: value * stats["image_std"] + stats["image_mean"]  # noqa: E731
     return x * stats["head_std"] + stats["head_mean"], y * stats["body_std"] + stats["body_mean"], back(v), back(expected)

@@ -275,6 +275,10 @@ def sample(model: Steer, batch: dict, stats: dict, head_steps: int = 20, body_st
     ``head_noise``, ``body_noise``: the starting noise of each part is multiplied by this. ``text``: other text features and
     their mask in place of the batch's own.
     """
+    if hasattr(model, "view_out"):  # steerv2: the same call, its views left out
+        from gray import steer2
+
+        return steer2.sample(model, batch, stats, head_steps, body_steps, head_noise, body_noise, generator, amp, text, known_body)[:2]
     head, body, shown = values(batch, stats)
     words, valid = (batch["text"], batch["text_valid"]) if text is None else text
     noise = lambda x: torch.randn(x.shape, generator=generator, device=x.device)  # noqa: E731
@@ -364,6 +368,10 @@ def load(folder: Path, device: str) -> tuple[Steer, dict, dict]:
     """A trained model from its run folder, the statistics of its values, and its configuration."""
     saved = torch.load(folder / "last.pt", map_location=device)
     config = saved["config"]
+    if config.get("model") == "steer2":  # steerv2 (gray/steer2.py): its own class; ``sample`` here hands over to its sampler
+        from gray import steer2
+
+        return steer2.load(folder, device)
     model = build(config).to(device)
     model.load_state_dict(saved["model"])
     return model.eval(), {key: value.to(device) for key, value in saved["stats"].items()}, config
