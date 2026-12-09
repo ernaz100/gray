@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -115,6 +116,25 @@ def encode(name: str, nows: np.ndarray, args, model, device: str) -> dict:
     return result
 
 
+def claim(folder: Path, stale: float = 1800.0) -> bool:
+    """Mark a recording as being worked on, so that jobs running side by side do not write the same files.
+    A claim older than ``stale`` seconds is from a job that was stopped and is taken over."""
+    folder.mkdir(parents=True, exist_ok=True)
+    mark = folder / "claim"
+    for _ in range(2):
+        try:
+            os.close(os.open(mark, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            return True
+        except FileExistsError:
+            try:
+                if time.time() - mark.stat().st_mtime < stale:
+                    return False
+                mark.unlink()
+            except FileNotFoundError:
+                pass
+    return False
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("sequences", nargs="*", help="default: every recording with a moment of the navigation subset")
@@ -129,6 +149,7 @@ def main() -> None:
     parser.add_argument("--batch", type=int, default=8, help="moments per pass")
     parser.add_argument("--time", action="store_true", help="also record the encoding time per clip length, and print the totals to expect")
     parser.add_argument("--redo", action="store_true")
+    parser.add_argument("--minutes", type=float, default=None, help="the job's time limit: a recording that would not finish within it is left for another job")
     args = parser.parse_args()
 
     from transformers import AutoModel
@@ -142,14 +163,24 @@ def main() -> None:
     for name, now in zip(table["sequence"][table["subset"]].tolist(), table["now"][table["subset"]].tolist()):
         by_sequence.setdefault(name, []).append(now)
     total = sum(len(v) for v in by_sequence.values())
-    names = args.sequences or sorted(by_sequence)[args.part :: args.parts]
+    everyone = sorted(by_sequence)
+    own = everyone[args.part :: args.parts]
+    names = args.sequences or own + [n for n in everyone if n not in set(own)]  # its own part first, then what others have not done
+    started = time.time()
     print(f"{len(names)} recordings on {device}; {CLIPS} clips per moment, up to {LONGEST} frames; {total:,d} moments in {len(by_sequence)} recordings in all", flush=True)
     results = []
     for i, name in enumerate(names):
         finished = args.out / name / "meta.json"
         if finished.exists() and not args.redo and json.loads(finished.read_text())["complete"]:
             continue
+        if args.minutes is not None:  # about 100 s to read a video of 18,000 frames, 2.5 s per moment
+            need = len(np.load(args.cache / name / "dino.npy", mmap_mode="r")) / 18000 * 100 + len(by_sequence.get(name, [])) * 2.5 + 45
+            if time.time() - started + need > args.minutes * 60:
+                continue
+        if not claim(args.out / name):
+            continue
         r = encode(name, np.array(by_sequence.get(name, []), dtype=np.int64), args, model, device)
+        (args.out / name / "claim").unlink(missing_ok=True)
         results.append(r)
         print(f"{i + 1}/{len(names)} {name}: {r['moments']:,d} moments in {r['seconds']} s ({r['encoding_seconds']} s encoding), {r['bytes'] / 1e6:.0f} MB", flush=True)
         if args.time:
