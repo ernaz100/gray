@@ -2724,3 +2724,45 @@ Replica, 216 starts, rule of 2 Dec (goes into something / pelvis within 1 m of t
 Shifted starts are a small gain: generation 3.5 cm, forecasting 1.6 cm, and in Replica fewer starts into something in three
 of four settings and more that reach the object. Not measured: how far these numbers move between draws. The table of
 `steer_as_uem.py --others` fails on another steer run's folder (clip order); each run's table was printed on its own.
+
+`steerv1-fixed` is archived (user, 9 Dec): shifted starts are a small training detail, not followed further.
+
+### steerv1 on its training data (9 Dec 2026, workstation, `gray/steer_fit.py`)
+
+The report of training on 1,024 training moments and on the 1,024 held-out ones, scored alike (window at the sentence
+start, one sample per moment, 20 steps from full noise, same seed; `runs/steerv1/fit.json`):
+
+| | training moments | held-out moments |
+|---|---|---|
+| head path from 1 seen frame | 59.3 cm | 62.2 cm |
+| the same, moments that go 1 m or further | 75.2 cm | 77.8 cm |
+| head path from 30 seen frames | 33.7 cm | 36.8 cm |
+| pelvis along the generated path, from 1 / 30 frames | 56.1 / 22.0 cm | 58.1 / 23.4 cm |
+| all frames seen: pelvis | 6.9 cm | 7.2 cm |
+| all frames seen: pose latent (in standard deviations) | 0.700 | 0.696 |
+| loss, 30 frames seen: head / body | 0.074 / 0.060 | 0.094 / 0.045 |
+
+The model does not know its training data better than new homes: 3 cm of 60 on the head path, nothing on the body. It has
+not memorised; the error is that of one drawn sample against one recorded future, on both sets. (The body loss differs the
+other way; the two sets are different moments, and one draw of noise levels each.)
+
+### steerv2, a first test: the expected class token as one more output (9 Dec 2026, workstation, `gray/steer2.py`)
+
+Not an agreed design; a test that the trunk can carry it. steerv1 plus one output per frame: the DINOv3 class token the
+camera should show there (384 numbers, standardized) and a log variance for each. Trained in the body steps, where the head
+path is clean on every frame, with the Gaussian likelihood of the real class token on the unseen frames; read in one pass
+(head path clean, body at pure noise). 27.5 M parameters. `Steer.forward` was split into `hidden` and the two outputs for this.
+
+Fit on 64 training moments, 4,000 steps of batch 64 (6 min), scored on the same 64 (`runs/steer2-tiny64/log.json`):
+
+| | step 1,000 | step 4,000 | steerv1, all data |
+|---|---|---|---|
+| head path from 1 / 30 seen frames | 12.9 / 11.5 cm | 4.8 / 5.8 cm | 59.3 / 33.7 cm |
+| all frames seen: pelvis, pose latent | 9.2 cm, 0.197 | 8.2 cm, 0.114 | 6.9 cm, 0.700 |
+| expectation error from 1 / 30 frames (average view 1.0; repeating the last seen view 1.11 / 1.00) | 0.221 / 0.177 | 0.058 / 0.034 | |
+| cosine with the real class token | 0.918 / 0.936 | 0.979 / 0.988 | |
+
+It fits: head path, pose and expectation go to near zero on 64 moments with all three losses at once. Two things to look at:
+the pelvis stays at 8 cm (no better than on all data, while the pose latent is memorised), and the expectation is too sure
+(error 1.3 to 1.4 times its stated variance). Open: the architecture (see STATUS), the weight of the new loss, whether it
+generalises (compare-v2 is the earlier measure), the test with the full data.

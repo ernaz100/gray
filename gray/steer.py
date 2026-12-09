@@ -202,10 +202,15 @@ class Steer(nn.Module):
         self.norm = nn.LayerNorm(width)
         self.head_out, self.body_out = nn.Linear(width, HEAD), nn.Linear(width, BODY)
 
-    def forward(self, head: torch.Tensor, head_level: torch.Tensor, body: torch.Tensor, body_level: torch.Tensor, image: torch.Tensor, shown: torch.Tensor,
-                text: torch.Tensor, text_valid: torch.Tensor, patches: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, *given: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """As ``hidden`` -> the clean head (B, L, 9) and body (B, L, 36)."""
+        hidden = self.hidden(*given)
+        return self.head_out(hidden), self.body_out(hidden)
+
+    def hidden(self, head: torch.Tensor, head_level: torch.Tensor, body: torch.Tensor, body_level: torch.Tensor, image: torch.Tensor, shown: torch.Tensor,
+               text: torch.Tensor, text_valid: torch.Tensor, patches: torch.Tensor) -> torch.Tensor:
         """head (B, L, 9) and body (B, L, 36), each mixed with noise at its level (B, L); image (B, L, 384) and shown (B, L), the
-        frames that were seen; text (B, S, 768), text_valid (B, S); patches (B, 49, 384) -> the clean head (B, L, 9) and body (B, L, 36)."""
+        frames that were seen; text (B, S, 768), text_valid (B, S); patches (B, 49, 384) -> what the frame tokens end as (B, L, width)."""
         size, length, device = head.shape[0], head.shape[1], head.device
         clock = self.time_in(time_embedding(torch.arange(length, device=device)[None] / RATE, self.width))
         tokens = (self.head_in(head) + self.head_level(level_embedding(head_level)) + self.body_in(body) + self.body_level(level_embedding(body_level))
@@ -215,8 +220,7 @@ class Steer(nn.Module):
         valid = torch.where(has_text[:, None], text_valid, torch.arange(text.shape[1], device=device)[None] == 0)  # one placeholder token without text
         cells = self.patch_in(patches) + self.patch_where + self.kind[2]
         padding = torch.cat([torch.zeros(size, length, dtype=torch.bool, device=device), ~valid, torch.zeros(size, cells.shape[1], dtype=torch.bool, device=device)], dim=1)
-        hidden = self.norm(self.blocks(torch.cat([tokens, words.to(tokens.dtype), cells.to(tokens.dtype)], dim=1), src_key_padding_mask=padding)[:, :length])
-        return self.head_out(hidden), self.body_out(hidden)
+        return self.norm(self.blocks(torch.cat([tokens, words.to(tokens.dtype), cells.to(tokens.dtype)], dim=1), src_key_padding_mask=padding)[:, :length])
 
 
 def anchored(batch: dict) -> tuple[torch.Tensor, torch.Tensor]:

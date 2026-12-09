@@ -21,7 +21,7 @@ Related, also open:
 
 - [x] **Shifted starts** (9 Dec): `steerv1-fixed` against steerv1, DESIGN.md "steerv1-fixed". Shifting is a small gain: generation
   over 8 s 50.6 against 54.1 cm, forecasting 2 to 8 s 41.5 against 43.1; Replica every 1 s with 4 s seen 30 against 33 starts into
-  something, 49 against 37 reach the object. `steerv1-vjepa` cannot shift (its clips are precomputed), so it is compared with `steerv1-fixed`.
+  something, 49 against 37 reach the object. `steerv1-vjepa` cannot shift (its clips are precomputed), so it is compared with `steerv1-fixed`. Archived (user, 9 Dec): a small training detail.
 - [ ] **All time slices of the V-JEPA clip**, not only the newest (up to 37 x 64 grid tokens, or pooled).
 - [ ] **V-JEPA at 7.5 frames per second** (every second frame): a quarter of the extraction cost for long clips.
 
