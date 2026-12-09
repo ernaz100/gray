@@ -76,11 +76,11 @@ class Clips(Moments):
     of frame ``seen`` - 1, "seen" (the N of this sample: drawn as in training if ``seen`` is None), "body_known", the text.
     """
 
-    def __init__(self, *args, seen: int | None = None, **keywords) -> None:
+    def __init__(self, *args, seen: int | None = None, vjepa: Path | None = None, **keywords) -> None:
         super().__init__(*args, **keywords)
-        self.seen = seen
-        if self.patches is None or self.body is None:
-            raise ValueError("steerv1 needs the image grids (gray/patches.py) and the body tracks (gray/body.py)")
+        self.seen, self.vjepa = seen, vjepa
+        if (self.patches is None and vjepa is None) or self.body is None:
+            raise ValueError("steerv1 needs the image grids (gray/patches.py, or gray/vjepa_seen.py) and the body tracks (gray/body.py)")
 
     def item(self, index: int, shift: int = 0) -> dict[str, torch.Tensor]:
         row = int(self.rows[index])
@@ -97,19 +97,30 @@ class Clips(Moments):
             text = (self.t5 if self.text == "t5" else self.cache) / name
             self._open[name] = {"pose": track["pose"], "valid": track["valid"], "image": np.load(self.images / name / "dino.npy", mmap_mode="r"),
                                 "text": np.load(text / ("text_sentence.npy" if self.text == "sentence" else "text_tokens.npy"), mmap_mode="r"),
-                                "length": np.load(text / "text_lengths.npy"), "rows": np.load(self.patches / name / "rows.npy"),
-                                "grid": np.load(self.patches / name / "patches.npy", mmap_mode="r"), "body": dict(np.load(self.body / f"{name}.npz"))}
+                                "length": np.load(text / "text_lengths.npy"), "body": dict(np.load(self.body / f"{name}.npz"))}
+            if self.vjepa is not None:  # per moment a grid for each number of seen frames (gray/vjepa_seen.py)
+                self._open[name] |= {"nows": np.load(self.vjepa / name / "nows.npy"), "grid": np.load(self.vjepa / name / "grids.npy", mmap_mode="r")}
+            else:
+                self._open[name] |= {"rows": np.load(self.patches / name / "rows.npy"), "grid": np.load(self.patches / name / "patches.npy", mmap_mode="r")}
         a = self._open[name]
-        at = int(a["rows"][now + seen - 1])
-        if at < 0:
-            raise KeyError(f"{name}, frame {now + seen - 1}: no image grid in {self.patches}")
+        if self.vjepa is not None:
+            moment = int(np.searchsorted(a["nows"], now))
+            if moment >= len(a["nows"]) or a["nows"][moment] != now:
+                raise KeyError(f"{name}, frame {now}: no moment starts here in {self.vjepa}")
+            clips = a["grid"].shape[1]
+            grid = a["grid"][moment, 0 if seen == 1 else min(seen // 2, clips - 1)]  # clip k: the first 2k frames; clip 0: one frame
+        else:
+            at = int(a["rows"][now + seen - 1])
+            if at < 0:
+                raise KeyError(f"{name}, frame {now + seen - 1}: no image grid in {self.patches}")
+            grid = a["grid"][at]
         span, b = slice(now, now + FRAMES), a["body"]
         tensor = lambda values: torch.from_numpy(np.array(values, dtype=np.float32))  # noqa: E731
         body = np.concatenate([b["latent"][span], b["pelvis"][span][:, [0, 2]], np.sin(b["yaw"][span])[:, None], np.cos(b["yaw"][span])[:, None]], axis=1)
         known = len(body) == FRAMES and bool(b["valid"][span].all()) and bool(a["valid"][span].all())
         if len(body) < FRAMES:  # the motion capture ends before the track does
             body = np.concatenate([body, np.zeros((FRAMES - len(body), BODY), dtype=body.dtype)])
-        return {"pose": tensor(a["pose"][span]), "image": tensor(a["image"][span]), "patches": tensor(a["grid"][at]), "body": tensor(np.nan_to_num(body)),
+        return {"pose": tensor(a["pose"][span]), "image": tensor(a["image"][span]), "patches": tensor(grid), "body": tensor(np.nan_to_num(body)),
                 "body_known": torch.tensor(known), "seen": torch.tensor(seen), "row": torch.tensor(row), "now": torch.tensor(now),
                 "text": tensor(a["text"][sentence][None] if self.text == "sentence" else a["text"][sentence, : a["length"][sentence]])}
 
@@ -165,19 +176,26 @@ class FrameLevels:
 class Steer(nn.Module):
     """A transformer over 75 frame tokens, the text tokens and the 49 cells of the image grid of the last seen frame."""
 
-    def __init__(self, width: int = 512, layers: int = 8, heads: int = 8, text_dim: int = 768, image_dim: int = 384, cells: int = 49) -> None:
+    def __init__(self, width: int = 512, layers: int = 8, heads: int = 8, text_dim: int = 768, image_dim: int = 384, cells: int = 49,
+                 grid_dim: int | None = None, frame_images: bool = True) -> None:
+        """``frame_images`` False (steerv1-vjepa): a seen frame has no image vector of its own, only a mark that it was seen;
+        the grid (``cells`` of ``grid_dim`` numbers) is then the only picture input."""
         super().__init__()
-        self.width = width
+        self.width, self.frame_images = width, frame_images
+        grid_dim = grid_dim or image_dim
         self.head_in, self.body_in = nn.Linear(HEAD, width), nn.Linear(BODY, width)
         self.head_level = nn.Sequential(nn.Linear(256, width), nn.SiLU(), nn.Linear(width, width))
         self.body_level = nn.Sequential(nn.Linear(256, width), nn.SiLU(), nn.Linear(width, width))
-        self.image_in = nn.Sequential(nn.LayerNorm(image_dim), nn.Linear(image_dim, width))
+        if frame_images:
+            self.image_in = nn.Sequential(nn.LayerNorm(image_dim), nn.Linear(image_dim, width))
+        else:
+            self.was_seen = nn.Parameter(torch.randn(width) * 0.02)
         self.no_image = nn.Parameter(torch.randn(width) * 0.02)
         self.time_in = nn.Linear(width, width)
         self.kind = nn.Parameter(torch.randn(3, width) * 0.02)  # frame, text, image grid
         self.text_in = nn.Sequential(nn.LayerNorm(text_dim), nn.Linear(text_dim, width))
         self.no_text = nn.Parameter(torch.randn(width) * 0.02)
-        self.patch_in = nn.Sequential(nn.LayerNorm(image_dim), nn.Linear(image_dim, width))
+        self.patch_in = nn.Sequential(nn.LayerNorm(grid_dim), nn.Linear(grid_dim, width))
         self.patch_where = nn.Parameter(torch.randn(cells, width) * 0.02)
         layer = nn.TransformerEncoderLayer(width, heads, 4 * width, dropout=0.0, activation="gelu", batch_first=True, norm_first=True)
         self.blocks = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
@@ -191,7 +209,7 @@ class Steer(nn.Module):
         size, length, device = head.shape[0], head.shape[1], head.device
         clock = self.time_in(time_embedding(torch.arange(length, device=device)[None] / RATE, self.width))
         tokens = (self.head_in(head) + self.head_level(level_embedding(head_level)) + self.body_in(body) + self.body_level(level_embedding(body_level))
-                  + torch.where(shown[..., None], self.image_in(image), self.no_image) + clock + self.kind[0])
+                  + torch.where(shown[..., None], self.image_in(image) if self.frame_images else self.was_seen, self.no_image) + clock + self.kind[0])
         has_text = text_valid.any(dim=1)
         words = torch.where(has_text[:, None, None], self.text_in(text) + self.kind[1], self.no_text)
         valid = torch.where(has_text[:, None], text_valid, torch.arange(text.shape[1], device=device)[None] == 0)  # one placeholder token without text
@@ -318,11 +336,18 @@ def report(r: dict[str, float]) -> str:
     return "\n".join(lines)
 
 
+def build(config: dict) -> Steer:
+    """The model of a configuration: with ``vjepa`` set, an 8 x 8 grid of 1024 numbers and no image vector per frame."""
+    if config.get("vjepa") not in (None, "None"):
+        return Steer(config["width"], config["layers"], config["heads"], cells=64, grid_dim=1024, frame_images=False)
+    return Steer(config["width"], config["layers"], config["heads"])
+
+
 def load(folder: Path, device: str) -> tuple[Steer, dict, dict]:
     """A trained model from its run folder, the statistics of its values, and its configuration."""
     saved = torch.load(folder / "last.pt", map_location=device)
     config = saved["config"]
-    model = Steer(config["width"], config["layers"], config["heads"]).to(device)
+    model = build(config).to(device)
     model.load_state_dict(saved["model"])
     return model.eval(), {key: value.to(device) for key, value in saved["stats"].items()}, config
 
@@ -333,7 +358,10 @@ def main() -> None:
     parser.add_argument("--tracks", type=Path, default=Path("/ptmp/enazaren/gray/tracks"))
     parser.add_argument("--images", type=Path, default=Path("/ptmp/enazaren/gray/pinhole"))
     parser.add_argument("--body", type=Path, default=Path("/ptmp/enazaren/gray/body"))
-    parser.add_argument("--patches", type=Path, required=True, help="folder of gray/patches.py --all: the image grid of every frame")
+    parser.add_argument("--patches", type=Path, default=None, help="folder of gray/patches.py --all: the image grid of every frame")
+    parser.add_argument("--vjepa", type=Path, default=None, help="folder of gray/vjepa_seen.py: steerv1-vjepa, whose only picture input is the V-JEPA 2 grid "
+                        "of the clip of the seen frames (no DINOv3; the starts are not shifted)")
+    parser.add_argument("--fixed-starts", action="store_true", help="do not shift the start of a training window by -5 to +15 frames (the control for --vjepa)")
     parser.add_argument("--text", choices=("tokens", "sentence", "t5"), default="tokens", help="the sentence as CLIP's output per word piece, as CLIP's one sentence vector, or as T5's output per word piece (needs --t5)")
     parser.add_argument("--t5", type=Path, default=None, help="folder of gray/t5.py, for --text t5")
     parser.add_argument("--cache", type=Path, default=CACHE)
@@ -364,8 +392,8 @@ def main() -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     amp = args.amp and device == "cuda"
 
-    data = dict(listing=args.moments, tracks=args.tracks, images=args.images, cache=args.cache, patches=args.patches, body=args.body, text=args.text, t5=args.t5)
-    training = Clips(**data, held=False, jitter=True)
+    data = dict(listing=args.moments, tracks=args.tracks, images=args.images, cache=args.cache, patches=args.patches, body=args.body, text=args.text, t5=args.t5, vjepa=args.vjepa)
+    training = Clips(**data, held=False, jitter=not (args.fixed_starts or args.vjepa))
     tasks = {task: Clips(**data, held=True, seen=seen) for task, seen in TASKS.items()}
     count = len(tasks["one"])
     print(f"{len(training):,d} training moments, {count:,d} held-out moments, device {device}", flush=True)
@@ -391,7 +419,7 @@ def main() -> None:
         stats = {"head_mean": head.mean((0, 1)), "head_std": head.std((0, 1)).clamp_min(1e-2), "body_mean": body.mean((0, 1)), "body_std": body.std((0, 1)).clamp_min(1e-2)}
         stats = {key: value.to(device) for key, value in stats.items()}
 
-    model = Steer(args.width, args.layers, args.heads).to(device)
+    model = build(vars(args)).to(device)
     print(f"{sum(p.numel() for p in model.parameters()) / 1e6:.1f} M parameters", flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda s: min(1.0, (s + 1) / args.warmup) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
