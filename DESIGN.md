@@ -2691,3 +2691,36 @@ walked it gets the ones there are.
 **Viper** (8 Dec, asked by the owner): final checkpoint copied to `/ptmp/enazaren/gray/runs/steerv1/last.pt` (checksum equal to the
 workstation's; step 32,000 kept as `step-32000.pt`); `runs/steerv1-test` and `grids-moments` deleted; every other run moved to
 `/ptmp/enazaren/gray/archive/runs/` (old job scripts need that path). Baselines outside `gray/runs` and workstation runs not moved.
+
+### steerv1-fixed: steerv1 without shifted window starts (9 Dec 2026, trained on Viper, scored on the workstation)
+
+`steerv1-fixed` is steerv1 trained with `--fixed-starts`: every window starts at its moment's frame, not -5 to +15 frames
+around it. It is the control for `steerv1-vjepa`, whose precomputed clips allow no shifted starts. 80,000 steps as steerv1.
+
+Training's own held-out report (windows at unshifted starts): head path from 1 seen frame 59.5 cm (steerv1 62.2), from 30
+frames 35.6 (36.8), pelvis with all frames seen 7.2 (7.2).
+
+UniEgoMotion's protocol, 3,663 held-out clips, 8 s by chaining, 4 steps, noise 0.5 / 0.3, one draw per clip
+(`local/steer_fixed_tests.sh`; joint error / after alignment, cm):
+
+| | steerv1 | steerv1-fixed | EgoPriMo paper |
+|---|---|---|---|
+| reconstruction, whole clip | 13.1 / 6.9 | 13.2 / 6.9 | 17.60 / 7.54 |
+| generation, 0 to 4 s | 32.4 / 8.2 | 34.4 / 8.2 | |
+| generation, 4 to 8 s | 70.8 / 8.5 | 75.9 / 8.6 | |
+| generation, whole clip | 50.6 / 8.3 | 54.1 / 8.4 | 47.7 / 11.3 |
+| forecasting, 2 to 8 s | 41.5 / 8.2 | 43.1 / 8.3 | 45.6 / 11.1 |
+| forecasting, whole clip | 33.7 / 7.9 | 34.9 / 7.9 | |
+
+Replica, 216 starts, rule of 2 Dec (goes into something / pelvis within 1 m of the named object / metres walked):
+
+| | steerv1 | steerv1-fixed |
+|---|---|---|
+| one look, 5 s | 42 / 11 / 2.29 | 52 / 15 / 2.62 |
+| a new plan every 1 s, from one frame | 44 / 45 / 3.67 | 41 / 38 / 3.91 |
+| every 1 s, 2 s seen | 33 / 44 / 3.46 | 42 / 36 / 3.84 |
+| every 1 s, 4 s seen | 30 / 49 / 3.28 | 33 / 37 / 3.53 |
+
+Shifted starts are a small gain: generation 3.5 cm, forecasting 1.6 cm, and in Replica fewer starts into something in three
+of four settings and more that reach the object. Not measured: how far these numbers move between draws. The table of
+`steer_as_uem.py --others` fails on another steer run's folder (clip order); each run's table was printed on its own.

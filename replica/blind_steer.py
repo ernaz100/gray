@@ -159,16 +159,17 @@ def main() -> None:
     if renderer:
         renderer.close()
     label = "once" if once else f"every{args.every}" + (f"_seen{args.seen}" if args.seen > 1 else "")
+    stem = "steer" if args.run == "steerv1" else args.run  # another run's files carry its name
     if args.plans is not None:
-        np.savez_compressed(args.out / f"steer_{label}_plans.npz", start=np.array(list(kept)), made_at=np.stack([v[0] for v in kept.values()]),
+        np.savez_compressed(args.out / f"{stem}_{label}_plans.npz", start=np.array(list(kept)), made_at=np.stack([v[0] for v in kept.values()]),
                             plans=np.stack([v[1] for v in kept.values()]), track=np.stack([v[2] for v in kept.values()]))
-        print(f"wrote steer_{label}_plans.npz: {len(kept)} starts, {len(made_at)} plans each")
+        print(f"wrote {stem}_{label}_plans.npz: {len(kept)} starts, {len(made_at)} plans each")
         return
-    np.savez_compressed(args.out / f"steer_{label}.npz", joints=joints_out, skin=skin_out, track=track_out, vertices=mesh.vertices.astype(np.float32), faces=mesh.faces,
+    np.savez_compressed(args.out / f"{stem}_{label}.npz", joints=joints_out, skin=skin_out, track=track_out, vertices=mesh.vertices.astype(np.float32), faces=mesh.faces,
                         joints4=mesh.joints4, weights4=mesh.weights4.astype(np.float32), fps=30)
     travel = np.linalg.norm(np.diff(joints_out[:, :, 0, [0, 2]], axis=1), axis=-1).sum(1)
     gap = np.linalg.norm(joints_out[:, ::2, 15][:, :, [0, 2]] - track_out[:, :total, [0, 2]], axis=-1).mean()
-    print(f"wrote steer_{label}.npz; pelvis travels {travel.mean():.2f} m on average in {total / RATE:g} s; head joint to camera, seen from above {gap * 100:.0f} cm")
+    print(f"wrote {stem}_{label}.npz; pelvis travels {travel.mean():.2f} m on average in {total / RATE:g} s; head joint to camera, seen from above {gap * 100:.0f} cm")
 
 
 if __name__ == "__main__":
