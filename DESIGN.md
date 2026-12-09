@@ -2852,3 +2852,19 @@ next second the model's view is worse than repeating the last seen one, and beyo
 view. Training and held-out moments are alike, so this is not memorising; the 64-moment test showed the model can produce
 views it has memorised (0.09). Open: whether a class token a second ahead can be foreseen at all from one view and a head
 path, or whether this model fails to learn it (it does not even learn to copy the last seen view for the next frames).
+
+steerv2 scored as steerv1 was (planner sampling: 4 steps, starting noise 0.5 / 0.3). UniEgoMotion's protocol, 8 s by
+chaining, 3,663 clips, MPJPE / after alignment in cm, steerv1 → steerv2: reconstruction 13.1 / 6.9 → 13.2 / 6.9; generation,
+whole clip 50.6 / 8.3 → 51.9 / 8.6 (0 to 4 s 32.4 → 33.3, 4 to 8 s 70.8 → 72.6); forecasting 2 to 8 s 41.5 / 8.2 → 42.6 / 8.5,
+whole clip 33.7 → 34.6. Replica, 216 starts (goes into something / comes within 1 m of the object / metres travelled):
+
+| | steerv1 | steerv2 |
+|---|---|---|
+| one look, 5 s | 42 / 11 / 2.29 | 58 / 27 / 2.87 |
+| every 1 s | 44 / 45 / 3.67 | 53 / 55 / 4.05 |
+| every 1 s, 2 s seen | 33 / 44 / 3.46 | 35 / 55 / 4.01 |
+| every 1 s, 4 s seen | 30 / 49 / 3.28 | 36 / 44 / 3.64 |
+
+On recordings steerv2 is 1 cm behind throughout. In Replica it walks 10 to 25 % further, and with that both goes into more
+and reaches the object more often; one seed each, so differences of ten starts are within what steerv1-fixed showed for a
+retraining. No sign that the view helps as a training signal.
