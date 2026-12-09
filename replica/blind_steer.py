@@ -50,6 +50,7 @@ def main() -> None:
     parser.add_argument("--run", default="steerv1")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--plans", type=int, nargs="+", default=None, help="only these starts, and only their plans: every plan's head path, for blind_render.py (steer_<label>_plans.npz)")
     args = parser.parse_args()
     assert args.seen + args.every <= FRAMES or args.every >= FRAMES, "a plan has 75 frames: seen + every must fit"
     from data.nymeria import to_actionplan as ap
@@ -103,7 +104,8 @@ def main() -> None:
     track_out = np.zeros((count, total + 1, 9), np.float32)
     scene, renderer = None, None
     zero = torch.zeros(1, dtype=torch.long, device=device)
-    for i in range(count):
+    kept = {}  # start -> (the frame each plan was made at, the plans (P, 75, 9) in the track's frame, NaN where a plan has ended, the walked track)
+    for i in range(count) if args.plans is None else args.plans:
         name, pose0 = str(starts["scene"][i]), starts["pose"][i].astype(np.float64)
         text = words(str(starts["sentence"][i]))
         generator = torch.Generator(device=device).manual_seed(args.seed * 100003 + i)
@@ -121,12 +123,15 @@ def main() -> None:
                 renderer.close()
             scene, renderer = Scene(name), Wide(name)
         track, tokens, grids = [pose0], [token[0]], [grid[0]]
+        made_at, made = [], []
         while len(track) < total + 1:
             here, k = track[-1], min(len(track), args.seen)
             recent = np.stack(track[-k:])
             batch = given(as_tensor(np.concatenate([recent, np.repeat(here[None], FRAMES - k, 0)])), torch.stack(tokens[-k:] + [tokens[-1]] * (FRAMES - k)), grids[-1], text, k)
             path = steer.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True)[0]  # anchored at the last seen frame; the body of a plan is not used here
             plan = place(proper(path)[0, k:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2])
+            made_at.append(len(track) - 1)
+            made.append(np.concatenate([plan, np.full((FRAMES - len(plan), 9), np.nan)]))
             views = []
             for step in range(min(args.every, total + 1 - len(track))):
                 now = plan[step].copy()
@@ -136,6 +141,9 @@ def main() -> None:
             new_tokens, new_grids = encode(np.stack(views))
             tokens += list(new_tokens)
             grids += list(new_grids)
+        if args.plans is not None:
+            kept[i] = (np.array(made_at), np.stack(made).astype(np.float32), np.stack(track)[: total + 1].astype(np.float32))
+            continue
         walked, seen_tokens = as_tensor(np.stack(track)), torch.stack(tokens)  # (total + 1, 9), (total + 1, 384)
         parts = []
         for first in (0, total - FRAMES):  # two windows with every frame seen; frame 0 is the start
@@ -151,6 +159,11 @@ def main() -> None:
     if renderer:
         renderer.close()
     label = "once" if once else f"every{args.every}" + (f"_seen{args.seen}" if args.seen > 1 else "")
+    if args.plans is not None:
+        np.savez_compressed(args.out / f"steer_{label}_plans.npz", start=np.array(list(kept)), made_at=np.stack([v[0] for v in kept.values()]),
+                            plans=np.stack([v[1] for v in kept.values()]), track=np.stack([v[2] for v in kept.values()]))
+        print(f"wrote steer_{label}_plans.npz: {len(kept)} starts, {len(made_at)} plans each")
+        return
     np.savez_compressed(args.out / f"steer_{label}.npz", joints=joints_out, skin=skin_out, track=track_out, vertices=mesh.vertices.astype(np.float32), faces=mesh.faces,
                         joints4=mesh.joints4, weights4=mesh.weights4.astype(np.float32), fps=30)
     travel = np.linalg.norm(np.diff(joints_out[:, :, 0, [0, 2]], axis=1), axis=-1).sum(1)

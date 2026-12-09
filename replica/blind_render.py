@@ -20,8 +20,8 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 from blind_score import DEEP, to_scan_track, to_scan_uem
-from blind_starts import Wide
-from loop import Scene, camera_of
+from blind_starts import SIZE, Wide
+from loop import VIEW, Scene, camera_of
 from paths import LOCAL as L
 
 D = L / "data"
@@ -30,7 +30,8 @@ COLOUR = {"EgoPriMo": (0.92, 0.41, 0.10), "UniEgoMotion": (0.05, 0.50, 0.12), "O
           "steerv1, every 1 s, 4 s seen": (0.16, 0.47, 0.84)}
 OURS = {"Ours, looks again": "ours_loop.npz", "Ours, one look": "ours_once.npz", "steerv1, every 1 s, 4 s seen": "steer_every15_seen60.npz"}
 AGAIN = ("Ours, looks again", "steerv1, every 1 s, 4 s seen")  # these walk their own camera path and are given its views
-TITLE = {"steerv1, every 1 s, 4 s seen": "steerv1"}
+PLANS = {"steerv1, every 1 s, 4 s seen": "steer_every15_seen60_plans.npz"}  # every plan's head path (blind_steer.py --plans): drawn on the floor
+PLAN, WALKED = (255, 176, 0), (255, 255, 255)
 FONT = "/usr/share/fonts/google-noto/NotoSans-Regular.ttf"
 BOLD = "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"
 
@@ -42,12 +43,61 @@ def font(size: int, bold: bool = False):
         return ImageFont.load_default(size)
 
 
+def from_above(spec: dict) -> np.ndarray:
+    """The camera of blind_blender.py as world-from-camera (right, down, forward), and its focal length in pixels."""
+    eye, centre = np.array(spec["eye"]), np.array(spec["centre"])
+    look = (centre - eye) / np.linalg.norm(centre - eye)
+    right = np.cross(look, [0, 0, 1.0])
+    right /= np.linalg.norm(right)
+    camera = np.eye(4)
+    camera[:3, 0], camera[:3, 1], camera[:3, 2], camera[:3, 3] = right, np.cross(look, right), look, eye
+    return camera, spec["lens"] / 36 * spec["size"][0]
+
+
+def path_on(picture: Image.Image, points: np.ndarray, camera: np.ndarray, focal: float, colour: tuple, width: int, end: bool = False, faded: float = 1.0) -> None:
+    """Draw a path (N, 3) in the scan's frame into a picture taken by ``camera`` (world-from-camera; right, down, forward)."""
+    if len(points) < 2:
+        return
+    if faded < 1.0:  # drawn apart and laid over, part see-through, without the dark edge
+        layer = Image.new("RGB", picture.size)
+        mask = Image.new("L", picture.size, 0)
+        path_on(layer, points, camera, focal, colour, width)
+        path_on(mask, points, camera, focal, int(255 * faded), width)
+        picture.paste(layer, (0, 0), mask.point(lambda v: min(v, int(255 * faded))))
+        return
+    local = (points - camera[:3, 3]) @ camera[:3, :3]
+    near, (w, h) = 0.2, picture.size
+    draw = ImageDraw.Draw(picture)
+    pixel = lambda q: (w / 2 + focal * q[0] / q[2], h / 2 + focal * q[1] / q[2])  # noqa: E731
+    runs, run = [], []
+    for a, b in zip(local[:-1], local[1:]):
+        if a[2] < near and b[2] < near:
+            runs, run = runs + [run], []
+            continue
+        if a[2] < near:
+            a = a + (b - a) * (near - a[2]) / (b[2] - a[2])
+        if b[2] < near:
+            b = a + (b - a) * (near - a[2]) / (b[2] - a[2])
+        run = (run or [pixel(a)]) + [pixel(b)]
+    for run in runs + [run]:
+        if len(run) > 1:
+            for shade, wide in (((20, 20, 20) if isinstance(colour, tuple) else colour, width + max(width // 2, 2)), (colour, width)):
+                draw.line(run, fill=shade, width=wide, joint="curve")
+                for x, y in (run[0], run[-1]):
+                    draw.ellipse([x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2], fill=shade)
+    if end and local[-1][2] > near:
+        x, y = pixel(local[-1])
+        r = width * 1.6
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=colour, outline=(20, 20, 20), width=max(width // 3, 2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--model", choices=list(COLOUR), required=True)
     parser.add_argument("--starts", type=int, nargs="+", required=True)
     parser.add_argument("--seconds", type=float, default=8.0)
+    parser.add_argument("--keep", action="store_true", help="use the pictures from above that an earlier call drew (only the page changed)")
     args = parser.parse_args()
     starts = np.load(args.out / "starts.npz")
     notes = {r["start"]: r for r in json.loads((args.out / "blind.json").read_text())["clips"][args.model]}
@@ -59,6 +109,7 @@ def main() -> None:
         faces = uem["faces"]
         cloud = np.load(args.out / "uem_verts.npy", mmap_mode="r")
     count = int(args.seconds * RATE)
+    plans = np.load(args.out / PLANS[args.model]) if args.model in PLANS else None
     for i in args.starts:
         name = str(starts["scene"][i])
         scene = Scene(name)
@@ -103,16 +154,31 @@ def main() -> None:
         np.save(work / "verts.npy", verts.astype(np.float32))
         np.save(work / "faces.npy", faces)
         np.save(work / "inside.npy", inside)
-        (work / "scene.json").write_text(json.dumps({
+        spec = {
             "mesh": str(D / "replica" / name / "mesh.ply"), "cut": scene.floor + 1.75, "size": [880, 800], "lens": 30, "gamma": 1.0,
             "keep_lo": (centre - reach - 5).tolist() + [0], "keep_hi": (centre + reach + 5).tolist() + [0],
-            "eye": eye, "centre": [float(centre[0]), float(centre[1]), scene.floor + 0.6], "colour": COLOUR[args.model], "colour_in": (0.85, 0.05, 0.05)}))
-        subprocess.run(["blender", "-b", "-P", str(Path(__file__).with_name("blind_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
+            "eye": eye, "centre": [float(centre[0]), float(centre[1]), scene.floor + 0.6], "colour": COLOUR[args.model], "colour_in": (0.85, 0.05, 0.05)}
+        (work / "scene.json").write_text(json.dumps(spec))
+        if not (args.keep and len(list((work / "frames").glob("*.png"))) == len(verts)):
+            subprocess.run(["blender", "-b", "-P", str(Path(__file__).with_name("blind_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
 
         # what a camera on the head would show: the head joint, looking where the hips face, pitched as at the start
         renderer = Wide(name)
         first = np.asarray(Image.fromarray(starts["picture"][i]).resize((480, 480), Image.LANCZOS))
         pitch = math.asin(float(np.clip(-camera[2, 2], -1, 1)))  # downward tilt of the first view
+        on_floor = lambda poses: np.stack([poses[:, 0], -poses[:, 2], np.full(len(poses), scene.floor + 0.03)], axis=-1)  # noqa: E731
+        paths = None  # per frame: the path walked so far and what is left of the plan in force, both on the floor
+        if plans is not None:
+            row = int(np.flatnonzero(plans["start"] == i)[0])
+            made_at, plan, track = plans["made_at"][row], plans["plans"][row].astype(np.float64), plans["track"][row].astype(np.float64)
+            paths = []
+            for t in range(len(verts)):  # the picture of frame t is taken at track[t + 1]; plan p's step j is track[made_at[p] + 1 + j]
+                p = int(np.flatnonzero(made_at <= t)[-1])
+                ahead_of = plan[p][t - made_at[p] :]
+                ahead_of = ahead_of[~np.isnan(ahead_of[:, 0])]
+                older = [on_floor(np.concatenate([track[made_at[q] : made_at[q] + 1], plan[q][~np.isnan(plan[q][:, 0])]])) for q in range(p)]
+                paths.append((on_floor(track[: t + 2]), on_floor(np.concatenate([track[t + 1 : t + 2], ahead_of[1:]])), older))
+        focal_own = SIZE / 2 / math.tan(math.radians(VIEW) / 2)
         views = []
         for t in range(len(verts)):
             left = joints[t, 1] - joints[t, 2]
@@ -126,33 +192,57 @@ def main() -> None:
             own[:3, 0], own[:3, 1], own[:3, 2], own[:3, 3] = right, down, look, joints[t, 15] + ahead * 0.10 + np.array([0, 0, 0.08])
             if args.model in AGAIN:  # its real camera: the walked head path
                 own = camera_of(ego["track"][i, min(t + 1, len(ego["track"][i]) - 1)].astype(np.float64), scene.floor)
-            views.append(np.asarray(Image.fromarray(renderer(own)).resize((480, 480), Image.LANCZOS)))
+            view = Image.fromarray(renderer(own))
+            if paths:
+                for old in paths[t][2]:
+                    path_on(view, old, own, focal_own, PLAN, 8, faded=0.4)
+                path_on(view, paths[t][1], own, focal_own, PLAN, 12, end=True)
+            views.append(np.asarray(view.resize((480, 480), Image.LANCZOS)))
         renderer.close()
 
         (work / "page").mkdir(exist_ok=True)
-        W, H, top = 1920, 960, 96
+        W, H, top = 1920, 900, 84
+        above, focal_above = from_above(spec)
+        sentence = str(starts["sentence"][i])
         for t in range(len(verts)):
             page = Image.new("RGB", (W, H), "white")
             draw = ImageDraw.Draw(page)
-            draw.text((24, 14), TITLE.get(args.model, args.model), font=font(34, True), fill=tuple(int(c * 255) for c in COLOUR[args.model]))
-            said = " and the sentence " + repr(str(starts["sentence"][i]))
-            line = {"EgoPriMo": f"generates {args.seconds:g} s once, from the first view" + said, "UniEgoMotion": f"generates {args.seconds:g} s once, from the first view (no text)",
-                    "Ours, looks again": "plans 5 s from the view" + said + ", walks 1 s, looks and plans again", "Ours, one look": "plans 5 s once, from the first view" + said,
-                    "steerv1, every 1 s, 4 s seen": "one model for head path and body; plans 5 s from the last 4 s walked" + said + ", walks 1 s, plans again"}[args.model]
-            draw.text((24, 58), line, font=font(20), fill=(70, 70, 70))
+            if args.model in PLANS:  # only the sentence
+                draw.text((24, 20), "\u201c" + sentence + "\u201d", font=font(36, True), fill=(20, 20, 20))
+            else:
+                draw.text((24, 6), TITLE.get(args.model, args.model), font=font(30, True), fill=tuple(int(c * 255) for c in COLOUR[args.model]))
+                said = " and the sentence " + repr(sentence)
+                line = {"EgoPriMo": f"generates {args.seconds:g} s once, from the first view" + said, "UniEgoMotion": f"generates {args.seconds:g} s once, from the first view (no text)",
+                        "Ours, looks again": "plans 5 s from the view" + said + ", walks 1 s, looks and plans again", "Ours, one look": "plans 5 s once, from the first view" + said}[args.model]
+                draw.text((24, 48), line, font=font(20), fill=(70, 70, 70))
             draw.text((24, top + 6), "First view" if args.model in AGAIN else "First view: all it is given", font=font(22, True), fill=(20, 20, 20))
             page.paste(Image.fromarray(first), (24, top + 44))
             draw.text((24, top + 536), f"{t / RATE:4.1f} s", font=font(44, True), fill=(20, 20, 20))
             draw.rectangle([24, top + 600, 504, top + 610], fill=(225, 225, 225))
             draw.rectangle([24, top + 600, 24 + int(480 * t / max(len(verts) - 1, 1)), top + 610], fill=(60, 60, 60))
+            if paths:
+                for row, (shade, label) in enumerate(((PLAN, "planned head path, new every second"), (tuple(int(255 - (255 - c) * 0.45) for c in PLAN), "earlier plans"), (WALKED, "walked so far"))):
+                    y = top + 640 + 34 * row
+                    if row != 1:
+                        draw.line([24, y + 14, 84, y + 14], fill=(20, 20, 20), width=9)
+                    draw.line([26, y + 14, 82, y + 14], fill=shade, width=5)
+                    draw.text((98, y), label, font=font(20), fill=(70, 70, 70))
             if inside[t]:
-                draw.text((24, top + 630), "inside something", font=font(30, True), fill=(215, 15, 15))
+                draw.text((24, top + 750 if paths else top + 630), "inside something", font=font(30, True), fill=(215, 15, 15))
             scan = Image.open(work / "frames" / f"{t:04d}.png").convert("RGB")
-            draw.text((528, top + 6), "The generated body in the apartment (ceiling removed)", font=font(22, True), fill=(20, 20, 20))
+            if paths:
+                scan = scan.resize((scan.width * 2, scan.height * 2), Image.LANCZOS)
+                for old in paths[t][2]:
+                    path_on(scan, old, above, focal_above * 2, PLAN, 7, faded=0.45)
+                path_on(scan, paths[t][0], above, focal_above * 2, WALKED, 6)
+                path_on(scan, paths[t][1], above, focal_above * 2, PLAN, 10, end=True)
+                scan = scan.resize((scan.width // 2, scan.height // 2), Image.LANCZOS)
+            draw.text((528, top + 6), "From above (ceiling removed)" if paths else "The generated body in the apartment (ceiling removed)", font=font(22, True), fill=(20, 20, 20))
             page.paste(scan, (528, top + 44))
-            draw.text((1428, top + 6), "What its camera shows now" if args.model in AGAIN else "What the head would see now", font=font(22, True), fill=(20, 20, 20))
+            draw.text((1428, top + 6), "Its camera now" if paths else "What its camera shows now" if args.model in AGAIN else "What the head would see now", font=font(22, True), fill=(20, 20, 20))
             page.paste(Image.fromarray(views[t]), (1428, top + 44))
-            draw.text((1428, top + 536), "given to the planner; a new plan every second" if args.model in AGAIN else "never given to the model", font=font(20), fill=(70, 70, 70))
+            if not paths:
+                draw.text((1428, top + 536), "given to the planner; a new plan every second" if args.model in AGAIN else "never given to the model", font=font(20), fill=(70, 70, 70))
             page.save(work / "page" / f"{t:04d}.jpg", quality=92)
         video = args.out / "videos" / f"{tag}-{i}.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(RATE), "-i", str(work / "page" / "%04d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", str(video)], check=True)
