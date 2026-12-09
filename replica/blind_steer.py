@@ -34,7 +34,7 @@ D = L / "data"
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(L / "dinov3"))
 sys.path.insert(0, str(L / "steer"))
-from gray import frames, steer  # noqa: E402
+from gray import frames, steer, steer2  # noqa: E402
 from gray.chain import to_ground  # noqa: E402
 from gray.scene_worker import Mesh, Text, about_up  # noqa: E402
 
@@ -51,6 +51,9 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--handover", action="store_true", help="looking again: the second window of the body keeps the first window's body on the 2 s they share (files end in _handover)")
+    parser.add_argument("--mismatch", type=float, default=None, help="steerv2: a new plan as soon as the view differs from the one expected along the plan by more than this "
+                        "(squared error per number, standardized), and at the latest after --every frames; inf only records the mismatches (files end in _mismatch<value>)")
+    parser.add_argument("--least", type=int, default=5, help="with --mismatch: frames walked of a plan before a mismatch can end it")
     parser.add_argument("--plans", type=int, nargs="+", default=None, help="only these starts, and only their plans: every plan's head path, for blind_render.py (steer_<label>_plans.npz)")
     args = parser.parse_args()
     assert args.seen + args.every <= FRAMES or args.every >= FRAMES, "a plan has 75 frames: seen + every must fit"
@@ -105,6 +108,7 @@ def main() -> None:
     track_out = np.zeros((count, total + 1, 9), np.float32)
     scene, renderer = None, None
     zero = torch.zeros(1, dtype=torch.long, device=device)
+    record = {}  # with --mismatch: start -> (plans made, per walked frame: its index, frames into its plan, the mismatch)
     kept = {}  # start -> (the frame each plan was made at, the plans (P, 75, 9) in the track's frame, NaN where a plan has ended, the walked track)
     for i in range(count) if args.plans is None else args.plans:
         name, pose0 = str(starts["scene"][i]), starts["pose"][i].astype(np.float64)
@@ -124,12 +128,16 @@ def main() -> None:
                 renderer.close()
             scene, renderer = Scene(name), Wide(name)
         track, tokens, grids = [pose0], [token[0]], [grid[0]]
-        made_at, made = [], []
+        made_at, made, differs = [], [], []
         while len(track) < total + 1:
             here, k = track[-1], min(len(track), args.seen)
             recent = np.stack(track[-k:])
             batch = given(as_tensor(np.concatenate([recent, np.repeat(here[None], FRAMES - k, 0)])), torch.stack(tokens[-k:] + [tokens[-1]] * (FRAMES - k)), grids[-1], text, k)
-            path = steer.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True)[0]  # anchored at the last seen frame; the body of a plan is not used here
+            if args.mismatch is None:
+                path = steer.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True)[0]  # anchored at the last seen frame; the body of a plan is not used here
+            else:  # steerv2: with the plan, the view to expect at each of its frames (one pass along the generated head path)
+                path, _, _, expected = steer2.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True)
+                expected = (expected[0, k:] - stats["image_mean"]) / stats["image_std"]
             plan = place(proper(path)[0, k:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2])
             made_at.append(len(track) - 1)
             made.append(np.concatenate([plan, np.full((FRAMES - len(plan), 9), np.nan)]))
@@ -139,9 +147,19 @@ def main() -> None:
                 now[1] = float(np.clip(now[1], 1.0, 2.0))
                 track.append(now)
                 views.append(small(renderer(camera_of(now, scene.floor))))
-            new_tokens, new_grids = encode(np.stack(views))
-            tokens += list(new_tokens)
-            grids += list(new_grids)
+                if args.mismatch is not None:  # look at every frame: is this the view the plan expected here?
+                    new_tokens, new_grids = encode(views[-1][None])
+                    tokens += list(new_tokens)
+                    grids += list(new_grids)
+                    differs.append((len(track) - 1, step + 1, float((((new_tokens[0] - stats["image_mean"]) / stats["image_std"] - expected[step]) ** 2).mean())))
+                    if step + 1 >= args.least and differs[-1][2] > args.mismatch:
+                        break
+            if args.mismatch is None:
+                new_tokens, new_grids = encode(np.stack(views))
+                tokens += list(new_tokens)
+                grids += list(new_grids)
+        if args.mismatch is not None:
+            record[i] = (len(made_at), np.array(differs, dtype=np.float32))
         if args.plans is not None:
             kept[i] = (np.array(made_at), np.stack(made).astype(np.float32), np.stack(track)[: total + 1].astype(np.float32))
             continue
@@ -167,6 +185,13 @@ def main() -> None:
     label = "once" if once else f"every{args.every}" + (f"_seen{args.seen}" if args.seen > 1 else "")
     stem = "steer" if args.run == "steerv1" else args.run  # another run's files carry its name
     label += "_handover" if args.handover else ""
+    if args.mismatch is not None:
+        label += f"_mismatch{args.mismatch:g}"
+        plans, values = np.array([r[0] for r in record.values()]), np.concatenate([r[1] for r in record.values()])
+        np.savez_compressed(args.out / f"{stem}_{label}_record.npz", start=np.array(list(record)), plans=plans, walked=values)
+        print(f"{plans.mean():.2f} plans per walk (fewest {plans.min()}, most {plans.max()}); mismatch at quantiles 10 to 90 %: "
+              + " ".join(f"{q:.2f}" for q in np.quantile(values[:, 2], np.arange(1, 10) / 10))
+              + "; mean by frames into the plan 1-5 / 6-15 / 16-30 / 31+: " + " / ".join(f"{values[(values[:, 1] > a) & (values[:, 1] <= b), 2].mean():.2f}" if ((values[:, 1] > a) & (values[:, 1] <= b)).any() else "-" for a, b in ((0, 5), (5, 15), (15, 30), (30, 99))))
     if args.plans is not None:
         np.savez_compressed(args.out / f"{stem}_{label}_plans.npz", start=np.array(list(kept)), made_at=np.stack([v[0] for v in kept.values()]),
                             plans=np.stack([v[1] for v in kept.values()]), track=np.stack([v[2] for v in kept.values()]))
