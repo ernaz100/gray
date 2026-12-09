@@ -2805,3 +2805,21 @@ Fit on 64 training moments, 4,000 steps, scored on the same (27.7 M parameters, 
 number, average view 1.0, repeating the last seen view 1.11 / 1.00): sampled with the body 0.087 / 0.073, one pass from pure
 noise 0.299 / 0.256 (cosine 0.89 / 0.91), the same along the recorded and the generated head path. It fits. The one-pass view
 is three times further off than the sampled one even on memorised moments; which of the two the mismatch should use is open.
+
+### The body handed over between windows (9 Dec 2026, `gray.steer.sample(known_body=...)`, `replica/blind_steer.py --handover`)
+
+The user's point: training noises the body with a level per frame, so clean body frames among noisy ones are nothing new, and
+a window can keep the body of the window before on the frames they share. `sample` now takes a known body and the frames to
+keep (level 1 there). In Replica the body of a walk is made after it, in two windows joined at 5 s; with `--handover` the
+second keeps the first's body on their shared 2 s. 216 starts, every 1 s with 4 s seen, the same head tracks; joint movement
+from frame to frame at 30 per second, mean over joints:
+
+| | without | with | ordinary frames |
+|---|---|---|---|
+| step across the join | 3.40 cm | 2.74 cm | 1.42 cm (median) |
+| change of step at the join | 1.39 cm | 0.82 cm | 0.25 cm (median), 1.8 to 1.9 (99th percentile) |
+| starts whose join is the roughest moment of the clip | 25 | 7 | |
+
+Better, not seamless; why the first generated frame still steps twice as far is not found (4 sampling steps; more are untried).
+By the body's pelvis 29 of 216 go into something (30 without), 48 come within 1 m of the object (49). The videos on the page
+use the handed-over body. Not done: the same in `steer_as_uem.py --chain`, and per plan in the loop.

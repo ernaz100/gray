@@ -50,6 +50,7 @@ def main() -> None:
     parser.add_argument("--run", default="steerv1")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--handover", action="store_true", help="looking again: the second window of the body keeps the first window's body on the 2 s they share (files end in _handover)")
     parser.add_argument("--plans", type=int, nargs="+", default=None, help="only these starts, and only their plans: every plan's head path, for blind_render.py (steer_<label>_plans.npz)")
     args = parser.parse_args()
     assert args.seen + args.every <= FRAMES or args.every >= FRAMES, "a plan has 75 frames: seen + every must fit"
@@ -148,7 +149,12 @@ def main() -> None:
         parts = []
         for first in (0, total - FRAMES):  # two windows with every frame seen; frame 0 is the start
             batch = given(walked[first : first + FRAMES], seen_tokens[first : first + FRAMES], grids[first + FRAMES - 1], text, FRAMES)
-            body = steer.sample(model, batch, stats, 4, 4, 0.5, 0.3, generator, True)[1]  # anchored at the window's last frame
+            known = None
+            if args.handover and parts:  # the frames this window shares with the one before keep that window's body
+                shared = FRAMES - first
+                kept = torch.arange(FRAMES, device=device)[None] < shared
+                known = (torch.cat([parts[0][:, first:], torch.zeros(1, FRAMES - shared, 36, device=device)], dim=1), kept)
+            body = steer.sample(model, batch, stats, 4, 4, 0.5, 0.3, generator, True, known_body=known)[1]  # anchored at the window's last frame
             parts.append(torch.cat([body[..., :32], to_ground(body[..., 32:], walked[first + FRAMES - 1][None])], dim=-1))
         whole = torch.cat([parts[0], parts[1][:, 2 * FRAMES - total :]], dim=1)  # (1, total, 36), root in the track's frame
         whole = torch.cat([whole[..., :32], frames.anchor_root(whole[..., 32:], walked[None, :total], zero)], dim=-1)
@@ -160,6 +166,7 @@ def main() -> None:
         renderer.close()
     label = "once" if once else f"every{args.every}" + (f"_seen{args.seen}" if args.seen > 1 else "")
     stem = "steer" if args.run == "steerv1" else args.run  # another run's files carry its name
+    label += "_handover" if args.handover else ""
     if args.plans is not None:
         np.savez_compressed(args.out / f"{stem}_{label}_plans.npz", start=np.array(list(kept)), made_at=np.stack([v[0] for v in kept.values()]),
                             plans=np.stack([v[1] for v in kept.values()]), track=np.stack([v[2] for v in kept.values()]))

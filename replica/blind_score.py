@@ -87,6 +87,7 @@ def main() -> None:
                                                                  ("steerv1, every frame, 1 s seen", "steer_every1_seen15.npz"), ("steerv1, every frame, 2 s seen", "steer_every1_seen30.npz"),
                                                                  ("steerv1, every frame, 5 frames seen", "steer_every1_seen5.npz"), ("steerv1, every 1 s, 2 s seen", "steer_every15_seen30.npz"),
                                                                  ("steerv1, every 1 s, 4 s seen", "steer_every15_seen60.npz"),
+                                                                 ("steerv1, every 1 s, 4 s seen, body handed over", "steer_every15_seen60_handover.npz"),
                                                                  ("steerv1-fixed, one look", "steerv1-fixed_once.npz"), ("steerv1-fixed, looks again every 1 s", "steerv1-fixed_every15.npz"),
                                                                  ("steerv1-fixed, every 1 s, 2 s seen", "steerv1-fixed_every15_seen30.npz"),
                                                                  ("steerv1-fixed, every 1 s, 4 s seen", "steerv1-fixed_every15_seen60.npz")) if (args.out / file).exists()}

@@ -27,10 +27,11 @@ from paths import LOCAL as L
 D = L / "data"
 RATE = 15
 COLOUR = {"EgoPriMo": (0.92, 0.41, 0.10), "UniEgoMotion": (0.05, 0.50, 0.12), "Ours, looks again": (0.16, 0.47, 0.84), "Ours, one look": (0.16, 0.47, 0.84),
-          "steerv1, every 1 s, 4 s seen": (0.16, 0.47, 0.84)}
-OURS = {"Ours, looks again": "ours_loop.npz", "Ours, one look": "ours_once.npz", "steerv1, every 1 s, 4 s seen": "steer_every15_seen60.npz"}
-AGAIN = ("Ours, looks again", "steerv1, every 1 s, 4 s seen")  # these walk their own camera path and are given its views
-PLANS = {"steerv1, every 1 s, 4 s seen": "steer_every15_seen60_plans.npz"}  # every plan's head path (blind_steer.py --plans): drawn on the floor
+          "steerv1, every 1 s, 4 s seen": (0.16, 0.47, 0.84), "steerv1, every 1 s, 4 s seen, body handed over": (0.16, 0.47, 0.84)}
+OURS = {"Ours, looks again": "ours_loop.npz", "Ours, one look": "ours_once.npz", "steerv1, every 1 s, 4 s seen": "steer_every15_seen60.npz",
+        "steerv1, every 1 s, 4 s seen, body handed over": "steer_every15_seen60_handover.npz"}
+AGAIN = ("Ours, looks again", "steerv1, every 1 s, 4 s seen", "steerv1, every 1 s, 4 s seen, body handed over")  # these walk their own camera path and are given its views
+PLANS = {"steerv1, every 1 s, 4 s seen": "steer_every15_seen60_plans.npz", "steerv1, every 1 s, 4 s seen, body handed over": "steer_every15_seen60_plans.npz"}  # every plan's head path (blind_steer.py --plans): drawn on the floor
 PLAN, WALKED = (255, 176, 0), (255, 255, 255)
 FONT = "/usr/share/fonts/google-noto/NotoSans-Regular.ttf"
 BOLD = "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"
@@ -143,7 +144,7 @@ def main() -> None:
         if hit:
             inside[: int(hit["time_s"] * RATE)] = False  # red from the first hit of blind_score.py on
 
-        tag = {"Ours, looks again": "Ours-loop", "Ours, one look": "Ours-once", "steerv1, every 1 s, 4 s seen": "steerv1"}.get(args.model, args.model)
+        tag = {"Ours, looks again": "Ours-loop", "Ours, one look": "Ours-once", "steerv1, every 1 s, 4 s seen": "steerv1", "steerv1, every 1 s, 4 s seen, body handed over": "steerv1-handover"}.get(args.model, args.model)
         work = args.out / "videos" / f"{tag}-{i}"
         work.mkdir(parents=True, exist_ok=True)
         f = camera[:2, 2] / np.linalg.norm(camera[:2, 2])

@@ -263,8 +263,13 @@ def flow_loss(model: Steer, batch: dict, stats: dict, levels: FrameLevels, text_
 
 @torch.no_grad()
 def sample(model: Steer, batch: dict, stats: dict, head_steps: int = 20, body_steps: int = 20, head_noise: float = 1.0, body_noise: float = 1.0,
-           generator: torch.Generator | None = None, amp: bool = False, text: tuple[torch.Tensor, torch.Tensor] | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+           generator: torch.Generator | None = None, amp: bool = False, text: tuple[torch.Tensor, torch.Tensor] | None = None,
+           known_body: tuple[torch.Tensor, torch.Tensor] | None = None) -> tuple[torch.Tensor, torch.Tensor]:
     """One generated sample each: the head poses (B, L, 9) and the body (B, L, 36), anchored at the last seen frame, in metres.
+
+    ``known_body``: a body (B, L, 36) in the track's ground frame, as ``batch["body"]``, and the frames (B, L) on which it is
+    kept: those stay clean at level 1 while the others are generated (training noises every frame at a level of its own, so
+    clean frames among noisy ones are nothing new to the model). For handing a body over from the window before.
 
     The frames that were seen (``batch["seen"]``) keep their head poses; with every frame seen only the body is generated.
     ``head_noise``, ``body_noise``: the starting noise of each part is multiplied by this. ``text``: other text features and
@@ -281,10 +286,15 @@ def sample(model: Steer, batch: dict, stats: dict, head_steps: int = 20, body_st
                 guess = run(x, torch.where(shown, 1.0, step / head_steps), blank, nothing)[0].float()
             x = torch.where(shown[..., None], head, x + (guess - x) / (1 - step / head_steps) / head_steps)  # the last step lands on the prediction
     y, clean = noise(body) * body_noise, torch.ones_like(nothing)
+    kept = torch.zeros_like(shown) if known_body is None else known_body[1]
+    if known_body is not None:
+        given = torch.cat([known_body[0][..., :32], frames.anchor_root(known_body[0][..., 32:], batch["pose"], batch["seen"] - 1)], dim=-1)
+        given = (given - stats["body_mean"]) / stats["body_std"]
+        y = torch.where(kept[..., None], given, y)
     for step in range(body_steps):  # the body along the finished head path
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
-            guess = run(x, clean, y, torch.full_like(nothing, step / body_steps))[1].float()
-        y = y + (guess - y) / (1 - step / body_steps) / body_steps
+            guess = run(x, clean, y, torch.where(kept, 1.0, step / body_steps))[1].float()
+        y = torch.where(kept[..., None], y, y + (guess - y) / (1 - step / body_steps) / body_steps)
     return x * stats["head_std"] + stats["head_mean"], y * stats["body_std"] + stats["body_mean"]
 
 

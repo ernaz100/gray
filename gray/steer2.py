@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """steerv2: steerv1 whose frames also hold the view, the DINOv3 class token the camera shows there, generated with the body.
 
-    python -m gray.steer2 --like <run folder of steerv1> --tiny 64 --steps 4000     # can it fit 64 moments?
+    python -m gray.steer2 --like <run folder of steerv1> --save-dir <run folder> --resume      # the training, as steerv1's
+    python -m gray.steer2 --like <run folder of steerv1> --tiny 64 --steps 4000 --eval-every 1000 --batch-size 64 --workers 0 --warmup 200   # can it fit 64 moments?
 
 The idea (Gray's comparator): the model expects a view for every frame of its plan; when the camera then shows something
 else, that is the mismatch on which to plan again. Design agreed 9 Dec 2026:
@@ -16,8 +17,8 @@ else, that is the mismatch on which to plan again. Design agreed 9 Dec 2026:
                     to expect at each frame, without sampling.
     not there       a stated uncertainty: a view that is hard to foresee (round a corner) is where new information arrives.
 
-Text, the grid of the last seen frame and the transformer are steerv1's. ``--tiny K`` trains on K training moments (window at
-the sentence start) and scores on the same K.
+Text, the grid of the last seen frame, the transformer, the data and the schedule are steerv1's (80,000 steps of 128, shifted
+window starts). Every ``--eval-every`` steps: steerv1's report on its 1,024 held-out moments, and the views.
 """
 
 from __future__ import annotations
@@ -163,38 +164,93 @@ def views_report(model: Steer2, batches: list, stats: dict, device: str, recorde
     return {"one pass": sums[0] / sums[4], "last seen view": sums[1] / sums[4], "sampled": sums[2] / sums[4], "cosine": sums[3] / sums[4]}
 
 
+def load(folder: Path, device: str) -> tuple[Steer2, dict, dict]:
+    """A trained steerv2 from its run folder, the statistics of its values, and its configuration."""
+    saved = torch.load(folder / "last.pt", map_location=device)
+    config = saved["config"]
+    model = Steer2(config["width"], config["layers"], config["heads"]).to(device)
+    model.load_state_dict(saved["model"])
+    return model.eval(), {key: value.to(device) for key, value in saved["stats"].items()}, config
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--like", type=Path, required=True, help="a steerv1 run folder: its config.json names the data")
-    parser.add_argument("--tiny", type=int, default=64, help="train on this many training moments and score on the same")
-    parser.add_argument("--steps", type=int, default=4000)
-    parser.add_argument("--batch-size", type=int, default=64)
+    parser.add_argument("--tiny", type=int, default=None, help="a fit test: train on this many training moments (window at the sentence start) and score on the same")
+    parser.add_argument("--save-dir", type=Path, default=None)
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--steps", type=int, default=80000)
+    parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--lr", type=float, default=2e-4)
+    parser.add_argument("--warmup", type=int, default=2000)
     parser.add_argument("--weight", type=float, default=1.0, help="of the view's loss")
-    parser.add_argument("--report-every", type=int, default=1000)
-    parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--eval-every", type=int, default=5000)
+    parser.add_argument("--save-every", type=int, default=1000)
+    parser.add_argument("--val-moments", type=int, default=1024)
+    parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
     torch.manual_seed(args.seed)
     device = "cuda"
-    config = json.loads((args.like / "config.json").read_text())
-    data = dict(listing=Path(config["moments"]), tracks=Path(config["tracks"]), images=Path(config["images"]), cache=Path(config["cache"]),
-                patches=Path(config["patches"]), body=Path(config["body"]), text=config["text"])
-    training = steer.Clips(**data, held=False)
-    rows = np.random.default_rng(args.seed).permutation(len(training))
-    rows = [int(r) for r in rows if bool(training[int(r)]["body_known"])][: args.tiny]
-    fixed = {task: list(DataLoader(Subset(steer.Clips(**data, held=False, seen=seen), rows), batch_size=128, collate_fn=collate)) for task, seen in steer.TASKS.items()}
+    like = json.loads((args.like / "config.json").read_text())
+    data = dict(listing=Path(like["moments"]), tracks=Path(like["tracks"]), images=Path(like["images"]), cache=Path(like["cache"]),
+                patches=Path(like["patches"]), body=Path(like["body"]), text=like["text"])
+    training = steer.Clips(**data, held=False, jitter=args.tiny is None)
     going = np.asarray(training.table["going"], dtype=np.float32)
+    options = dict(batch_size=args.batch_size, num_workers=args.workers, persistent_workers=args.workers > 0, collate_fn=collate)
+    if args.tiny:
+        rows = np.random.default_rng(args.seed).permutation(len(training))
+        picked = [int(r) for r in rows if bool(training[int(r)]["body_known"])][: args.tiny]
+        tasks = {task: steer.Clips(**data, held=False, seen=seen) for task, seen in steer.TASKS.items()}
+        train_set = Subset(training, picked)
+    else:  # the held-out moments steerv1's training reported on
+        tasks = {task: steer.Clips(**data, held=True, seen=seen) for task, seen in steer.TASKS.items()}
+        picked = np.random.default_rng(args.seed).permutation(len(tasks["one"]))[: args.val_moments].tolist()
+        train_set = training
+    held = {task: list(DataLoader(Subset(clips, picked), **options)) for task, clips in tasks.items()}
     levels = steer.FrameLevels()
-    stats = {key: value.to(device) for key, value in torch.load(args.like / "last.pt", map_location="cpu")["stats"].items()}  # steerv1's, of the whole training set
-    images = torch.cat([b["image"] for b in fixed["all"]]).flatten(0, 1)
-    stats |= {"image_mean": images.mean(0).to(device), "image_std": images.std(0).clamp_min(1e-3).to(device)}
+
+    last = args.save_dir / "last.pt" if args.save_dir else None
+    saved = torch.load(last, map_location=device) if args.resume and last and last.is_file() else None
+    if saved:
+        stats = saved["stats"]
+    else:  # head and body as steerv1 (the same 2,048 training samples), and the class token's over the same
+        some = Subset(training, np.random.default_rng(args.seed).permutation(len(training))[:2048].tolist()) if not args.tiny else train_set
+        head, body, image = [], [], []
+        for batch in DataLoader(some, batch_size=256, collate_fn=collate, num_workers=args.workers):
+            h, b = steer.anchored(batch)
+            head.append(h)
+            body.append(b[batch["body_known"]])
+            image.append(batch["image"].flatten(0, 1))
+        head, body, image = torch.cat(head), torch.cat(body), torch.cat(image)
+        stats = {"head_mean": head.mean((0, 1)), "head_std": head.std((0, 1)).clamp_min(1e-2), "body_mean": body.mean((0, 1)), "body_std": body.std((0, 1)).clamp_min(1e-2),
+                 "image_mean": image.mean(0), "image_std": image.std(0).clamp_min(1e-3)}
+    stats = {key: value.to(device) for key, value in stats.items()}
+    config = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()} | {"model": "steer2", "sample_steps": 20} | {k: like[k] for k in ("width", "layers", "heads", "moments", "tracks", "images", "cache", "patches", "body", "text")}
     model = Steer2(config["width"], config["layers"], config["heads"]).to(device)
-    print(f"{len(rows)} moments, {sum(p.numel() for p in model.parameters()) / 1e6:.1f} M parameters", flush=True)
+    print(f"{len(train_set):,d} training moments, scored on {len(picked):,d} {'of them' if args.tiny else 'held-out moments'}; {sum(p.numel() for p in model.parameters()) / 1e6:.1f} M parameters", flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
-    schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda s: min(1.0, (s + 1) / 200) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
-    loader = DataLoader(Subset(training, rows), batch_size=min(args.batch_size, len(rows)), shuffle=True, drop_last=True, collate_fn=collate)
-    step, started, running, log = 0, time.time(), {}, []
+    schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda s: min(1.0, (s + 1) / args.warmup) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))))
+    step = 0
+    if saved:
+        model.load_state_dict(saved["model"])
+        optimizer.load_state_dict(saved["optimizer"])
+        schedule.load_state_dict(saved["schedule"])
+        step = saved["step"]
+        print(f"resumed at step {step}", flush=True)
+    if args.save_dir:
+        args.save_dir.mkdir(parents=True, exist_ok=True)
+        (args.save_dir / "config.json").write_text(json.dumps(config, indent=1))
+
+    def save() -> None:
+        if args.save_dir:
+            torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(), "schedule": schedule.state_dict(), "step": step, "config": config,
+                        "stats": {key: value.cpu() for key, value in stats.items()}}, str(last) + ".tmp")
+            Path(str(last) + ".tmp").rename(last)
+
+    loader = DataLoader(train_set, shuffle=True, drop_last=True, **(options | {"batch_size": min(args.batch_size, len(train_set))}))
+    began, started, running = step, time.time(), {}
+    model.train()
     while step < args.steps:
         for batch in loader:
             parts = dict(zip(("loss", "head", "body", "view"), flow_loss(model, to_device(batch, device), stats, levels, 0.1, amp=True, weight=args.weight)))
@@ -206,24 +262,29 @@ def main() -> None:
             step += 1
             for name, value in parts.items():
                 running.setdefault(name, []).append(value.item())
-            if step % args.report_every == 0 or step == args.steps:
+            if step % 200 == 0 and step % args.eval_every:
+                print(f"step {step} | {(step - began) / (time.time() - started):.2f} steps per second, evaluation included", flush=True)
+            if step % args.eval_every == 0 or step == args.steps:
                 mean = {name: float(np.nanmean(values)) for name, values in running.items()}
                 running = {}
-                result = steer.evaluate(model, fixed, stats, levels, going, device, 20, True, flow_loss=lambda *a, **k: flow_loss(*a, **k)[:3], sample=lambda *a, **k: sample(*a, **k)[:2])
-                print(f"step {step} | loss head {mean['head']:.4f}, body {mean['body']:.4f}, view {mean['view']:.4f} | {time.time() - started:.0f} s\n{steer.report(result)}", flush=True)
-                entry = {"step": step, **mean, **result}
+                result = steer.evaluate(model, held, stats, levels, going, device, 20, True, flow_loss=lambda *a, **k: flow_loss(*a, **k)[:3], sample=lambda *a, **k: sample(*a, **k)[:2])
+                print(f"step {step} | loss head {mean['head']:.4f}, body {mean['body']:.4f}, view {mean['view']:.4f} | 30 frames seen: head {result.get('head_loss', float('nan')):.4f}, "
+                      f"body {result.get('body_loss', float('nan')):.4f} | {time.time() - started:.0f} s\n{steer.report(result)}", flush=True)
+                entry = {"step": step, **{f"train_{k}": v for k, v in mean.items()}, **result}
                 for task in ("one", "some"):
                     for recorded in (True, False):
-                        r = views_report(model, fixed[task], stats, device, recorded)
+                        r = views_report(model, held[task], stats, device, recorded)
                         entry |= {f"view_{task}_{'recorded' if recorded else 'generated'}_{k}": v for k, v in r.items()}
                         print(f"    views from {steer.TASKS[task]:2d} frame(s), along the {'recorded' if recorded else 'generated'} head path: one pass {r['one pass']:.3f}"
                               + ("" if recorded else f", sampled with the body {r['sampled']:.3f}") + f" (repeating the last seen view {r['last seen view']:.3f}, the average view 1.0), cosine {r['cosine']:.3f}", flush=True)
-                log.append(entry)
+                if args.save_dir:
+                    with (args.save_dir / "log.jsonl").open("a") as handle:
+                        handle.write(json.dumps(entry) + "\n")
+                save()
+            elif step % args.save_every == 0:
+                save()
             if step >= args.steps:
                 break
-    if args.out:
-        args.out.mkdir(parents=True, exist_ok=True)
-        (args.out / "log.json").write_text(json.dumps(log, indent=1))
 
 
 if __name__ == "__main__":
