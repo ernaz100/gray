@@ -2766,3 +2766,21 @@ It fits: head path, pose and expectation go to near zero on 64 moments with all 
 the pelvis stays at 8 cm (no better than on all data, while the pose latent is memorised), and the expectation is too sure
 (error 1.3 to 1.4 times its stated variance). Open: the architecture (see STATUS), the weight of the new loss, whether it
 generalises (compare-v2 is the earlier measure), the test with the full data.
+
+### steerv1: is the head path error ambiguity or a poor fit? (9 Dec 2026, workstation, `gray/steer_draws.py`)
+
+8 draws per moment, 1,024 training and 1,024 held-out moments, head path error seen from above over the unseen frames, cm
+(`runs/steerv1/draws.json`; those that go 1 m or further are about 25 % higher throughout):
+
+| | training, 1 frame | held out, 1 frame | training, 30 frames | held out, 30 frames |
+|---|---|---|---|---|
+| one draw | 60.4 | 63.2 | 33.8 | 36.2 |
+| best of 8 | 33.5 | 34.6 | 18.0 | 19.6 |
+| the mean path of the 8 | 48.0 | 50.7 | 26.3 | 28.7 |
+| between two draws of a moment | 54.3 | 56.0 | 31.6 | 32.6 |
+| staying in place | 83.0 | 84.9 | 56.7 | 58.3 |
+
+Most of the error is ambiguity: two draws of the same moment are 54 cm apart, nearly as far as a draw is from the recorded
+path (60), and the best of 8 is at 55 % of one draw. A model whose draws are spread exactly like the real futures would have
+the two equal; the recorded path is about 10 % further out than another draw, on training moments as on held-out ones. That
+remainder is what a better fit could at most remove. Not tested: more draws, a larger model.
