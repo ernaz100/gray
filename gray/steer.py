@@ -289,8 +289,11 @@ def sample(model: Steer, batch: dict, stats: dict, head_steps: int = 20, body_st
 
 
 @torch.no_grad()
-def evaluate(model: Steer, held: dict[str, list], stats: dict, levels: FrameLevels, going: np.ndarray, device: str, steps: int, amp: bool) -> dict[str, float]:
-    """``held``: per task of TASKS the same held-out moments as batches; ``going``: per row of the list of moments, whether it goes 1 m or further."""
+def evaluate(model: Steer, held: dict[str, list], stats: dict, levels: FrameLevels, going: np.ndarray, device: str, steps: int, amp: bool,
+             flow_loss=None, sample=None) -> dict[str, float]:
+    """``held``: per task of TASKS the same held-out moments as batches; ``going``: per row of the list of moments, whether it goes 1 m or further.
+    ``flow_loss``, ``sample``: another model's (gray/steer2.py), with the same arguments and first results as this module's."""
+    flow_loss, sample = flow_loss or globals()["flow_loss"], sample or globals()["sample"]
     model.eval()
     generator = torch.Generator(device=device).manual_seed(0)
     sums: dict[str, list[float]] = {}

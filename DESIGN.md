@@ -2784,3 +2784,24 @@ Most of the error is ambiguity: two draws of the same moment are 54 cm apart, ne
 path (60), and the best of 8 is at 55 % of one draw. A model whose draws are spread exactly like the real futures would have
 the two equal; the recorded path is about 10 % further out than another draw, on training moments as on held-out ones. That
 remainder is what a better fit could at most remove. Not tested: more draws, a larger model.
+
+### steerv2: design agreed, the view generated with the body (9 Dec 2026, `gray/steer2.py`)
+
+Agreed with the user, replacing the regression test above (the docstring of `gray/steer2.py` has the full statement):
+
+- A frame token holds head pose, body and **view** (DINOv3 class token, 384, standardized), each with a noise level. A seen
+  frame has head pose and view clean; its body is noised like every frame's (never given as known, as steerv1). Pure noise
+  stands for "no view", so steerv1's image input and "no image" token are gone.
+- Head step: steerv1's. Second step: head path clean; body noised on all frames (a level per frame), the view of an unseen
+  frame noised at its frame's body level (tied); loss on the body of all frames and the views of the unseen ones, weight 1.0.
+- Sampling: head path, then body and views together. One pass from pure noise gives the average view to expect.
+- No stated uncertainty (user): a view that is hard to foresee, such as round a corner, is where new information arrives
+  and a new plan is wanted, so it must not be discounted.
+- Tests planned: (1) does the view help as a training signal (head path, the protocol, Replica against steerv1); (2) a new
+  plan when the mismatch between expected and real view passes a threshold, against the fixed-clock numbers (44 / 33 / 30).
+
+Fit on 64 training moments, 4,000 steps, scored on the same (27.7 M parameters, `runs/steer2-tiny64/log.json`): head path from
+1 / 30 frames 3.5 / 3.9 cm, pelvis with all frames seen 3.8 cm, pose latent 0.078. Views on the unseen frames (error per
+number, average view 1.0, repeating the last seen view 1.11 / 1.00): sampled with the body 0.087 / 0.073, one pass from pure
+noise 0.299 / 0.256 (cosine 0.89 / 0.91), the same along the recorded and the generated head path. It fits. The one-pass view
+is three times further off than the sampled one even on memorised moments; which of the two the mismatch should use is open.
