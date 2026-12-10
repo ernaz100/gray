@@ -502,6 +502,18 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
           <figcaption>"C walks towards the table." Another apartment.</figcaption></figure>
         <figure><video controls muted loop playsinline preload="metadata" src="media/steerv1-replica-190.mp4"></video>
           <figcaption>A failure: "C walks towards the sofa." It walks into the stairs; the body turns red while it is inside something.</figcaption></figure>
+      </div>
+      <h3 style="margin:18px 0 0">One look: a single 5 s plan from the first view</h3>
+      <p style="margin-top:6px">The same four starts without looking again, as the other two models run in generation. The walk ends at 5 s. Over all 216 starts: 42 go into something, 11 come within 1 m of the object, 2.29 m walked.</p>
+      <div class="two" style="margin-top:10px">
+        <figure><video controls muted loop playsinline preload="metadata" src="media/steerv1-once-88.mp4"></video>
+          <figcaption>"C walks towards the chair." One plan of 5 s from the first view, nothing after it. It comes within 1 m of the chair.</figcaption></figure>
+        <figure><video controls muted loop playsinline preload="metadata" src="media/steerv1-once-174.mp4"></video>
+          <figcaption>"C walks towards the kitchen counter." 3.7 m, past the table, nothing touched.</figcaption></figure>
+        <figure><video controls muted loop playsinline preload="metadata" src="media/steerv1-once-37.mp4"></video>
+          <figcaption>"C walks towards the table." 3.5 m, nothing touched.</figcaption></figure>
+        <figure><video controls muted loop playsinline preload="metadata" src="media/steerv1-once-190.mp4"></video>
+          <figcaption>The same failure as with a new plan every second: "C walks towards the sofa." It is inside the stairs from 3.1 s.</figcaption></figure>
       </div></div>
     <details class="more foot"><summary>Numbers</summary><div class="in"><span>Replica, 9 apartments, 216 starts, "C walks towards the &lt;object&gt;." In something: the pelvis 10 cm or deeper inside scene geometry for 0.3 s while moving. One draw per start. The EgoPriMo paper has no number for this test.</span></div>
       <div class="scroll"><table>
