@@ -40,6 +40,12 @@ from gray.joint import level_embedding, to_device
 from gray.moments import collate
 
 VIEW = 384
+FLOOR = [row * 7 + column for row in (4, 5, 6) for column in (2, 3, 4)]  # of the 7 x 7 image grid: the lower middle, where the floor ahead is
+
+
+def floor_of(grid: torch.Tensor) -> torch.Tensor:
+    """An image grid (..., 49, 384) -> the mean of its lower-middle cells (..., 384): the view of steerv2-floor (gray/floor_views.py)."""
+    return grid[..., FLOOR, :].mean(-2)
 
 
 class Steer2(steer.Steer):
@@ -63,6 +69,7 @@ class Steer2(steer.Steer):
         cells = self.patch_in(patches) + self.patch_where + self.kind[2]
         padding = torch.cat([torch.zeros(size, length, dtype=torch.bool, device=device), ~valid, torch.zeros(size, cells.shape[1], dtype=torch.bool, device=device)], dim=1)
         hidden = self.norm(self.blocks(torch.cat([tokens, words.to(tokens.dtype), cells.to(tokens.dtype)], dim=1), src_key_padding_mask=padding)[:, :length])
+        self.states = hidden  # what the frame tokens end as, for a head read off them afterwards (gray/steer2_error.py)
         return self.head_out(hidden), self.body_out(hidden), self.view_out(hidden)
 
 
@@ -104,7 +111,7 @@ def flow_loss(model: Steer2, batch: dict, stats: dict, levels: steer.FrameLevels
 @torch.no_grad()
 def sample(model: Steer2, batch: dict, stats: dict, head_steps: int = 20, body_steps: int = 20, head_noise: float = 1.0, body_noise: float = 1.0,
            generator: torch.Generator | None = None, amp: bool = False, text: tuple[torch.Tensor, torch.Tensor] | None = None,
-           known_body: tuple[torch.Tensor, torch.Tensor] | None = None) -> tuple[torch.Tensor, ...]:
+           known_body: tuple[torch.Tensor, torch.Tensor] | None = None, states: bool = False) -> tuple[torch.Tensor, ...]:
     """One generated sample each, as gray.steer.sample: head poses and body in metres, anchored at the last seen frame; then the
     views (B, L, 384) as DINOv3 class tokens (the seen frames keep theirs), and the average view to expect per frame along the
     generated head path (one pass from pure noise)."""
@@ -125,6 +132,7 @@ def sample(model: Steer2, batch: dict, stats: dict, head_steps: int = 20, body_s
             guess = run(x, torch.where(shown, 1.0, step / head_steps), blank, nothing, hidden_view, seen)[0]
             x = torch.where(shown[..., None], head, x + (guess - x) / (1 - step / head_steps) / head_steps)
     expected = torch.where(shown[..., None], view, run(x, clean, blank, nothing, hidden_view, seen)[2])
+    ended = model.states.float()  # of the one pass that gave the expected views
     y, v = noise(body) * body_noise, torch.where(shown[..., None], view, noise(view) * body_noise)
     kept = torch.zeros_like(shown) if known_body is None else known_body[1]
     if known_body is not None:  # as gray.steer.sample: these frames of the body stay clean at level 1
@@ -136,7 +144,8 @@ def sample(model: Steer2, batch: dict, stats: dict, head_steps: int = 20, body_s
         y = torch.where(kept[..., None], y, y + (guess_body - y) / (1 - step / body_steps) / body_steps)
         v = torch.where(shown[..., None], view, v + (guess_view - v) / (1 - step / body_steps) / body_steps)
     back = lambda value: value * stats["image_std"] + stats["image_mean"]  # noqa: E731
-    return x * stats["head_std"] + stats["head_mean"], y * stats["body_std"] + stats["body_mean"], back(v), back(expected)
+    out = (x * stats["head_std"] + stats["head_mean"], y * stats["body_std"] + stats["body_mean"], back(v), back(expected))
+    return out + (ended,) if states else out
 
 
 @torch.no_grad()
@@ -182,6 +191,7 @@ def load(folder: Path, device: str) -> tuple[Steer2, dict, dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--like", type=Path, required=True, help="a steerv1 run folder: its config.json names the data")
+    parser.add_argument("--images", type=Path, default=None, help="another folder of per-frame views in place of the class tokens (gray/floor_views.py: steerv2-floor)")
     parser.add_argument("--tiny", type=int, default=None, help="a fit test: train on this many training moments (window at the sentence start) and score on the same")
     parser.add_argument("--save-dir", type=Path, default=None)
     parser.add_argument("--resume", action="store_true")
@@ -200,7 +210,7 @@ def main() -> None:
     torch.manual_seed(args.seed)
     device = "cuda"
     like = json.loads((args.like / "config.json").read_text())
-    data = dict(listing=Path(like["moments"]), tracks=Path(like["tracks"]), images=Path(like["images"]), cache=Path(like["cache"]),
+    data = dict(listing=Path(like["moments"]), tracks=Path(like["tracks"]), images=args.images or Path(like["images"]), cache=Path(like["cache"]),
                 patches=Path(like["patches"]), body=Path(like["body"]), text=like["text"])
     training = steer.Clips(**data, held=False, jitter=args.tiny is None)
     going = np.asarray(training.table["going"], dtype=np.float32)
@@ -233,7 +243,7 @@ def main() -> None:
         stats = {"head_mean": head.mean((0, 1)), "head_std": head.std((0, 1)).clamp_min(1e-2), "body_mean": body.mean((0, 1)), "body_std": body.std((0, 1)).clamp_min(1e-2),
                  "image_mean": image.mean(0), "image_std": image.std(0).clamp_min(1e-3)}
     stats = {key: value.to(device) for key, value in stats.items()}
-    config = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()} | {"model": "steer2", "sample_steps": 20} | {k: like[k] for k in ("width", "layers", "heads", "moments", "tracks", "images", "cache", "patches", "body", "text")}
+    config = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()} | {"model": "steer2", "sample_steps": 20} | {k: like[k] for k in ("width", "layers", "heads", "moments", "tracks", "images", "cache", "patches", "body", "text")} | ({"images": str(args.images), "view": "floor"} if args.images else {})
     model = Steer2(config["width"], config["layers"], config["heads"]).to(device)
     print(f"{len(train_set):,d} training moments, scored on {len(picked):,d} {'of them' if args.tiny else 'held-out moments'}; {sum(p.numel() for p in model.parameters()) / 1e6:.1f} M parameters", flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)

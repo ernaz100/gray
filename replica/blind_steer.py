@@ -53,6 +53,12 @@ def main() -> None:
     parser.add_argument("--handover", action="store_true", help="looking again: the second window of the body keeps the first window's body on the 2 s they share (files end in _handover)")
     parser.add_argument("--mismatch", type=float, default=None, help="steerv2: a new plan as soon as the view differs from the one expected along the plan by more than this "
                         "(squared error per number, standardized), and at the latest after --every frames; inf only records the mismatches (files end in _mismatch<value>)")
+    parser.add_argument("--trigger", choices=("raw", "step", "error", "free", "near"), default="raw", help="with --mismatch, the value held against it: the mismatch itself; divided by its mean at "
+                        "this many frames into a plan (from the record of --mismatch inf); divided by the error the model expects there (gray/steer2_error.py); the free distance ahead read off the "
+                        "expected view minus that read off the real one, metres (free_probe.py); minus the free distance read off the real view (no expectation: a control)")
+    parser.add_argument("--choose", type=int, default=1, help="steerv2: draw this many plans each time and walk one of them")
+    parser.add_argument("--by", choices=("first", "free", "oracle"), default="first", help="with --choose: the first drawn; the one whose expected views show the most free distance ahead "
+                        "(the smallest value of its first 2 s); the one with the fewest of its first 3 s where a head may not be, by the map")
     parser.add_argument("--least", type=int, default=5, help="with --mismatch: frames walked of a plan before a mismatch can end it")
     parser.add_argument("--plans", type=int, nargs="+", default=None, help="only these starts, and only their plans: every plan's head path, for blind_render.py (steer_<label>_plans.npz)")
     args = parser.parse_args()
@@ -65,6 +71,22 @@ def main() -> None:
     starts = np.load(args.out / "starts.npz")
     count = min(len(starts["scene"]), args.limit or 10**9)
     model, stats, _config = steer.load(D / "runs" / args.run, device)
+    floor = _config.get("view") == "floor"  # steerv2-floor: a frame's view is the mean of the lower-middle cells of its grid
+    watch, v2 = args.mismatch is not None, args.mismatch is not None or args.choose > 1
+    base = (f"every{args.every}" + (f"_seen{args.seen}" if args.seen > 1 else ""))
+    stem = "steer" if args.run == "steerv1" else args.run  # another run's files carry its name
+    readout = error_head = table = None
+    if v2:
+        from free_probe import Readout, free_ahead
+        from gray import steer2_error
+
+        readout = Readout("floor" if floor else "class", device)
+        if (D / "runs" / args.run / "error_head.pt").exists():
+            error_head = steer2_error.load(D / "runs" / args.run, device)
+        if args.trigger == "step":  # the mean mismatch at each number of frames into a plan, recorded without acting on it
+            seen_before = np.load(args.out / f"{stem}_{base}_mismatchinf_record.npz")["walked"]
+            table = np.array([seen_before[seen_before[:, 1] == s, 2].mean() for s in range(1, FRAMES + 1) if (seen_before[:, 1] == s).any()])
+        assert args.trigger != "error" or error_head is not None, "no error_head.pt in the run folder"
     codec, mesh = MotionCodec().to(device), Mesh(ap.MODEL, ap.rodrigues)
     backbone = dinov3_vits16(weights=str(D / "weights/dinov3_vits16.pth")).to(device).eval()
     words = Text(device, D / "clip")
@@ -76,7 +98,7 @@ def main() -> None:
         """(N, 224, 224, 3) 0..255 -> class token (N, 384), grid (N, 49, 384)."""
         f = backbone.forward_features((torch.from_numpy(np.asarray(pictures, dtype=np.float32)).to(device).permute(0, 3, 1, 2) / 255 - norm_mean) / norm_std)
         grid = torch.nn.functional.avg_pool2d(f["x_norm_patchtokens"].float().reshape(-1, 14, 14, 384).permute(0, 3, 1, 2), 2).flatten(2).permute(0, 2, 1)
-        return f["x_norm_clstoken"].float(), grid
+        return (steer2.floor_of(grid) if floor else f["x_norm_clstoken"].float()), grid
 
     def small(picture: np.ndarray) -> np.ndarray:
         return np.asarray(Image.fromarray(picture).resize((224, 224), Image.LANCZOS))
@@ -108,7 +130,8 @@ def main() -> None:
     track_out = np.zeros((count, total + 1, 9), np.float32)
     scene, renderer = None, None
     zero = torch.zeros(1, dtype=torch.long, device=device)
-    record = {}  # with --mismatch: start -> (plans made, per walked frame: its index, frames into its plan, the mismatch)
+    record = {}  # steerv2 watched: start -> (plans made, per walked frame: see ``differs`` below)
+    drawn = []  # per plan: start, the frame it was made at, its place among those drawn, per drawn plan the score and the frames where a head may not be, the plan seen from above
     kept = {}  # start -> (the frame each plan was made at, the plans (P, 75, 9) in the track's frame, NaN where a plan has ended, the walked track)
     for i in range(count) if args.plans is None else args.plans:
         name, pose0 = str(starts["scene"][i]), starts["pose"][i].astype(np.float64)
@@ -133,12 +156,24 @@ def main() -> None:
             here, k = track[-1], min(len(track), args.seen)
             recent = np.stack(track[-k:])
             batch = given(as_tensor(np.concatenate([recent, np.repeat(here[None], FRAMES - k, 0)])), torch.stack(tokens[-k:] + [tokens[-1]] * (FRAMES - k)), grids[-1], text, k)
-            if args.mismatch is None:
+            if not v2:
                 path = steer.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True)[0]  # anchored at the last seen frame; the body of a plan is not used here
-            else:  # steerv2: with the plan, the view to expect at each of its frames (one pass along the generated head path)
-                path, _, _, expected = steer2.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True)
-                expected = (expected[0, k:] - stats["image_mean"]) / stats["image_std"]
-            plan = place(proper(path)[0, k:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2])
+                plan = place(proper(path)[0, k:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2])
+            else:  # steerv2: with each plan, the view to expect at each of its frames (one pass along the generated head path)
+                several = {key: value.expand(args.choose, *value.shape[1:]) for key, value in batch.items()}
+                path, _, _, expected, ended = steer2.sample(model, several, stats, 4, 1, 0.5, 0.3, generator, True, states=True)
+                plans = [place(proper(path)[j, k:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2]) for j in range(args.choose)]
+                free_expected = readout(expected[:, k:])  # (drawn, frames of the plan) metres
+                score = free_expected[:, :30].min(1).values.cpu().numpy()
+                bad = np.array([sum(not scene.at(scene.free, np.array([q[0], -q[2]])) for q in one[:45]) for one in plans])
+                pick = {"first": 0, "free": int(score.argmax()), "oracle": int(bad.argmin())}[args.by]
+                plan, free_expected = plans[pick], free_expected[pick].cpu().numpy()
+                error_expected = error_head(ended[pick, k:])[:, 0].exp().cpu().numpy() if error_head is not None else np.full(len(plan), np.nan)
+                expected = (expected[pick, k:] - stats["image_mean"]) / stats["image_std"]
+                before = (tokens[-1] - stats["image_mean"]) / stats["image_std"]  # the view the plan was made from
+                flat = np.full((FRAMES, 2), np.nan, np.float32)
+                flat[: len(plan)] = plan[:, [0, 2]]
+                drawn.append((i, len(track) - 1, pick, score, bad, flat))
             made_at.append(len(track) - 1)
             made.append(np.concatenate([plan, np.full((FRAMES - len(plan), 9), np.nan)]))
             views = []
@@ -147,18 +182,24 @@ def main() -> None:
                 now[1] = float(np.clip(now[1], 1.0, 2.0))
                 track.append(now)
                 views.append(small(renderer(camera_of(now, scene.floor))))
-                if args.mismatch is not None:  # look at every frame: is this the view the plan expected here?
+                if watch:  # look at every frame: is this the view the plan expected here?
                     new_tokens, new_grids = encode(views[-1][None])
                     tokens += list(new_tokens)
                     grids += list(new_grids)
-                    differs.append((len(track) - 1, step + 1, float((((new_tokens[0] - stats["image_mean"]) / stats["image_std"] - expected[step]) ** 2).mean())))
-                    if step + 1 >= args.least and differs[-1][2] > args.mismatch:
+                    real = (new_tokens[0] - stats["image_mean"]) / stats["image_std"]
+                    raw, repeat, free_real = float(((real - expected[step]) ** 2).mean()), float(((real - before) ** 2).mean()), float(readout(new_tokens[0]))
+                    value = {"raw": raw, "step": raw / table[min(step, len(table) - 1)] if table is not None else raw, "error": raw / float(error_expected[step]),
+                             "free": float(free_expected[step]) - free_real, "near": -free_real}[args.trigger]
+                    # the frame, frames into its plan, the mismatch, the same against the view the plan was made from, the error the model expects,
+                    # free distance ahead read off the expected and off the real view, the value held against the threshold, the plan's number
+                    differs.append((len(track) - 1, step + 1, raw, repeat, float(error_expected[step]), float(free_expected[step]), free_real, value, len(drawn) - 1))
+                    if step + 1 >= args.least and value > args.mismatch:
                         break
-            if args.mismatch is None:
+            if not watch:
                 new_tokens, new_grids = encode(np.stack(views))
                 tokens += list(new_tokens)
                 grids += list(new_grids)
-        if args.mismatch is not None:
+        if watch:
             record[i] = (len(made_at), np.array(differs, dtype=np.float32))
         if args.plans is not None:
             kept[i] = (np.array(made_at), np.stack(made).astype(np.float32), np.stack(track)[: total + 1].astype(np.float32))
@@ -182,13 +223,18 @@ def main() -> None:
             print(f"{i + 1} of {count}", flush=True)
     if renderer:
         renderer.close()
-    label = "once" if once else f"every{args.every}" + (f"_seen{args.seen}" if args.seen > 1 else "")
-    stem = "steer" if args.run == "steerv1" else args.run  # another run's files carry its name
+    label = "once" if once else base
     label += "_handover" if args.handover else ""
-    if args.mismatch is not None:
-        label += f"_mismatch{args.mismatch:g}"
-        plans, values = np.array([r[0] for r in record.values()]), np.concatenate([r[1] for r in record.values()])
-        np.savez_compressed(args.out / f"{stem}_{label}_record.npz", start=np.array(list(record)), plans=plans, walked=values)
+    label += f"_choose{args.choose}{args.by}" if args.choose > 1 else ""
+    if watch:
+        label += f"_{'mismatch' if args.trigger == 'raw' else args.trigger}{args.mismatch:g}"
+    if v2 and drawn:
+        plans = np.array([r[0] for r in record.values()]) if watch else np.zeros(0)
+        values = np.concatenate([r[1] for r in record.values()]) if watch else np.zeros((0, 9), np.float32)
+        np.savez_compressed(args.out / f"{stem}_{label}_record.npz", start=np.array(list(record)), plans=plans, walked=values, plan_start=np.array([d[0] for d in drawn]),
+                            plan_at=np.array([d[1] for d in drawn]), plan_pick=np.array([d[2] for d in drawn]), plan_score=np.stack([d[3] for d in drawn]),
+                            plan_bad=np.stack([d[4] for d in drawn]), plan_xz=np.stack([d[5] for d in drawn]))
+    if watch:
         print(f"{plans.mean():.2f} plans per walk (fewest {plans.min()}, most {plans.max()}); mismatch at quantiles 10 to 90 %: "
               + " ".join(f"{q:.2f}" for q in np.quantile(values[:, 2], np.arange(1, 10) / 10))
               + "; mean by frames into the plan 1-5 / 6-15 / 16-30 / 31+: " + " / ".join(f"{values[(values[:, 1] > a) & (values[:, 1] <= b), 2].mean():.2f}" if ((values[:, 1] > a) & (values[:, 1] <= b)).any() else "-" for a, b in ((0, 5), (5, 15), (15, 30), (30, 99))))
