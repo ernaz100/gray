@@ -2893,3 +2893,35 @@ Training moments: one pass 0.40 / 0.53 / 0.57 / 0.61, so a gap opens. The cause 
 sampled view is still worse than repeating in the first second. At 20,000 steps head path and body are behind (68.5 / 42.1 cm,
 pelvis 8.5 cm; steerv2 at step 20,000: 70.4 / 43.7, 10.8), as expected this early. Not tested: the full 80,000 steps, other
 shares, all moments as `compare-v2` had.
+
+### steerv2 with the one-pass view trained (`runs/steerv2-expect80`), and a new plan on a mismatch (10 Dec 2026, `replica/blind_steer.py --mismatch`)
+
+80,000 steps with `--expect 0.5`. Held out (1,024 moments), steerv1 / first steerv2 / this: head path from 1 frame 62.2 / 61.6 /
+60.0 cm, from 30 frames 36.8 / 37.2 / 35.1 cm; pelvis 7.2 / 7.5 / 7.6 cm; pose latent 0.696 / 0.730 / 0.688. One-pass view
+along the recorded head path 0.61 / 0.53 (1 / 30 frames seen), unchanged from step 30,000 on; along the generated head path
+0.80 / 0.70. By distance ahead, 1 frame seen, held out: 0.42 / 0.58 / 0.65 / 0.70 (training moments 0.33 / 0.42 / 0.43 / 0.45:
+it memorises, as `compare-v1` did on these moments). Protocol, 8 s by chaining: reconstruction 13.4 / 6.9, generation whole
+clip 51.4 / 8.7, forecasting 2 to 8 s 42.4 / 8.6 (steerv1 13.1 / 6.9, 50.6 / 8.3, 41.5 / 8.2). Replica on a fixed clock:
+one look 56 go into something / 20 within 1 m of the object; every 1 s 47 / 53; every 1 s with 2 s seen 36 / 57; with 4 s seen 38 / 43.
+
+The mismatch test. Every plan is given the last 2 s as seen frames and comes with the view expected at each of its frames
+(one pass along the generated path). The real view is compared at every walked frame (squared error per number,
+standardized); a new plan when it passes the threshold, not before 5 frames of a plan, at the latest after 3 s. Thresholds:
+the 50, 70, 80, 90, 95 % points of the mismatches recorded without acting on them (mean 0.38 in a plan's first 5 frames, 0.54
+up to 1 s, 0.76 up to 2 s, 0.97 after). 216 starts, 8 s:
+
+| new plan | plans per walk | goes into something | within 1 m of the object |
+|---|---|---|---|
+| clock, every 1 s | 8 | 36 | 57 |
+| clock, every 2 s | 4 | 40 | 53 |
+| clock, every 3 s | 3 | 60 (62 in a second run) | 51 |
+| mismatch above 0.57 | 8.2 (3 to 24) | 33 | 60 |
+| mismatch above 0.78 | 5.8 | 37 | 53 |
+| mismatch above 0.95 | 4.7 | 42 | 50 |
+| mismatch above 1.31 | 3.8 | 48 | 52 |
+| mismatch above 1.71 | 3.4 | 55 | 51 |
+
+At the same number of plans the mismatch does no better than the clock: 33 against 36 at eight plans (the same setting run
+twice differed by 2), 48 against 40 at four. More plans help, whenever they are made. Not tested: a threshold relative to
+how far into the plan the frame is (the raw mismatch grows with it, so the trigger is partly a clock), the image grid in
+place of the class token, a predictor trained on all moments, other least and longest plan lengths, other seeds.
