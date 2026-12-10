@@ -2650,13 +2650,13 @@ not know window 1's body, so the body can jump at 5 s.
 |---|---:|---:|---:|---:|
 | Generation, 4 to 8 s | 70.8 / 8.5 | 139.3 / 11.0 | 102.9 / 11.0 | |
 | Generation, whole clip (8 s) | 50.6 / 8.3 | 106.0 / 11.0 | 77.2 / 10.9 | 47.7 / 11.3 |
-| Forecasting, 2 to 8 s | 41.5 / 8.2 | 73.1 / 10.8 | 65.6 / 10.9 | 45.6 / 11.1 |
+| Forecasting, 2 to 8 s | 41.5 / 8.2 | 72.7 / 10.8 | 65.6 / 10.9 | 45.6 / 11.1 |
 | Forecasting, whole clip (8 s) | 33.7 / 7.9 | 58.3 / 10.3 | 53.1 / 10.7 | |
 
 (The paper's retrained UniEgoMotion: generation 116.8 / 12.7, forecasting 88.8 / 12.4, reconstruction 38.9 / 11.1; EgoPriMo
 reconstruction 17.60 / 7.54. The rows up to 4 s are unchanged: 22.9, 32.4, 19.8.)
 
-- Over 8 s steerv1 has half the joint error of the retrained UniEgoMotion on the same clips (50.6 against 106.0, 41.5 against 73.1).
+- Over 8 s steerv1 has half the joint error of the retrained UniEgoMotion on the same clips (50.6 against 106.0, 41.5 against 72.7).
 - It is level with EgoPriMo's paper numbers (50.6 against 47.7 generation, 41.5 against 45.6 forecasting; aligned 8.3 against
   11.3), on other clips and a protocol only partly known. Not a ranking.
 - The same limits as before: steerv1 has the sentence; only the 75 % of clips with one; the error rewards moving less and travel
@@ -2959,3 +2959,26 @@ At a join the body is not continuous: the pelvis steps 8 cm (EgoPriMo; 1.7 cm be
 to 14 cm off the camera path it was shown. Videos: generation and forecast every 1 s (2 s shown) for starts 88, 174, 37,
 190, `docs/media/{egoprimo,uem}-{gen,fore}-<start>.mp4`. Not tested: more than one draw, turning the new body to the old
 heading at a join, EgoPriMo's forecasting with the body before as input (the model has no such input).
+
+### The EgoPriMo reimplementation on the same clips (10 Dec, `gray/egoprimo_as_uem.py`, workstation)
+
+The reimplementation (`all-medium-v1`) written out in UniEgoMotion's result format and scored with its metric script on the
+3,663 held-out Nymeria clips steerv1 and `uem-mix-v1` are scored on. One 8 s window, 50 Euler steps, all sentences that
+overlap the clip, the recorded camera path anchored at frame 0. Joint error / after aligning the pose, cm:
+
+| | EgoPriMo reimplementation | steerv1 | `uem-mix-v1` | EgoPriMo in its paper |
+|---|---:|---:|---:|---:|
+| Reconstruction, whole clip | 13.1 / 7.0 | 13.1 / 6.9 | 18.9 / 7.9 | 17.60 / 7.54 |
+| Generation, whole clip | 61.4 / 9.2 | 50.6 / 8.3 | 106.0 / 11.0 | 47.7 / 11.3 |
+| Forecasting, 2 to 8 s | 46.4 / 9.0 | 41.5 / 8.2 | 72.7 / 10.8 | 45.6 / 11.1 |
+| Forecasting, whole clip | 37.3 / 8.5 | 33.7 / 7.9 | 58.3 / 10.3 | |
+| Generation, 0 to 2 s | 30.5 / 9.0 | 22.9 / 8.0 | 58.0 / 10.9 | |
+
+- These use pinhole class tokens, not the fisheye ones the model was trained on (cosine 0.79 between the two). Fisheye
+  tokens can be made here for 31 of the 82 recordings (1,397 clips). On those: generation 93.3 / 9.8 fisheye against
+  93.4 / 9.8 pinhole, forecasting 69.7 / 9.5 against 68.7 / 9.6, reconstruction 12.9 / 6.6 against 13.0 / 6.7
+  (steerv1 76.0, 60.2, 12.6; `uem-mix-v1` 140.5, 95.0, 18.8). So the kind of feature does not matter, and the full-set
+  column stands. It also means the model takes little from its picture.
+- The 1,397 clips are harder than the rest (all models about 1.5 times the error); they are not a random subset.
+- The earlier 73.1 for `uem-mix-v1` forecasting was an indexing mistake for clips shorter than 8 s; it is 72.7.
+- Not equal: the reimplementation gets every sentence of the 8 s, steerv1 the one begun last and makes 8 s by chaining.
