@@ -93,11 +93,15 @@ def main() -> None:
                                                                  ("steerv1-fixed, every 1 s, 4 s seen", "steerv1-fixed_every15_seen60.npz"),
                                                                  ("steerv2, one look", "steerv2_once.npz"), ("steerv2, looks again every 1 s", "steerv2_every15.npz"),
                                                                  ("steerv2, every 1 s, 2 s seen", "steerv2_every15_seen30.npz"), ("steerv2, every 1 s, 4 s seen", "steerv2_every15_seen60.npz")) if (args.out / file).exists()}
+    for file in sorted(args.out.glob("egoprimo_fore*.npz")):  # EgoPriMo's forecasting task, looking again (blind_egoprimo_fore.py)
+        if not file.stem.endswith("_plans"):
+            ours["EgoPriMo, forecasting, " + file.stem.split("_fore")[1].replace("_", ", ")] = np.load(file)
     for file in sorted(args.out.glob("steerv2-*_*.npz")):  # later runs of steerv2: every file, named by itself
         if not file.stem.endswith(("_record", "_plans")):
             ours[file.stem.replace("_", ", ")] = np.load(file)
+    again = {"UniEgoMotion, forecasting, " + f.stem.split("_fore")[1]: np.load(f) for f in sorted(args.out.glob("uem_fore*.npz")) if not f.stem.endswith("_plans")}  # blind_uem_fore.py
     there = {}  # per model: clips whose pelvis comes within 1 m of the named object, in the first 5 s and at any time
-    result = {k: [] for k in ("EgoPriMo", "UniEgoMotion", *ours)}
+    result = {k: [] for k in ("EgoPriMo", "UniEgoMotion", *again, *ours)}
     paths = {k: [] for k in result}
     short = {k: 0 for k in result}  # clips that go into something within the first 5 s
     short_unseen = {k: 0 for k in result}
@@ -109,6 +113,7 @@ def main() -> None:
         scene = scenes[name]
         camera = camera_of(starts["pose"][i], scene.floor)
         bodies = [("EgoPriMo", to_scan_track(ego["joints"][i], scene.floor), 30), ("UniEgoMotion", to_scan_uem(uem["joints"][i], camera, scene.floor), 10)]
+        bodies += [(label, to_scan_uem(data["joints"][i], camera, scene.floor), 10) for label, data in again.items() if i < len(data["joints"])]
         bodies += [(label, to_scan_track(data["joints"][i], scene.floor), 30) for label, data in ours.items() if i < len(data["joints"])]
         for model, joints, fps in bodies:
             pelvis = joints[:, 0]

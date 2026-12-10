@@ -32,6 +32,7 @@ OURS = {"Ours, looks again": "ours_loop.npz", "Ours, one look": "ours_once.npz",
         "steerv1, every 1 s, 4 s seen, body handed over": "steer_every15_seen60_handover.npz"}
 AGAIN = ("Ours, looks again", "steerv1, every 1 s, 4 s seen", "steerv1, every 1 s, 4 s seen, body handed over")  # these walk their own camera path and are given its views
 PLANS = {"steerv1, every 1 s, 4 s seen": "steer_every15_seen60_plans.npz", "steerv1, every 1 s, 4 s seen, body handed over": "steer_every15_seen60_plans.npz"}  # every plan's head path (blind_steer.py --plans): drawn on the floor
+ONCE = ("EgoPriMo", "UniEgoMotion")  # generation: everything from the first view, in one go
 PLAN, WALKED = (255, 176, 0), (255, 255, 255)
 FONT = "/usr/share/fonts/google-noto/NotoSans-Regular.ttf"
 BOLD = "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"
@@ -95,27 +96,32 @@ def path_on(picture: Image.Image, points: np.ndarray, camera: np.ndarray, focal:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--model", choices=list(COLOUR), required=True)
+    parser.add_argument("--model", required=True)
     parser.add_argument("--starts", type=int, nargs="+", required=True)
     parser.add_argument("--seconds", type=float, default=8.0)
     parser.add_argument("--keep", action="store_true", help="use the pictures from above that an earlier call drew (only the page changed)")
     args = parser.parse_args()
     starts = np.load(args.out / "starts.npz")
     notes = {r["start"]: r for r in json.loads((args.out / "blind.json").read_text())["clips"][args.model]}
-    if args.model != "UniEgoMotion":
-        ego = np.load(args.out / OURS.get(args.model, "egoprimo.npz"))
+    is_uem = args.model.startswith("UniEgoMotion")
+    fore = ", forecasting, " in args.model  # the baselines looking again (blind_egoprimo_fore.py, blind_uem_fore.py): "EgoPriMo, forecasting, 30", "UniEgoMotion, forecasting, 20"
+    stem = ("uem_fore" if is_uem else "egoprimo_fore") + args.model.split(", forecasting, ")[1].replace(", ", "_") if fore else None
+    again = args.model in AGAIN or fore
+    COLOUR[args.model] = COLOUR[args.model.split(",")[0]] if fore else COLOUR[args.model]
+    if not is_uem:
+        ego = np.load(args.out / (stem + ".npz" if fore else OURS.get(args.model, "egoprimo.npz")))
         faces = ego["faces"]
     else:
-        uem = np.load(args.out / "uem.npz")
+        uem = np.load(args.out / (stem + ".npz" if fore else "uem.npz"))
         faces = uem["faces"]
-        cloud = np.load(args.out / "uem_verts.npy", mmap_mode="r")
+        cloud = np.load(args.out / (stem + "_verts.npy" if fore else "uem_verts.npy"), mmap_mode="r")
     count = int(args.seconds * RATE)
-    plans = np.load(args.out / PLANS[args.model]) if args.model in PLANS else None
+    plans = np.load(args.out / (stem + "_plans.npz" if fore else PLANS[args.model])) if args.model in PLANS or fore else None
     for i in args.starts:
         name = str(starts["scene"][i])
         scene = Scene(name)
         camera = camera_of(starts["pose"][i], scene.floor)
-        if args.model != "UniEgoMotion":
+        if not is_uem:
             skin = ego["skin"][i, ::2][:count].astype(np.float64)  # 15 per second
             rest, j4, w4 = ego["vertices"].astype(np.float64), ego["joints4"], ego["weights4"].astype(np.float64)
             verts = np.zeros((len(skin), len(rest), 3))
@@ -144,7 +150,7 @@ def main() -> None:
         if hit:
             inside[: int(hit["time_s"] * RATE)] = False  # red from the first hit of blind_score.py on
 
-        tag = {"Ours, looks again": "Ours-loop", "Ours, one look": "Ours-once", "steerv1, every 1 s, 4 s seen": "steerv1", "steerv1, every 1 s, 4 s seen, body handed over": "steerv1-handover"}.get(args.model, args.model)
+        tag = {"Ours, looks again": "Ours-loop", "Ours, one look": "Ours-once", "steerv1, every 1 s, 4 s seen": "steerv1", "steerv1, every 1 s, 4 s seen, body handed over": "steerv1-handover"}.get(args.model, args.model.replace(", forecasting, ", "-fore").replace(", ", "-"))
         work = args.out / "videos" / f"{tag}-{i}"
         work.mkdir(parents=True, exist_ok=True)
         f = camera[:2, 2] / np.linalg.norm(camera[:2, 2])
@@ -179,6 +185,9 @@ def main() -> None:
                 ahead_of = ahead_of[~np.isnan(ahead_of[:, 0])]
                 older = [on_floor(np.concatenate([track[made_at[q] : made_at[q] + 1], plan[q][~np.isnan(plan[q][:, 0])]])) for q in range(p)]
                 paths.append((on_floor(track[: t + 2]), on_floor(np.concatenate([track[t + 1 : t + 2], ahead_of[1:]])), older))
+        elif args.model in ONCE:  # generated once: the head joint's whole path is the one plan
+            head = np.stack([joints[:, 15, 0], joints[:, 15, 1], np.full(len(joints), scene.floor + 0.03)], axis=-1)
+            paths = [(head[: t + 1], head[t:], []) for t in range(len(verts))]
         focal_own = SIZE / 2 / math.tan(math.radians(VIEW) / 2)
         views = []
         for t in range(len(verts)):
@@ -191,8 +200,9 @@ def main() -> None:
             down = np.cross(look, right)
             own = np.eye(4)
             own[:3, 0], own[:3, 1], own[:3, 2], own[:3, 3] = right, down, look, joints[t, 15] + ahead * 0.10 + np.array([0, 0, 0.08])
-            if args.model in AGAIN:  # its real camera: the walked head path
-                own = camera_of(ego["track"][i, min(t + 1, len(ego["track"][i]) - 1)].astype(np.float64), scene.floor)
+            if again:  # its real camera: the walked head path
+                walked_track = plans["track"][row] if fore else ego["track"][i]  # the forecasting runs: at 15 per second in their plans file
+                own = camera_of(walked_track[min(t + 1, len(walked_track) - 1)].astype(np.float64), scene.floor)
             view = Image.fromarray(renderer(own))
             if paths:
                 for old in paths[t][2]:
@@ -208,22 +218,26 @@ def main() -> None:
         for t in range(len(verts)):
             page = Image.new("RGB", (W, H), "white")
             draw = ImageDraw.Draw(page)
-            if args.model in PLANS:  # only the sentence
+            if args.model in PLANS or args.model in ONCE or fore:  # only the sentence
                 draw.text((24, 20), "\u201c" + sentence + "\u201d", font=font(36, True), fill=(20, 20, 20))
+                if is_uem:
+                    draw.text((24 + draw.textlength("\u201c" + sentence + "\u201d", font=font(36, True)) + 20, 34), "(this model takes no text)", font=font(20), fill=(110, 110, 110))
             else:
                 draw.text((24, 6), TITLE.get(args.model, args.model), font=font(30, True), fill=tuple(int(c * 255) for c in COLOUR[args.model]))
                 said = " and the sentence " + repr(sentence)
                 line = {"EgoPriMo": f"generates {args.seconds:g} s once, from the first view" + said, "UniEgoMotion": f"generates {args.seconds:g} s once, from the first view (no text)",
                         "Ours, looks again": "plans 5 s from the view" + said + ", walks 1 s, looks and plans again", "Ours, one look": "plans 5 s once, from the first view" + said}[args.model]
                 draw.text((24, 48), line, font=font(20), fill=(70, 70, 70))
-            draw.text((24, top + 6), "First view" if args.model in AGAIN else "First view: all it is given", font=font(22, True), fill=(20, 20, 20))
+            draw.text((24, top + 6), "First view" if again else "First view: all it is given", font=font(22, True), fill=(20, 20, 20))
             page.paste(Image.fromarray(first), (24, top + 44))
             draw.text((24, top + 536), f"{t / RATE:4.1f} s", font=font(44, True), fill=(20, 20, 20))
             draw.rectangle([24, top + 600, 504, top + 610], fill=(225, 225, 225))
             draw.rectangle([24, top + 600, 24 + int(480 * t / max(len(verts) - 1, 1)), top + 610], fill=(60, 60, 60))
             if paths:
-                for row, (shade, label) in enumerate(((PLAN, "planned head path, new every second"), (tuple(int(255 - (255 - c) * 0.45) for c in PLAN), "earlier plans"), (WALKED, "walked so far"))):
-                    y = top + 640 + 34 * row
+                for row, (shade, label) in enumerate(((PLAN, "head path, generated once") if args.model in ONCE else (PLAN, "head path of the newest forecast" if fore else "planned head path, new every second"), (tuple(int(255 - (255 - c) * 0.45) for c in PLAN), "earlier forecasts" if fore else "earlier plans"), (WALKED, "walked so far"))):
+                    if row == 1 and args.model in ONCE:
+                        continue
+                    y = top + 640 + 34 * (1 if row == 2 and args.model in ONCE else row)
                     if row != 1:
                         draw.line([24, y + 14, 84, y + 14], fill=(20, 20, 20), width=9)
                     draw.line([26, y + 14, 82, y + 14], fill=shade, width=5)
@@ -240,10 +254,10 @@ def main() -> None:
                 scan = scan.resize((scan.width // 2, scan.height // 2), Image.LANCZOS)
             draw.text((528, top + 6), "From above (ceiling removed)" if paths else "The generated body in the apartment (ceiling removed)", font=font(22, True), fill=(20, 20, 20))
             page.paste(scan, (528, top + 44))
-            draw.text((1428, top + 6), "Its camera now" if paths else "What its camera shows now" if args.model in AGAIN else "What the head would see now", font=font(22, True), fill=(20, 20, 20))
+            draw.text((1428, top + 6), "What the head would see now" if args.model in ONCE else "Its camera now" if paths else "What its camera shows now" if again else "What the head would see now", font=font(22, True), fill=(20, 20, 20))
             page.paste(Image.fromarray(views[t]), (1428, top + 44))
             if not paths:
-                draw.text((1428, top + 536), "given to the planner; a new plan every second" if args.model in AGAIN else "never given to the model", font=font(20), fill=(70, 70, 70))
+                draw.text((1428, top + 536), "given to the planner; a new plan every second" if again else "never given to the model", font=font(20), fill=(70, 70, 70))
             page.save(work / "page" / f"{t:04d}.jpg", quality=92)
         video = args.out / "videos" / f"{tag}-{i}.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(RATE), "-i", str(work / "page" / "%04d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", str(video)], check=True)

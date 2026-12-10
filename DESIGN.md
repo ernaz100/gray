@@ -2925,3 +2925,37 @@ At the same number of plans the mismatch does no better than the clock: 33 again
 twice differed by 2), 48 against 40 at four. More plans help, whenever they are made. Not tested: a threshold relative to
 how far into the plan the frame is (the raw mismatch grows with it, so the trigger is partly a clock), the image grid in
 place of the class token, a predictor trained on all moments, other least and longest plan lengths, other seeds.
+
+## The baselines in Replica with forecasting (10 Dec)
+
+To give EgoPriMo and UniEgoMotion the views on the way, as our model gets them, both now run in a loop in Replica
+(`replica/blind_egoprimo_fore.py`, `replica/blind_uem_fore.py`): the first clip is generation from the first view (and the
+sentence, for EgoPriMo); then every 2 s or 1 s a forecast, which is shown the last seconds walked (images rendered from
+the camera, and the camera path) and continues from there. Neither model generates a camera path, so the camera rides on
+the head joint and turns with the hips. A forecast is not told the body before: its body is shifted on the floor so that
+its head joint at the last shown frame meets the old one. UniEgoMotion's forecasting takes exactly 2 s (20 frames at
+10 per second); EgoPriMo's takes 20 to 60 % of its 8 s, so 2 s and 4 s were run. Its camera path input was checked
+against the dataset's own for one sample (difference 0.0000).
+
+216 starts, 8 s, one draw per start. EgoPriMo is our reimplementation; the paper has no number for this test (its own:
+reconstruction 17.60 / 7.54, generation 47.7 / 11.3, forecasting 45.6 / 11.1).
+
+| | first 5 s: into something | walked | 8 s: into something | walked | within 1 m of the object, 5 s / 8 s |
+|---|---|---|---|---|---|
+| EgoPriMo, generation (one look) | 95 | 2.59 m | 131 | 4.00 m | 12 / 27 |
+| EgoPriMo, forecast every 2 s, shown 2 s | 84 | 2.64 m | 128 | 4.22 m | 11 / 24 |
+| EgoPriMo, forecast every 2 s, shown up to 4 s | 83 | 2.64 m | 120 | 4.17 m | 10 / 23 |
+| EgoPriMo, forecast every 1 s, shown 2 s | 80 | 2.76 m | 120 | 4.50 m | 9 / 27 |
+| EgoPriMo, forecast every 1 s, shown up to 4 s | 85 | 2.74 m | 127 | 4.47 m | 12 / 30 |
+| UniEgoMotion, generation (one look) | 6 | 0.79 m | 14 | 1.18 m | 0 / 0 |
+| UniEgoMotion, forecast every 2 s | 8 | 0.97 m | 13 | 1.50 m | 0 / 0 |
+| UniEgoMotion, forecast every 1 s | 10 | 1.07 m | 16 | 1.82 m | 0 / 0 |
+| steerv1, new plan every 1 s, given the 2 s walked | 20 | 2.31 m | 33 | 3.46 m | 13 / 44 |
+
+The views on the way hardly change either model. EgoPriMo goes into something in 120 to 128 starts against 131 (steerv1:
+33); UniEgoMotion walks a little further (1.5 to 1.8 m against 1.2 m) and still never comes within 1 m of the object.
+At a join the body is not continuous: the pelvis steps 8 cm (EgoPriMo; 1.7 cm between other frames) or 11 cm
+(UniEgoMotion; 1 cm) and the hips turn by 13 to 14 degrees (EgoPriMo, median), and the head joint of the new body lies 11
+to 14 cm off the camera path it was shown. Videos: generation and forecast every 1 s (2 s shown) for starts 88, 174, 37,
+190, `docs/media/{egoprimo,uem}-{gen,fore}-<start>.mp4`. Not tested: more than one draw, turning the new body to the old
+heading at a join, EgoPriMo's forecasting with the body before as input (the model has no such input).
