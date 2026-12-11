@@ -168,7 +168,7 @@ def main() -> None:
                 bad = np.array([sum(not scene.at(scene.free, np.array([q[0], -q[2]])) for q in one[:45]) for one in plans])
                 pick = {"first": 0, "free": int(score.argmax()), "oracle": int(bad.argmin())}[args.by]
                 plan, free_expected = plans[pick], free_expected[pick].cpu().numpy()
-                error_expected = error_head(ended[pick, k:])[:, 0].exp().cpu().numpy() if error_head is not None else np.full(len(plan), np.nan)
+                error_expected = error_head(ended[pick, k:])[:, 0].detach().exp().cpu().numpy() if error_head is not None else np.full(len(plan), np.nan)
                 expected = (expected[pick, k:] - stats["image_mean"]) / stats["image_std"]
                 before = (tokens[-1] - stats["image_mean"]) / stats["image_std"]  # the view the plan was made from
                 flat = np.full((FRAMES, 2), np.nan, np.float32)

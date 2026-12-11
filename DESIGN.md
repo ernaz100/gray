@@ -2982,3 +2982,98 @@ overlap the clip, the recorded camera path anchored at frame 0. Joint error / af
 - The 1,397 clips are harder than the rest (all models about 1.5 times the error); they are not a random subset.
 - The earlier 73.1 for `uem-mix-v1` forecasting was an indexing mistake for clips shorter than 8 s; it is 72.7.
 - Not equal: the reimplementation gets every sentence of the 8 s, steerv1 the one begun last and makes 8 s by chaining.
+
+## What the expected view is good for: four tests (10 to 11 Dec, workstation)
+
+Asked: how to make the view prediction better or more useful. Tried overnight, all on `steerv2-expect80` in the nine
+Replica test apartments (216 starts, 8 s, one draw per start), and on a second model, `steerv2-floor`, trained for this
+(80,000 steps, same settings), whose view is the mean of the lower middle 3 by 3 cells of the 7 by 7 DINOv3 grid
+(`gray/floor_views.py`, `steer2.py --images`) in place of the class token: the floor ahead, not the whole picture.
+Scripts: `replica/blind_steer.py` (`--trigger`, `--choose`, `--by`), `gray/steer2_error.py`, `replica/free_probe.py`,
+`replica/view_tests.py`. Not done: training on the model's own mistakes (left out by the user), a depth target, and
+scoring by "the object comes closer".
+
+**1. Does the mismatch tell trouble?** Trouble: the plan being walked takes the head where a head cannot be within the
+next second. For each value, how well it separates frames before trouble from the rest (0.5 is chance, 1 is perfect;
+22,750 frames, 1,724 before trouble; floor model 23,040 and 1,660).
+
+| value at a frame | class token | floor |
+|---|---|---|
+| frames since the plan was made (a clock) | 0.50 | |
+| mismatch: real view against expected view | 0.65 | 0.70 |
+| real view against the view the plan was made from (no expectation) | 0.59 | 0.61 |
+| mismatch divided by its mean at that many frames into a plan | 0.68 | |
+| mismatch divided by the error the model expects there | 0.63 | 0.66 |
+| the expected error alone | 0.61 | 0.68 |
+| free space read from the expected view minus from the real view | 0.69 | 0.72 |
+| free space read from the real view alone | 0.69 | 0.75 |
+| free space ahead from the map | 0.94 | 0.95 |
+
+The mismatch is a signal, and a weak one. Dividing by the expected error makes it worse, and the expected error alone
+tells trouble: where the view is hard to foresee is where a new plan is wanted, as agreed on 9 Dec. The free space read
+from the real view does as well with no expectation as with one.
+
+The expected error comes from a small head on the frozen model (`steer2_error.py`): held out, it explains 0.33 / 0.47
+of the spread of the log error (1 / 30 frames seen), the distance ahead alone 0.23. Free space is a ridge regression
+from the view to metres free ahead (nearest of three rays, at most 6 m), fitted on the nine other Replica scenes: on the
+test apartments it is off by 0.63 m (class token) and 0.59 m (floor), a constant guess by 0.70 m; correlation with the
+map 0.51 and 0.63.
+
+**2. Is the expected view better than a simple guess?** Squared error to the real view, by frames into the plan:
+
+| frames into the plan | expected view | the view the plan was made from |
+|---|---|---|
+| 1 to 5 | 0.38 | 0.20 |
+| 6 to 15 | 0.54 | 0.44 |
+| 16 to 30 | 0.76 | 0.78 |
+| 31 to 45 | 0.97 | 1.17 |
+
+In the first second, where every plan with a 1 s clock is checked, the expected view is the worse guess. It is ahead
+only after 2 s.
+
+**3. A new plan on a signal, against a clock with as many plans.** Plans per walk / starts that go into something /
+starts within 1 m of the object. 15 frames per second.
+
+| class token | plans | into something | within 1 m |
+|---|---|---|---|
+| clock, every 9 frames | 13 | 28 | 56 |
+| clock, every 12 frames | 10 | 33 | 75 |
+| clock, every 1 s | 8 | 36 | 57 |
+| clock | 6 / 5 / 4 / 3 | 36 / 38 / 40 / 60 | 62 / 54 / 53 / 51 |
+| mismatch | 8.2 / 5.8 / 4.7 / 3.8 / 3.4 | 33 / 37 / 42 / 48 / 55 | 60 / 53 / 50 / 52 / 51 |
+| mismatch by frames into the plan | 11.7 / 5.9 / 4.8 | 35 / 41 / 50 | 52 / 50 / 51 |
+| mismatch by expected error | 11.0 / 5.2 / 4.0 | 39 / 42 / 50 | 53 / 49 / 48 |
+| free space, expected minus real | 13.2 / 6.1 / 4.2 | 27 / 40 / 43 | 56 / 52 / 51 |
+| free space, real view only | 14.0 / 8.3 / 5.4 | 32 / 45 / 50 | 50 / 51 / 56 |
+
+| floor | plans | into something | within 1 m |
+|---|---|---|---|
+| clock, every 9 / 12 frames | 13 / 10 | 24 / 29 | 36 / 43 |
+| clock, every 1 s / every 2.7 s | 8 / 3 | 35 / 50 | 44 / 45 |
+| mismatch | 9.7 / 4.2 | 27 / 39 | 45 / 43 |
+| mismatch by expected error | 11.8 / 3.9 | 25 / 42 | 37 / 44 |
+| free space, expected minus real | 13.9 / 4.5 | 26 / 41 | 35 / 41 |
+
+No signal beats a clock with the same number of plans: the differences are 1 to 5 starts, either way, and the clock
+itself moves by that much between neighbouring settings (within 1 m: 57, 75, 56 at 8, 10, 13 plans). More plans mean
+fewer collisions, however they are timed.
+
+**4. Choosing among eight plans by the expected view.** Eight plans drawn at each planning, the one kept whose expected
+view reads as most free space.
+
+| kept plan | class token | floor |
+|---|---|---|
+| the first drawn | 36 / 58 | 35 / 44 |
+| most free space in its expected view | 36 / 61 | 39 / 46 |
+| most free space by the map | 19 / 60 | 18 / 45 |
+
+The room is there: the map's choice halves the collisions, and the eight plans differ by the map in about 31 % of
+plannings. The expected view finds none of it: its ranking of the eight has no relation to the map's (rank correlation
+0.03 to 0.04).
+
+**The floor view.** Foreseen better than the class token (one pass along the recorded path 0.500 / 0.428, 1 / 30 frames
+seen; the error head explains 0.43 / 0.50) and its mismatch tells trouble a little better (0.70), with the same
+collisions at equal plans. It comes within 1 m of the object less often (44 against 57 at a 1 s clock; one look 47 / 23
+against 56 / 20). Motion on recorded clips: head path 60.6 / 35.6 cm, pelvis 7.5 cm, pose latent 0.681.
+
+One draw per start and one training per model throughout; differences under about 5 starts are not findings.
