@@ -15,10 +15,19 @@ of 5 s, frames 0 to 74 and 45 to 119; the second gives the frames from 75 on. st
 do not know of each other.
 
 Writes steer_once.npz / steer_every<n>.npz in the form of blind_ours.py (joints, skinning matrices, head path).
+
+A cheaper scan, and things that are suddenly there (scan.py; supervisor's list, 14 Dec):
+
+    --scan texel:4 | vertex | holes:15 | debris:4     every view, the first included, as that scan would show it (files end in _scan-<kind><level>)
+    --box 1.5:30                                      a box on the floor from frame 30 on, 1.5 m further along the way the same walk takes without it
+                                                      (the clean result of the same settings is read for that); --box-always: there from the start.
+                                                      Files end in _box<lead>at<frame>[always]; <file>_boxes.npz says where each box stands and whether
+                                                      the start counts (the walk goes that far, the place is free, the box is not at the walker's feet).
 """
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -61,6 +70,9 @@ def main() -> None:
                         "(the smallest value of its first 2 s); the one with the fewest of its first 3 s where a head may not be, by the map")
     parser.add_argument("--least", type=int, default=5, help="with --mismatch: frames walked of a plan before a mismatch can end it")
     parser.add_argument("--plans", type=int, nargs="+", default=None, help="only these starts, and only their plans: every plan's head path, for blind_render.py (steer_<label>_plans.npz)")
+    parser.add_argument("--scan", default=None, help="the views as a cheaper scan shows them: texel:<cm>, vertex, holes:<percent>, debris:<per cubic metre> (scan.py)")
+    parser.add_argument("--box", default=None, help="<metres>:<frame>: a box appears at that frame, that far along the way the walk takes without it")
+    parser.add_argument("--box-always", action="store_true", help="with --box: the box stands there from the start")
     args = parser.parse_args()
     assert args.seen + args.every <= FRAMES or args.every >= FRAMES, "a plan has 75 frames: seen + every must fit"
     from data.nymeria import to_actionplan as ap
@@ -87,6 +99,22 @@ def main() -> None:
             seen_before = np.load(args.out / f"{stem}_{base}_mismatchinf_record.npz")["walked"]
             table = np.array([seen_before[seen_before[:, 1] == s, 2].mean() for s in range(1, FRAMES + 1) if (seen_before[:, 1] == s).any()])
         assert args.trigger != "error" or error_head is not None, "no error_head.pt in the run folder"
+    scan_kind, scan_level = (args.scan.split(":")[0], float(args.scan.split(":")[1]) if ":" in args.scan else 0.0) if args.scan else ("full", 0.0)
+    changed = args.scan is not None or args.box is not None
+    assert not changed or args.every < FRAMES, "--scan and --box are for walks that look again"
+    suffix = (f"_scan-{scan_kind}{scan_level:g}" if args.scan else "")
+    lead = since = None
+    reference = boxes_out = None
+    if args.box:
+        from scan import Box
+
+        lead, since = float(args.box.split(":")[0]), int(args.box.split(":")[1])
+        suffix += f"_box{lead:g}at{since}" + ("always" if args.box_always else "")
+        ref_label = base + (f"_{'mismatch' if args.trigger == 'raw' else args.trigger}{args.mismatch:g}" if watch else "")
+        reference = np.load(args.out / f"{stem}_{ref_label}.npz")["track"]  # the same walk without a box
+        boxes_out = {key: [] for key in ("start", "valid", "centre", "yaw", "size", "since", "pixels", "why")}
+    if changed:
+        from scan import Scan
     codec, mesh = MotionCodec().to(device), Mesh(ap.MODEL, ap.rodrigues)
     backbone = dinov3_vits16(weights=str(D / "weights/dinov3_vits16.pth")).to(device).eval()
     words = Text(device, D / "clip")
@@ -137,7 +165,42 @@ def main() -> None:
         name, pose0 = str(starts["scene"][i]), starts["pose"][i].astype(np.float64)
         text = words(str(starts["sentence"][i]))
         generator = torch.Generator(device=device).manual_seed(args.seed * 100003 + i)
-        token, grid = encode(small(starts["picture"][i])[None])
+        if changed and (scene is None or scene.name != name):
+            if renderer:
+                renderer.close()
+            scene, renderer = Scene(name), Scan(name, scan_kind, scan_level)
+        box = None
+        if args.box:  # where the walk without a box is ``lead`` metres further on than at ``since``
+            renderer.boxes = []
+            ref = np.stack([reference[i, :, 0], -reference[i, :, 2]], axis=-1)  # the scan's (x, y)
+            gone = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(ref[since:], axis=0), axis=1))])
+            reached = np.flatnonzero(gone >= lead)
+            why = ""
+            if not len(reached):
+                why = "the walk does not go that far"
+            else:
+                j = since + int(reached[0])
+                way = ref[j] - ref[max(j - 5, since)]
+                box = Box(ref[j], yaw=math.atan2(way[1], way[0]) + float(np.random.default_rng(args.seed * 7919 + i).uniform(-0.6, 0.6)), since=0 if args.box_always else since)
+                if np.linalg.norm(ref[j] - ref[since]) < 0.7 * lead:
+                    why = "the way there bends back"
+                elif not scene.at(scene.free, box.centre) or np.mean([scene.at(scene.free, q) for q in box.corners()]) < 0.8:
+                    why = "the place is not free"
+                elif box.gap(ref[since]) < 0.4:
+                    why = "at the walker's feet"
+            boxes_out["start"].append(i)
+            boxes_out["valid"].append(not why)
+            boxes_out["why"].append(why)
+            boxes_out["centre"].append(box.centre if box is not None else np.full(2, np.nan))
+            boxes_out["yaw"].append(box.yaw if box is not None else np.nan)
+            boxes_out["size"].append(box.size if box is not None else np.full(3, np.nan))
+            boxes_out["since"].append(box.since if box is not None else -1)
+            if why:
+                box = None
+            else:
+                renderer.boxes = [box]
+        first_changed = args.scan is not None or (box is not None and box.since == 0)  # else the stored first view, as the walk without it
+        token, grid = encode(small(renderer(camera_of(pose0, scene.floor), 0) if first_changed else starts["picture"][i])[None])
         as_tensor = lambda poses: torch.from_numpy(np.asarray(poses, dtype=np.float32)).to(device)  # noqa: E731
         if once:
             batch = given(as_tensor(np.repeat(pose0[None], FRAMES, 0)), token.expand(FRAMES, -1), grid[0], text, 1)
@@ -150,8 +213,10 @@ def main() -> None:
             if renderer:
                 renderer.close()
             scene, renderer = Scene(name), Wide(name)
+        draw = (lambda camera, frame: renderer(camera, frame)) if changed else (lambda camera, frame: renderer(camera))  # noqa: E731
         track, tokens, grids = [pose0], [token[0]], [grid[0]]
         made_at, made, differs = [], [], []
+        seen_pixels = 0
         while len(track) < total + 1:
             here, k = track[-1], min(len(track), args.seen)
             recent = np.stack(track[-k:])
@@ -181,7 +246,9 @@ def main() -> None:
                 now = plan[step].copy()
                 now[1] = float(np.clip(now[1], 1.0, 2.0))
                 track.append(now)
-                views.append(small(renderer(camera_of(now, scene.floor))))
+                views.append(small(draw(camera_of(now, scene.floor), len(track) - 1)))
+                if box is not None and len(track) - 1 == max(box.since, 1):
+                    seen_pixels = box.pixels  # how much of the picture the box takes when it is first shown (of 896 x 896)
                 if watch:  # look at every frame: is this the view the plan expected here?
                     new_tokens, new_grids = encode(views[-1][None])
                     tokens += list(new_tokens)
@@ -199,6 +266,8 @@ def main() -> None:
                 new_tokens, new_grids = encode(np.stack(views))
                 tokens += list(new_tokens)
                 grids += list(new_grids)
+        if args.box:
+            boxes_out["pixels"].append(seen_pixels if box is not None else 0)
         if watch:
             record[i] = (len(made_at), np.array(differs, dtype=np.float32))
         if args.plans is not None:
@@ -224,6 +293,7 @@ def main() -> None:
     if renderer:
         renderer.close()
     label = "once" if once else base
+    label += suffix
     label += "_handover" if args.handover else ""
     label += f"_choose{args.choose}{args.by}" if args.choose > 1 else ""
     if watch:
@@ -238,6 +308,9 @@ def main() -> None:
         print(f"{plans.mean():.2f} plans per walk (fewest {plans.min()}, most {plans.max()}); mismatch at quantiles 10 to 90 %: "
               + " ".join(f"{q:.2f}" for q in np.quantile(values[:, 2], np.arange(1, 10) / 10))
               + "; mean by frames into the plan 1-5 / 6-15 / 16-30 / 31+: " + " / ".join(f"{values[(values[:, 1] > a) & (values[:, 1] <= b), 2].mean():.2f}" if ((values[:, 1] > a) & (values[:, 1] <= b)).any() else "-" for a, b in ((0, 5), (5, 15), (15, 30), (30, 99))))
+    if args.box:
+        np.savez_compressed(args.out / f"{stem}_{label}_boxes.npz", **{key: np.array(value) for key, value in boxes_out.items()})
+        print(f"boxes: {int(np.sum(boxes_out['valid']))} of {len(boxes_out['valid'])} starts count; the others: " + ", ".join(f"{w} {boxes_out['why'].count(w)}" for w in sorted(set(boxes_out["why"])) if w))
     if args.plans is not None:
         np.savez_compressed(args.out / f"{stem}_{label}_plans.npz", start=np.array(list(kept)), made_at=np.stack([v[0] for v in kept.values()]),
                             plans=np.stack([v[1] for v in kept.values()]), track=np.stack([v[2] for v in kept.values()]))

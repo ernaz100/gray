@@ -3114,5 +3114,41 @@ The code on Viper differs from the released one by the changes of 2 Dec (trainin
 1,000 steps, imports not installed there, the SMPL path), now kept as `jobs/uem_viper.patch`; `jobs/uem_text.patch` is made
 against that code and applies to it cleanly (released code + both patches gives the same files, and the checks pass on them).
 
-Not done yet: the copy of the code with the patch on Viper, the data folder, the sentences, a short test, the training. Scoring after it: the three tasks on the held-out clips with and without the sentence
+On Viper (14 Dec, evening): the patched copy is `/ptmp/enazaren/uem/code-text`. Data (jobs 14150835, 14150836, 1.5 min each on
+the test partition): 899 training recordings, 14,476 segments, 234.1 h, 406,945 windows (an epoch of 6,358 steps); 140,460
+sentences, 41.3 word pieces each (8.3 GB); held-out homes 109 recordings, 49,089 windows, 16,424 sentences. **A sentence is
+under way at the first frame of 74.3 % of the training windows and 74.8 % of the held-out ones**; the others are trained and
+sampled without text. (The five workstation recordings had 98.6 to 100 %, so narration does not cover every recording as they
+suggested; not looked into further. 3,663 of the 4,909 held-out clips, the ones steerv1 is scored on, are 74.6 %.)
+Test (job 14150969): twelve windows of each split printed with their sentence read plausibly ("C walks backwards in the
+parking area ...", 4.8 s into it); one batch through the untrained model, loss 3.49; 300 training steps at about 7 per second
+with 4 loader workers. Training: run `uem-text-v1`, 785,400 steps, 12 loader workers as `uem-mix-v1`, 30 chained 1-hour jobs
+14151233 to 14151262, submitted 14 Dec 19:30. The first data job (14150363, still queued then) finds the data there and only
+repeats the check. Scoring after it: the three tasks on the held-out clips with and without the sentence
 next to steerv1, with travelled distance and a standing-still row, and the 216 Replica starts with the sentence.
+
+## Cheaper scans, and a box that is suddenly there: built, first trial (14 Dec 2026, `replica/scan.py`, workstation)
+
+Second item of the supervisor's list ("test how it generalises in cheap reconstruction / floating objects"; the user: both a
+scan-quality test and objects that appear out of nowhere). No training; steerv1 in the Replica loop (a new plan every second
+from the 2 s just walked), collisions always judged on the clean map.
+
+- Replica's renderer now also gives the distance of every pixel (`render_poses.cpp`, a ninth argument "depth"; the picture is
+  byte for byte the old one). With it every change sits at a fixed place in the room.
+- **A, the scan made cheaper** (`blind_steer.py --scan`): `texel:<cm>` (each pixel blurred by the size a texel of that size has
+  there), `vertex` (colours per vertex, drawn by Habitat through `flat_server.py`), `holes:<%>` (that share of all surfaces
+  missing, black), `debris:<n>` (n loose flakes per cubic metre in the scan's own colours). `scan.py --features`: the cosine of
+  each changed view's class token to the clean view's, and the free distance read off it.
+- **B, a box that is suddenly there** (`--box <metres>:<frame>`): a cardboard box of 0.4 x 0.4 x 0.9 m, drawn into every view
+  with a shadow, appears at that frame on the floor where the same walk without it is that many metres further on.
+  `--box-always`: there from the start (can it see such a box at all). A start counts if the walk goes that far, the place is
+  free and the box is not at the walker's feet. For steerv2 the mismatch of real and expected view is compared on the same poses
+  with and without the box.
+- Scores: `scan_score.py`. All runs: `local/scan_tests.sh` (about 7 h on the workstation, 216 starts take 18 min).
+
+First trial, 24 starts, box 1.5 m ahead appearing at 2 s: 14 starts count; **the head path goes through the box in 14 of 14**,
+turns 0.3 m or further away from the walk without it in 1; the box takes 5.5 % of the picture when it appears, 2.6 s before
+it is reached. Frames of four of these walks looked at: the box is plainly in view. Small, one draw, one box; the full runs
+and the control with the box there from the start are not done. On 24 views the changed views are this alike to the clean
+ones (cosine): debris 4 per cubic metre 0.94, texels of 4 cm 0.79, vertex colours 0.75, 15 % holes 0.67 (for scale, Loc_08's
+painted mesh and splat against the real frame: 0.45 and 0.44).
