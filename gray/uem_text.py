@@ -39,9 +39,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
+from multiprocessing.pool import ThreadPool
 from pathlib import Path
 
 import numpy as np
@@ -94,19 +96,25 @@ def only(args) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     names = split_names(args.out)["train"]
     segments, views = {}, {}
-    for i, name in enumerate(names):
+
+    def load(name: str) -> tuple[str, dict, np.ndarray]:
         some = torch.load(args.out / "segments" / f"{name}.pt", weights_only=False)
         for seg in some.values():
             seg["body_root_offset"] = nymeria_uem.offset(seg)
-        segments.update(some)
-        views[name] = torch.from_numpy(np.load(args.out / "features" / f"{name}.npy"))[:, None]
-        if i % 100 == 0:
-            print(f"{i} / {len(names)} recordings", flush=True)
+        return name, some, np.load(args.out / "features" / f"{name}.npy")
+
+    with ThreadPool(args.workers) as pool:  # the time goes into opening 1,800 files
+        for i, (name, some, seen) in enumerate(pool.imap(load, names)):
+            segments.update(some)
+            views[name] = torch.from_numpy(seen)[:, None]
+            if i % 100 == 0:
+                print(f"{i} / {len(names)} recordings", flush=True)
     hours = sum(s["num_frames"] for s in segments.values()) / 36000
     print(f"Nymeria train: {len(views)} recordings, {len(segments)} segments, {hours:.1f} h", flush=True)
     for content, name in ((segments, "ee_train.pt"), ({"feats": views, "egocam": {}}, "egoview_dinov2_train.pt")):  # a job that ends here leaves no half file
-        torch.save(content, folder / f"{name}.part")
-        (folder / f"{name}.part").rename(folder / name)
+        part = folder / f"{name}.{os.uname().nodename}-{os.getpid()}.part"
+        torch.save(content, part)
+        part.rename(folder / name)
     held = args.to / "nymeria" / "uniegomotion"
     for name in ("ee_val.pt", "egoview_dinov2_val.pt", "v4_beta_ee_train_stats.pt"):
         link(held / name, folder / name)
@@ -153,16 +161,22 @@ def text(args) -> None:
             total += int(lengths.sum())
             if note:
                 notes[name] = note
-        part = folder / f"text_{split}.part.npy"
-        out = np.lib.format.open_memmap(part, mode="w+", dtype=np.float16, shape=(total, 768))
-        for i, (name, take) in enumerate(takes.items()):
-            if len(take["order"]):
-                tokens = np.load(args.cache / name / "text_tokens.npy", mmap_mode="r")
-                for at, row in enumerate(take["order"]):
-                    a, b = int(take["row"][at]), int(take["row"][at + 1])
-                    out[a:b] = tokens[row, : b - a]
-            if i % 100 == 0:
-                print(f"{split}: {i} / {len(takes)} recordings", flush=True)
+        part = folder / f"text_{split}.{os.uname().nodename}-{os.getpid()}.part.npy"
+        out = np.lib.format.open_memmap(part, mode="w+", dtype=np.float16, shape=(max(total, 1), 768))
+
+        def pieces(name: str) -> np.ndarray:
+            take = takes[name]
+            if not len(take["order"]):
+                return np.zeros((0, 768), dtype=np.float16)
+            tokens = np.load(args.cache / name / "text_tokens.npy", mmap_mode="r")
+            return np.concatenate([np.asarray(tokens[row, : int(take["row"][at + 1] - take["row"][at])]) for at, row in enumerate(take["order"])])
+
+        with ThreadPool(args.workers) as pool:
+            for i, (name, rows) in enumerate(zip(takes, pool.imap(pieces, list(takes)))):
+                first = int(takes[name]["row"][0])
+                out[first : first + len(rows)] = rows
+                if i % 100 == 0:
+                    print(f"{split}: {i} / {len(takes)} recordings", flush=True)
         out.flush()
         del out
         part.rename(folder / f"text_{split}.npy")
@@ -246,6 +260,7 @@ def main() -> None:
     parser.add_argument("--original", type=Path, default=nymeria_uem.UEM, help="UniEgoMotion's code as `uem-mix-v1` was trained with")
     parser.add_argument("--code", type=Path, default=Path("/ptmp/enazaren/uem/code-text"), help="the copy with the patch")
     parser.add_argument("--windows", type=int, default=12)
+    parser.add_argument("--workers", type=int, default=16)
     args = parser.parse_args()
     {"code": code, "only": only, "text": text, "check": check}[args.what](args)
 
