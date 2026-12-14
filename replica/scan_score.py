@@ -119,7 +119,7 @@ def main() -> None:
                 m = r["mismatch"]
                 print(f"    the view against the expected one, frames {since} to {next_plan - 1} (same poses, the box in view or not): {m['with_box']:.2f} with the box, {m['without']:.2f} without; "
                       f"higher with the box in {m['higher_in']} of {m['of']} starts; in the second before {m['second_before']:.2f}")
-    (args.out / "scan.json").write_text(json.dumps({"rule": {"margin_m": MARGIN, "away_m": AWAY}, **result}, indent=1))
+    (args.out / f"scan_{args.stem}.json").write_text(json.dumps({"rule": {"margin_m": MARGIN, "away_m": AWAY}, **result}, indent=1))
 
 
 if __name__ == "__main__":
