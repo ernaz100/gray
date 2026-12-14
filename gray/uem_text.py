@@ -9,6 +9,9 @@
 Why (agreed 14 Dec 2026): UniEgoMotion as released reads no text, so in Replica it is never told which object to walk to.
 This gives it the sentence and nothing else: its own code, features, body representation, 8 s windows and settings.
 
+The code on Viper (/ptmp/enazaren/uem/code) is the released one with jobs/uem_viper.patch (2 Dec 2026: training counted in
+steps, a resume state every 1,000 steps, imports that are not installed there, the SMPL path); jobs/uem_text.patch goes on top.
+
 What changes in its code (jobs/uem_text.patch, switched on by ``DATA.COND_TEXT True``; without it the code is the old one):
 
     the sentence    CLIP ViT-L/14 word pieces (768 numbers each, up to 77), the ones steerv1 reads. They go through a linear

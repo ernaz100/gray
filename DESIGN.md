@@ -3110,7 +3110,9 @@ start in a sentence, 41 to 44 word pieces per sentence.
 Also changed: `jobs/uem.sbatch` takes the code folder from `UEM_CODE` and passes `TRAIN.USE_CKPT_LR True` when it resumes (the
 learning-rate reset found on 8 Dec); `jobs/uem_score.sh` has the set `nymeria-notext`.
 
-Not done yet (Viper was not connected): the copy of the code with the patch (`gray.uem_text code`; the code on Viper carries
-the step-count changes of 2 Dec, which are not in this repository, so the patch has to be tried there), the data folder, the
-sentences, a short test, the training. Scoring after it: the three tasks on the held-out clips with and without the sentence
+The code on Viper differs from the released one by the changes of 2 Dec (training counted in steps, a resume state every
+1,000 steps, imports not installed there, the SMPL path), now kept as `jobs/uem_viper.patch`; `jobs/uem_text.patch` is made
+against that code and applies to it cleanly (released code + both patches gives the same files, and the checks pass on them).
+
+Not done yet: the copy of the code with the patch on Viper, the data folder, the sentences, a short test, the training. Scoring after it: the three tasks on the held-out clips with and without the sentence
 next to steerv1, with travelled distance and a standing-still row, and the 216 Replica starts with the sentence.
