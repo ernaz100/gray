@@ -1,0 +1,233 @@
+diff -ruN a/config/defaults.py b/config/defaults.py
+--- a/config/defaults.py	2026-12-14 17:37:31.852506315 +0100
++++ b/config/defaults.py	2026-12-14 17:38:04.563164616 +0100
+@@ -14,6 +14,9 @@
+ # whether to condition on betas. We do NOT condition on betas in the paper but rather predict them.
+ _C.DATA.COND_BETAS = False
+ _C.DATA.IMG_FEAT_TYPE = "dinov2"  # image feature type if conditioning on image features
++# Text (not in the released model): one narration sentence per window, as CLIP ViT-L/14 word pieces (dataset/text.py).
++_C.DATA.COND_TEXT = False  # whether to condition on the sentence
++_C.DATA.TEXT_MASK_PROB = 0.1  # share of training samples whose sentence is hidden
+ 
+ _C.MODEL = CN()
+ _C.MODEL.CKPT_PATH = None
+@@ -46,6 +49,7 @@
+ 
+ _C.TRAIN.EVAL_SUFFIX = ""  # suffix to append to the evaluation and visualization results file
+ _C.TRAIN.EVAL_TASK = None  # task to evaluate or visualize. Should be one of ["recon", "gen", "fore"]
++_C.TRAIN.EVAL_NO_TEXT = False  # sample with the sentence hidden (the no-text row of a model trained with text)
+ _C.TRAIN.COND_SCALE = None  # classifier free guidance scale. We do not use this for UniEgoMotion evaluation.
+ 
+ 
+diff -ruN a/dataset/ee4d_motion_dataset.py b/dataset/ee4d_motion_dataset.py
+--- a/dataset/ee4d_motion_dataset.py	2026-12-14 17:37:31.855310859 +0100
++++ b/dataset/ee4d_motion_dataset.py	2026-12-14 17:38:04.563742077 +0100
+@@ -16,6 +16,7 @@
+ from utils.vis_utils import save_video, visualize_sequence, visualize_sequence_blender
+ from utils.torch_utils import careful_collate_fn
+ from dataset.feats import ImageFeats
++from dataset.text import SentenceText
+ 
+ 
+ class EE4D_Motion_Dataset(Dataset):
+@@ -31,6 +32,7 @@
+         window,
+         img_feat_type,
+         do_normalization=True,
++        cond_text=False,
+     ):
+         super().__init__()
+         self.data_dir = data_dir
+@@ -40,6 +42,7 @@
+         self.repre_type = repre_type
+         self.img_feat_type = img_feat_type
+         self.cond_betas = cond_betas
++        self.cond_text = cond_text
+         self.dataset_name = "ee4d"
+         if self.cond_betas:
+             logger.warning("Conditioning on betas.")
+@@ -62,6 +65,8 @@
+         self.load_statistics()
+         if self.cond_img_feat:
+             self.img_feats = ImageFeats(self.data_dir, self.split, self.img_feat_type)
++        if self.cond_text:
++            self.text = SentenceText(self.data_dir, self.split)
+ 
+     def load_motion_data(self):
+         processed_path = f"{self.data_dir}/uniegomotion/ee_{self.split}.pt"
+@@ -174,6 +179,8 @@
+ 
+         if self.cond_betas:
+             ret["y"]["betas"] = betas
++        if self.cond_text:  # the sentence under way at the window's first frame; fixed size, so no padding to the window
++            ret["y"]["text_embs"], ret["y"]["valid_text_embs"] = self.text.get(seq_name, segment_data["start_idx"])
+         ret["misc"] = {  # holds ground truth and other metadata
+             "seq_name": seq_name,
+             "start_idx": segment_data["start_idx"],
+@@ -294,6 +301,7 @@
+             window=self.cfg.DATA.WINDOW,
+             img_feat_type=self.cfg.DATA.IMG_FEAT_TYPE,
+             cond_betas=self.cfg.DATA.COND_BETAS,
++            cond_text=self.cfg.DATA.COND_TEXT,
+         )
+         dataset_name = self.cfg.DATA.DATASET_NAME
+         assert dataset_name in ["ee4d"]
+diff -ruN a/dataset/text.py b/dataset/text.py
+--- a/dataset/text.py	1970-01-01 01:00:00.000000000 +0100
++++ b/dataset/text.py	2026-12-14 17:42:06.475123261 +0100
+@@ -0,0 +1,56 @@
++"""One narration sentence per window, as CLIP ViT-L/14 word pieces. Not part of the released UniEgoMotion.
++
++Written for Nymeria by gray/uem_text.py (repository ernaz100/gray) next to the motion files:
++
++    <data_dir>/uniegomotion/text_<split>.npy   (word pieces of all sentences, 768) float16, sentence after sentence
++    <data_dir>/uniegomotion/text_<split>.pt    {"takes": {take: {"first": int, "begin": int array, "end": int array,
++                                                                  "row": int array (sentences + 1)}}}
++
++``begin`` and ``end`` hold the frames at which each sentence of the take starts (sorted) and ends, on the 15 per second
++grid that begins with the take's video; ``first`` is where frame 0 of the take's segments lies on the 30 per second grid;
++``row[i]:row[i + 1]`` are sentence i's rows in the token file.
++
++The sentence of a window is the one under way at the window's first frame (begin <= frame < end). Spans overlap now
++and then, and a short sentence can lie inside a long one; of several under way it is the one that began last. A window
++that starts where nothing is narrated has no valid word piece; the model then puts its mask token in place of the sentence.
++"""
++
++import numpy as np
++import torch
++
++LONGEST = 77  # CLIP's context length
++WIDTH = 768
++
++
++class SentenceText(object):
++    def __init__(self, data_dir, split):
++        folder = f"{data_dir}/uniegomotion"
++        self.takes = torch.load(f"{folder}/text_{split}.pt", weights_only=False)["takes"]
++        self.path = f"{folder}/text_{split}.npy"
++        self.tokens = None  # opened on first use, so that each loader worker has its own handle
++
++    def sentence(self, seq_name, start_idx):
++        """(take, index of the sentence) for the window that starts ``start_idx`` (30 per second) into the segment, or None."""
++        take_name, st, _en = seq_name.split("___")
++        take = self.takes.get(take_name)
++        if take is None or len(take["begin"]) == 0:
++            return None
++        frame = (take["first"] + int(st) + int(start_idx)) // 2
++        at = int(np.searchsorted(take["begin"], frame, side="right")) - 1  # the last one that has begun
++        while at >= 0 and frame >= take["end"][at]:  # it has ended: an earlier one may still be under way
++            at -= 1
++        return (take_name, at) if at >= 0 else None
++
++    def get(self, seq_name, start_idx):
++        embs = torch.zeros(LONGEST, WIDTH)
++        valid = torch.zeros(LONGEST, dtype=torch.long)
++        found = self.sentence(seq_name, start_idx)
++        if found is None:
++            return embs, valid
++        row = self.takes[found[0]]["row"]
++        a, b = int(row[found[1]]), int(row[found[1] + 1])
++        if self.tokens is None:
++            self.tokens = np.load(self.path, mmap_mode="r")
++        embs[: b - a] = torch.from_numpy(np.array(self.tokens[a:b], dtype=np.float32))
++        valid[: b - a] = 1
++        return embs, valid
+diff -ruN a/eval/save_uem_preds.py b/eval/save_uem_preds.py
+--- a/eval/save_uem_preds.py	2026-12-14 17:37:31.862914820 +0100
++++ b/eval/save_uem_preds.py	2026-12-14 17:38:04.563829927 +0100
+@@ -54,7 +54,11 @@
+         window=cfg.DATA.WINDOW,
+         img_feat_type=cfg.DATA.IMG_FEAT_TYPE,
+         cond_betas=cfg.DATA.COND_BETAS,
++        cond_text=cfg.DATA.COND_TEXT,
+     )
++    if cfg.TRAIN.EVAL_NO_TEXT:
++        assert cfg.DATA.COND_TEXT, "TRAIN.EVAL_NO_TEXT is for a model trained with DATA.COND_TEXT"
++        logger.warning("Sampling with the sentence hidden.")
+ 
+     is_twostage = cfg.MODEL.TRAJ_CKPT_PATH is not None
+ 
+@@ -114,6 +118,8 @@
+     for idx in tqdm(range(0, len(ds), 10)):
+         sample = ds[idx]
+         sample = ds.process_sample_for_task(sample, cfg.TRAIN.EVAL_TASK)
++        if cfg.TRAIN.EVAL_NO_TEXT:
++            sample["y"]["text_mask"] = torch.ones((), dtype=torch.long)
+         batch.append(sample)
+ 
+         if len(batch) >= batch_size:
+diff -ruN a/model/uniegomotion.py b/model/uniegomotion.py
+--- a/model/uniegomotion.py	2026-12-14 17:37:31.859449574 +0100
++++ b/model/uniegomotion.py	2026-12-14 17:38:04.563439987 +0100
+@@ -38,6 +38,7 @@
+         self.img_feat_type = cfg.DATA.IMG_FEAT_TYPE
+         self.cond_img_feat = cfg.DATA.COND_IMG_FEAT
+         self.cond_betas = cfg.DATA.COND_BETAS
++        self.cond_text = cfg.DATA.COND_TEXT
+         self.encoder_tsfm = cfg.MODEL.ENCODER_TSFM
+         self.finetune_type = cfg.MODEL.FINETUNE_TYPE
+ 
+@@ -73,6 +74,7 @@
+             "traj": 0.5,
+             "clip": 0.1,
+             "subseq_frames": 0.5,
++            "text": cfg.DATA.TEXT_MASK_PROB,
+         }
+ 
+         self.input_process = nn.Linear(self.input_feats, self.latent_dim)
+@@ -80,7 +82,7 @@
+         self.embed_timestep = TimestepEmbedder(self.latent_dim, self.pos_enc)
+         self.embed_traj_cond = nn.Linear(traj_dim, self.latent_dim)
+         self.embed_clip_cond = nn.Linear(self.img_feat_dim, self.latent_dim)
+-        self.embed_text_cond = nn.Linear(768, self.latent_dim)  # Not used
++        self.embed_text_cond = nn.Linear(768, self.latent_dim)  # the sentence, when DATA.COND_TEXT
+ 
+         if self.cond_betas:
+             self.embed_betas = nn.Linear(10, self.latent_dim)
+@@ -193,6 +195,34 @@
+         assert cond.shape == inp_shape
+         return cond
+ 
++    def encode_text(self, y, B, device):
++        """The sentence as more tokens for the cross-attention: B x L x D and which of them count, B x L.
++
++        A sample without a sentence gets the one mask token instead. That is: no sentence in the data (no valid word
++        piece), hidden in training with probability cond_mask_prob["text"], hidden at inference by y["text_mask"] (B,
++        1 hides), or no "text_embs" at all (the unconditional pass of classifier-free guidance).
++        """
++        token = self.mask_tokens["text"].view(1, 1, -1)
++        if "text_embs" not in y:
++            return token.repeat(B, 1, 1), torch.ones(B, 1, dtype=torch.long, device=device)
++
++        valid = y["valid_text_embs"].long()  # B x L
++        longest = max(int(valid.sum(dim=1).max()), 1)  # word pieces come first: drop the columns nobody uses
++        valid = valid[:, :longest]
++        enc_text = self.embed_text_cond(y["text_embs"][:, :longest])  # B x L x D
++
++        hide = valid.sum(dim=1) == 0  # B
++        if "text_mask" in y:
++            hide = hide | y["text_mask"].bool()
++        elif self.training:
++            hide = hide | (torch.rand(B, device=device) < self.cond_mask_prob["text"])
++
++        only_first = torch.zeros_like(valid)
++        only_first[:, 0] = 1
++        valid = torch.where(hide[:, None], only_first, valid)
++        enc_text = torch.where(hide[:, None, None], token.to(enc_text.dtype), enc_text)
++        return enc_text, valid
++
+     def pos_enc_and_process_img_feat(self, x, enc_imgs):
+         if self.img_feat_type in ["dinov2_reg"]:
+             # B x T x 5 x D
+@@ -264,6 +294,11 @@
+             all_cond.append(enc_imgs)
+             all_cond_mask.append(enc_img_mask)
+ 
++        if self.cond_text:
++            enc_text, enc_text_mask = self.encode_text(y, B, x.device)
++            all_cond.append(enc_text)
++            all_cond_mask.append(enc_text_mask)
++
+         x = torch.cat((enc_time[:, None], x), axis=1)  # B x (T+1) x D
+         mask = y["valid_frames"]  # B x T where valid are 1
+         mask = torch.cat((torch.ones((B, 1), device=mask.device, dtype=mask.dtype), mask), dim=1)  # B x (T+1)

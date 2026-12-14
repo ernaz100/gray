@@ -11,6 +11,10 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 ## Now
 
+- [ ] **UniEgoMotion with a sentence** (supervisor's list, 14 Dec; `gray/uem_text.py`, `jobs/uem_text.patch`): Nymeria only, the
+      sentence under way at the window's first frame, one training for the rows with and without text. Written and checked on
+      the workstation. On Viper: `gray.uem_text code`, `only`, `text`, `check`, then 785,400 steps (run `uem-text-v1`), then
+      `jobs/uem_score.sh uem-text-v1 nymeria nymeria-notext` and Replica.
 - [x] **Text as one CLIP vector** (`head-v10`, 7 Dec): worse on the named object (46 against 61 %); the word pieces stay.
 - [x] **T5 word pieces** (`head-v11`, 7 Dec; features of all 169,561 sentences in Viper `t5/`): level with CLIP's, no gain.
 - [x] **steerv1 trained** (`gray/steer.py`, 8 Dec): head path from one frame level with head-v5 from one frame. DESIGN.md.

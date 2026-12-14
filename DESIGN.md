@@ -3077,3 +3077,40 @@ collisions at equal plans. It comes within 1 m of the object less often (44 agai
 against 56 / 20). Motion on recorded clips: head path 60.6 / 35.6 cm, pelvis 7.5 cm, pose latent 0.681.
 
 One draw per start and one training per model throughout; differences under about 5 starts are not findings.
+
+## UniEgoMotion with a sentence: agreed and prepared (14 Dec 2026, `gray/uem_text.py`, `jobs/uem_text.patch`)
+
+First item of the supervisor's list of 14 Dec. UniEgoMotion as released reads no text, so in Replica it is never told which
+object to walk to (within 1 m of it in 0 of 216 starts); that says little about the model. Agreed with the user:
+
+- **Nymeria only**, trained from scratch, to be as comparable to steerv1 as possible. Nothing of Ego-Exo4D.
+- **The sentence under way at the window's first frame**, not every sentence of the 8 s. Spans overlap now and then (in 400
+  recordings 4,128 of 74,034 sentences start before the one before has ended, 160 lie inside it): of several under way, the one
+  begun last. A window that starts where nothing is narrated has no sentence.
+- **One training for both rows**: the sentence is hidden in 10 % of the training samples (as steerv1), and the row without
+  text is the same model sampled with it hidden (`TRAIN.EVAL_NO_TEXT True`).
+
+The change (`jobs/uem_text.patch`, on with `DATA.COND_TEXT True`, otherwise the code is unchanged): CLIP ViT-L/14 word pieces
+(the ones steerv1 reads) go through `embed_text_cond`, a layer of the right size that the released model has and never uses,
+and join the tokens the transformer cross-attends to (diffusion step, image features); a hidden or missing sentence is the
+model's unused text mask token. No new parameter names, so released checkpoints still load. Everything else is
+UniEgoMotion's: DINOv2 features, body representation, 8 s windows at 10 per second, its settings and 785,400 steps.
+
+Data (`gray.uem_text only`, `text`): Nymeria's training recordings of `gray/nymeria_uem.py` alone in `/ptmp/enazaren/uem/nymeria-train`;
+validation during training on the held-out homes. The normalisation statistics stay those of the mix, so the held-out clips
+and their truth in `/ptmp/enazaren/uem/nymeria` are the ones `uem-mix-v1` was scored on. The sentences are written once per
+split as one file of word pieces and a table of sentence spans per recording.
+
+Checked on the workstation (`tests/uem_text.py`, CPU, random numbers, and the build on five recordings read back through the
+patched loader): other words change the output, numbers where no word piece is do not, a hidden sentence equals no sentence
+in the data and no text given at all, a model without `COND_TEXT` ignores the text, the gradient reaches the text layer; 1,500
+random windows give exactly the word pieces of the sentence under way. On those five recordings 98.6 to 100 % of the windows
+start in a sentence, 41 to 44 word pieces per sentence.
+
+Also changed: `jobs/uem.sbatch` takes the code folder from `UEM_CODE` and passes `TRAIN.USE_CKPT_LR True` when it resumes (the
+learning-rate reset found on 8 Dec); `jobs/uem_score.sh` has the set `nymeria-notext`.
+
+Not done yet (Viper was not connected): the copy of the code with the patch (`gray.uem_text code`; the code on Viper carries
+the step-count changes of 2 Dec, which are not in this repository, so the patch has to be tried there), the data folder, the
+sentences, a short test, the training. Scoring after it: the three tasks on the held-out clips with and without the sentence
+next to steerv1, with travelled distance and a standing-still row, and the 216 Replica starts with the sentence.

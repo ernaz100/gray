@@ -8,6 +8,14 @@
 #
 #   sbatch jobs/uem.sbatch mod as_uem write ...                          # python -m gray.as_uem write ...
 #
+# Another copy of the code: UEM_CODE=<folder> in the environment of sbatch (or of jobs/chain_train.sh), e.g. the copy with
+# the text input (gray/uem_text.py):
+#   UEM_CODE=/ptmp/enazaren/uem/code-text jobs/chain_train.sh 26 jobs/uem.sbatch train /ptmp/enazaren/uem/exp/<name> \
+#       DATA.DATA_DIR /ptmp/enazaren/uem/nymeria-train DATA.COND_TEXT True TRAIN.NUM_STEPS 785400
+#
+# A resumed training keeps the learning rate of its checkpoint (TRAIN.USE_CKPT_LR True): without it the code sets the
+# rate back to TRAIN.LR at every resume, which undid the drop at the end of `uem-mix-v1` (DESIGN.md, 8 Dec 2026).
+#
 # Several commands in one job: separate them with "--then".
 # Log: /ptmp/enazaren/uem/logs/<job name>-<job id>.log
 #
@@ -22,6 +30,9 @@ export PYTHONPATH=/u/enazaren/envs/uem-extra
 type module >/dev/null 2>&1 || source /etc/profile.d/modules.sh
 module load ffmpeg/7.1
 python=/u/enazaren/envs/torch/bin/python
+code="${UEM_CODE:-/ptmp/enazaren/uem/code}"
+[ -d "$code" ] || { echo "no UniEgoMotion code in $code"; exit 1; }
+echo "UniEgoMotion's code: $code"
 one() {
   kind="$1"; shift
   if [ "$kind" = gray ]; then
@@ -31,12 +42,12 @@ one() {
   elif [ "$kind" = train ]; then  # train <run folder> [settings]: continues from the newer of resume.ckpt and last.ckpt
     exp="$1"; shift
     from=(); newest=$(ls -t "$exp"/resume.ckpt "$exp"/last.ckpt 2>/dev/null | head -1 || true)
-    [ -n "$newest" ] && from=(MODEL.CKPT_PATH "$newest")
-    (cd /ptmp/enazaren/uem/code && PYTHONPATH="$PYTHONPATH:/ptmp/enazaren/uem/code" "$python" -u run/train_uem.py CONFIG ./config/uem.yaml TRAIN.EXP_PATH "$exp" "$@" "${from[@]}")
+    [ -n "$newest" ] && from=(MODEL.CKPT_PATH "$newest" TRAIN.USE_CKPT_LR True)
+    (cd "$code" && PYTHONPATH="$PYTHONPATH:$code" "$python" -u run/train_uem.py CONFIG ./config/uem.yaml TRAIN.EXP_PATH "$exp" "$@" "${from[@]}")
   elif [ "$kind" = mod ]; then
     (cd /u/enazaren/projects/gray && "$python" -u -m "gray.$1" "${@:2}")
   else
-    (cd /ptmp/enazaren/uem/code && PYTHONPATH="$PYTHONPATH:/ptmp/enazaren/uem/code" "$python" -u "$@")
+    (cd "$code" && PYTHONPATH="$PYTHONPATH:$code" "$python" -u "$@")
   fi
 }
 args=()
