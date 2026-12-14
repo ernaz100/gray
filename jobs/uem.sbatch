@@ -8,9 +8,9 @@
 #
 #   sbatch jobs/uem.sbatch mod as_uem write ...                          # python -m gray.as_uem write ...
 #
-# Another copy of the code: UEM_CODE=<folder> in the environment of sbatch (or of jobs/chain_train.sh), e.g. the copy with
-# the text input (gray/uem_text.py):
-#   UEM_CODE=/ptmp/enazaren/uem/code-text jobs/chain_train.sh 26 jobs/uem.sbatch train /ptmp/enazaren/uem/exp/<name> \
+# Another copy of the code: code=<folder> as the first argument (the environment of sbatch does not reach the job here),
+# e.g. the copy with the text input (gray/uem_text.py):
+#   jobs/chain_train.sh 28 jobs/uem.sbatch code=/ptmp/enazaren/uem/code-text train /ptmp/enazaren/uem/exp/<name> \
 #       DATA.DATA_DIR /ptmp/enazaren/uem/nymeria-train DATA.COND_TEXT True TRAIN.NUM_STEPS 785400
 #
 # A resumed training keeps the learning rate of its checkpoint (TRAIN.USE_CKPT_LR True): without it the code sets the
@@ -30,7 +30,8 @@ export PYTHONPATH=/u/enazaren/envs/uem-extra
 type module >/dev/null 2>&1 || source /etc/profile.d/modules.sh
 module load ffmpeg/7.1
 python=/u/enazaren/envs/torch/bin/python
-code="${UEM_CODE:-/ptmp/enazaren/uem/code}"
+code=/ptmp/enazaren/uem/code
+if [[ "${1:-}" == code=* ]]; then code="${1#code=}"; shift; fi
 [ -d "$code" ] || { echo "no UniEgoMotion code in $code"; exit 1; }
 echo "UniEgoMotion's code: $code"
 one() {
