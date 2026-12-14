@@ -88,8 +88,9 @@ def code(args) -> None:
 
 def only(args) -> None:
     folder = args.to / "nymeria-train" / "uniegomotion"
-    if (folder / "ee_train.pt").exists():
-        raise RuntimeError(f"{folder / 'ee_train.pt'} exists")
+    if (folder / "egoview_dinov2_train.pt").exists():  # written last
+        print(f"{folder} is there, left as it is", flush=True)
+        return
     folder.mkdir(parents=True, exist_ok=True)
     names = split_names(args.out)["train"]
     segments, views = {}, {}
@@ -103,8 +104,9 @@ def only(args) -> None:
             print(f"{i} / {len(names)} recordings", flush=True)
     hours = sum(s["num_frames"] for s in segments.values()) / 36000
     print(f"Nymeria train: {len(views)} recordings, {len(segments)} segments, {hours:.1f} h", flush=True)
-    torch.save(segments, folder / "ee_train.pt")
-    torch.save({"feats": views, "egocam": {}}, folder / "egoview_dinov2_train.pt")
+    for content, name in ((segments, "ee_train.pt"), ({"feats": views, "egocam": {}}, "egoview_dinov2_train.pt")):  # a job that ends here leaves no half file
+        torch.save(content, folder / f"{name}.part")
+        (folder / f"{name}.part").rename(folder / name)
     held = args.to / "nymeria" / "uniegomotion"
     for name in ("ee_val.pt", "egoview_dinov2_val.pt", "v4_beta_ee_train_stats.pt"):
         link(held / name, folder / name)
