@@ -3253,8 +3253,8 @@ on the latents of Stable Diffusion's autoencoder (28 x 28 x 4; `gray/autoencoder
 transformer (12 blocks, width 512, 58.9 M parameters; the token is added to the time embedding that modulates every block
 and given as four extra tokens), and it is trained by flow matching. 10 % of the samples get no token, for guidance.
 
-**The pairs.** Nymeria: every 10th frame of all 1,074 recordings (about 1.9 million views), held-out locations kept out of
-training (`gray/view_frames.py`, Viper). Replica: 15,000 rendered views in each of the nine scenes that are not test
+**The pairs.** Nymeria: every 10th frame of all 1,074 recordings (1,770,117 views: 1,574,084 for training, 196,033 in the held-out locations,
+kept out of training; tokens equal the stored ones, autoencoder alone 30.4 dB on average) (`gray/view_frames.py`, Viper). Replica: 15,000 rendered views in each of the nine scenes that are not test
 apartments, 600 in each test apartment for scoring only (`replica/view_pairs.py`, workstation); the test apartments stay
 out so that the decoder cannot draw their rooms from memory.
 
@@ -3274,7 +3274,8 @@ nearest of all held-out ones (RCDM's test). For comparison: the real view throug
 **A floor to know of.** The autoencoder alone moves the class token: cosine with the original 0.86 on the frames of a
 held-out Nymeria recording and 0.91 to 0.93 on rendered views. A drawn picture cannot match its token better than that.
 
-Running: the data job on Viper (14169658, 16 tasks). Then the training, then steerv2's expected and drawn views decoded
+The data job on Viper (14169658, 16 tasks of 28 min) is done. Running since 15 Dec 14:00: the training, `view-decoder-v1`,
+20 one-hour jobs (14171376 to 14171395). Then steerv2's expected and drawn views decoded
 (`replica/blind_steer.py --views` keeps them per walked frame).
 
 ## Other sentences on the same 216 starts (15 Dec 2026, `replica/prompt_score.py`, workstation)
