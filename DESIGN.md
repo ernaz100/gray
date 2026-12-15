@@ -3276,3 +3276,44 @@ held-out Nymeria recording and 0.91 to 0.93 on rendered views. A drawn picture c
 
 Running: the data job on Viper (14169658, 16 tasks). Then the training, then steerv2's expected and drawn views decoded
 (`replica/blind_steer.py --views` keeps them per walked frame).
+
+## Other sentences on the same 216 starts (15 Dec 2026, `replica/prompt_score.py`, workstation)
+
+Fourth item of the list of 14 Dec: not only "walks towards", for instance "go past"; with penetration as a measure and LINGO,
+TRUMANS and COINS as places to look. This is the first part: does the walk change with the sentence? steerv1, a new plan every
+second from the 2 s just walked, the 216 starts of `runs/blind` with their first views and random numbers; only the sentence
+is another (`runs/prompts/<kind>/`). X is the object the base sentence names. 9 min per run.
+
+What the training text has (39,130 training sentences of the navigation subset; a sentence is a narration piece of 5 s, often
+with several clauses): turns left / right 14,169 (36 %), walks towards 7,468 (19 %), in front of 4,526, stops 2,973, sits
+2,953, enters / exits / leaves 2,117, turns around 1,601 (4 %), through 131, away from 82, past 12.
+
+| sentence | into something | within 1 m of X | still there at the end | stands at the end | walked | turned left / right after 2 s | after 8 s | turned round within 3 s |
+|---|---|---|---|---|---|---|---|---|
+| C walks towards the X. (the base) | 33 | 44 | 41 | 61 | 3.46 m | 31 / 41 | 73 / 55 | 3 |
+| C walks past the X. | 31 | 44 | 41 | 65 | 3.36 m | 30 / 40 | 60 / 69 | 0 |
+| C turns around and walks towards the X. | 28 | 46 | 42 | 24 | 3.63 m | 56 / 83 | 85 / 78 | 49 |
+| C walks towards the X and stops in front of it. | 7 | 3 | 3 | 185 | 1.76 m | 13 / 25 | 34 / 41 | 0 |
+| C turns to the left. | 11 | 4 | 4 | 134 | 2.07 m | 153 / 2 | 196 / 3 | 16 |
+| C turns to the right. | 12 | 6 | 5 | 130 | 2.20 m | 1 / 167 | 5 / 186 | 17 |
+
+Measures: turned left or right, the head has turned 30 degrees or more that way (every frame's turn summed; left is the
+camera's own left); turned round, 120 degrees or more either way; stands, under 0.2 m in the last second; passes X (comes
+within 1.5 m and is later 1 m or more further off than at its nearest): 0 for every sentence but "turns around" (3). The turn
+measure against recorded Nymeria walks, 5 s after the sentence begins: sentence says left (2,331) median 102 degrees, 82 %
+left by 30 or more and 6 % right; says right (2,596) median -99, 81 % right; says neither (6,102) 23 % and 24 %.
+
+On the 107 starts with X behind the walker: within 1 m of X 3 (base), 4 (past), 7 (turns around), 0 (stops); turned round
+within 3 s 3, 0, 37, 0.
+
+- **Left and right are followed**: 153 and 167 of 216 after 2 s (base 31 and 41), 196 and 186 after 8 s.
+- **"Stops" is followed and the object is lost**: 185 walks stand at the end (base 61) after 1.76 m, and 3 come within 1 m of
+  X (base 44). Of a sentence with two parts one is kept.
+- **"Turns around" is followed in a third** of the starts with X behind (37 of 107 for 3) and arrivals stay rare (7 for 3).
+  The turning motion is there; finding the object after it is not.
+- **"Walks past" is read as "walks towards"**: the same arrivals, the same staying, no passing. 12 training sentences.
+
+Limits: one draw per start, steerv1 only, one wording per kind, measures of my own making. Not done: penetration of the body
+into the scene as LINGO (share of body vertices inside scene objects, mean and deepest penetration) and COINS (share of
+vertices outside) measure it; ours ("into something") looks at the pelvis on a map. Of the three datasets only LINGO has
+sentences ("walk to the sofa", "turn left"), none has "walk past"; TRUMANS has action labels, COINS static poses.

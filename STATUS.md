@@ -202,6 +202,11 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   on Nymeria) but does not see the plan fail (AUC 0.53 to 0.59 for the seconds held at an obstacle), and taking another
   plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
   the other plan, not the noticing.
+- **Other sentences on the same starts** (15 Dec, `replica/prompt_score.py`, steerv1, 216 Replica starts): "turns to the left" /
+  "right" are followed (153 / 167 walks have turned that way after 2 s, base 31 / 41); "stops in front of it" is followed and
+  the object lost (185 stand at the end for 61; 3 within 1 m of it for 44); "turns around and walks towards" turns round in 37
+  of the 107 starts with the object behind (base 3) and still rarely arrives (7 for 3); "walks past" is read as "walks towards"
+  (44 within 1 m either way, none passes; "past" is in 12 of 39,130 training sentences).
 - **A decoder for views** (15 Dec, `gray/view_decoder.py`; the list's "DINO decoding"): a generator of the 224 px view given
   only DINOv3's class token (after RCDM; a transformer on Stable Diffusion's latents, flow matching), to look at what steerv2
   expects to see. Written and checked small: on 600 rendered views a 7.9 M model gives views it has seen back at 32 dB

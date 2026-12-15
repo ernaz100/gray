@@ -21,6 +21,12 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       view alone 125 to 133), though it is in view and the features carry it. DESIGN.md.
 - [ ] **What kind of thing is walked round?** Open after the box (15 Dec): a larger box (wardrobe size), a box in the scan's
       own look, one beside the way as a control. One run is 13 min on the workstation; not started, to be agreed.
+- [x] **Other sentences than "walks towards"** (15 Dec, the list's item 4, `replica/prompt_score.py`): five sentences on the
+      216 starts. Left, right and stop are followed, "turns around" in a third, "walks past" is read as "walks towards".
+      DESIGN.md.
+- [ ] **Penetration as the HSI papers measure it** (the list's item 4): the share of body vertices inside the scene and how
+      deep (LINGO, COINS), on the stored Replica walks. Needs an inside-test for scans that are not closed solids; to be
+      checked by eye first. Agreed 15 Dec, not started.
 - [ ] **A decoder for views** (15 Dec, the supervisor's "DINO decoding"): draw the picture a DINOv3 class token stands for,
       to look at what steerv2 expects to see. After RCDM (a generator given the representation alone), here a transformer
       on the latents of Stable Diffusion's autoencoder, trained by flow matching (`gray/view_decoder.py`). Pairs of view and
