@@ -72,7 +72,7 @@ def main() -> None:
             shown = (torch.arange(first, len(poses), device=device) % every) == 0
             if shown.any():
                 pictures.append(view[shown].byte().permute(0, 2, 3, 1).cpu())
-                back.append(psnr(to_picture(vae, latent[shown]), view[shown]).cpu())
+                back.append(psnr(to_picture(vae, latent[shown], batch=16), view[shown]).cpu())  # 64 at once need 3 GB
             batch.clear()
 
         for row, col in spots[rng.integers(len(spots), size=count)]:
