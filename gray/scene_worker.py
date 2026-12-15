@@ -4,6 +4,7 @@
     python -u -m gray.scene_worker                      # serves requests; gray/scene_server.py talks to it
     python -u -m gray.scene_worker --demo 6 --out <dir> # no server: a few spawns and prompts, replies written as files
     python -u -m gray.scene_worker --data <folder> --steer <folder>   # on a workstation, see "Away from the cluster" below
+    python -u -m gray.scene_worker --one-run <run folder or name>     # steerv1 in place of the two models, see "One model" below
 
 It speaks the protocol of STEER's egoprimo/scene_worker.py, so the Loc_08 viewer page works with it
 unchanged (gray/scene_server.py serves the page and forwards the requests):
@@ -27,6 +28,10 @@ What happens per request:
 
 So the motion starts from how the recorded person stood or moved at the matched frame, and the head height is theirs.
 The comparator (gray/compare.py) is not part of this yet. Loc_08 is a home the models trained on.
+
+One model: with ``--one-run`` the head path and the body both come from steerv1 (gray/steer.py), as in Replica's one look
+(replica/blind_steer.py --every 75): it is given the matched frame alone (its pose, class token and grid) and the sentence,
+and generates 5 s. It has no body input, so the motion does not continue the recorded person's.
 
 Away from the cluster: ``--data`` is a folder with runs/<head run>, runs/<body run>, index.json (the cache's list of
 recordings), and tracks/, body/, pinhole/, grids/ for the recordings of the home (13 GB for Loc_08); with clip/ in it the
@@ -189,6 +194,8 @@ def main() -> None:
     parser.add_argument("--location", default="Loc_08")
     parser.add_argument("--head-run", type=Path, default=Path("/ptmp/enazaren/gray/runs/head-v5"))
     parser.add_argument("--body-run", type=Path, default=Path("/ptmp/enazaren/gray/runs/motion-v1"))
+    parser.add_argument("--one-run", type=Path, default=None, help="steerv1 (gray/steer.py): one model for head path and body, in place of --head-run and --body-run; "
+                        "a run folder, or with --data its name under runs/")
     parser.add_argument("--data", type=Path, default=None, help="a folder with runs/, index.json, tracks/, body/, pinhole/, grids/ (and clip/): use it in place of the cluster's paths")
     parser.add_argument("--steer", type=Path, default=Path("/u/enazaren/projects/STEER"), help="the STEER repository, or a copy of the parts that decode the body")
     parser.add_argument("--videos", type=Path, default=None, help="folder of the recordings (for the picture of what the model was shown); default: the cluster's, if there")
@@ -216,8 +223,15 @@ def main() -> None:
         torch.backends.cuda.preferred_blas_library("cublas")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     amp = device == "cuda"
-    planner, head_mean, head_std, _config = head.load(args.head_run, device)
-    model, stats, config = motion.load(args.body_run, device)
+    one = None
+    if args.one_run is not None:
+        from gray import steer as one_model
+
+        one, one_stats, config = one_model.load(args.data / "runs" / args.one_run.name if args.data is not None else args.one_run, device)
+    else:
+        planner, head_mean, head_std, _config = head.load(args.head_run, device)
+        model, stats, config = motion.load(args.body_run, device)
+    names = args.one_run.name if one is not None else f"{args.head_run.name} + {args.body_run.name}"
     weights = args.data / "clip" if args.data is not None and (args.data / "clip").is_dir() else (args.steer.parent.parent / "steer_assets" / "weights" / "clip")
     codec, text, body = MotionCodec().to(device), Text(device, weights if weights.is_dir() else None), Mesh(ap.MODEL, ap.rodrigues)
     if args.data is not None:
@@ -226,8 +240,8 @@ def main() -> None:
         from gray.features import CACHE
 
         views = Views(args.location, CACHE / "index.json", Path(config["tracks"]), Path(config["images"]), Path(config["patches"]), Path(config["body"]))
-    say(f"ready: {args.head_run.name} and {args.body_run.name}, {len(views.frame):,d} recorded views of {len(views.names)} recordings in {args.location}")
-    reply({"ready": True, "run": f"{args.head_run.name} + {args.body_run.name}", "checkpoint": "", "step": None, "views": int(len(views.frame)), "sequences": len(views.names)})
+    say(f"ready: {names}, {len(views.frame):,d} recorded views of {len(views.names)} recordings in {args.location}")
+    reply({"ready": True, "run": names, "checkpoint": "", "step": None, "views": int(len(views.frame)), "sequences": len(views.names)})
 
     def answer(request: dict) -> dict:
         began = time.time()
@@ -238,30 +252,52 @@ def main() -> None:
         best, match = views.nearest(position, forward)
         sentence = " ".join(str(request.get("text", "")).split())
         words = text(sentence).cpu() if sentence else torch.zeros(1, 768)
-        batch = to_device(views.batch(best, words), device)
-        if not sentence:
-            batch["text_valid"][:] = False
         generator = torch.Generator(device=device).manual_seed(int(request.get("seed", 0)))
-        past = head.anchored(batch)[:, :HISTORY]
-        path = head.sample(planner, batch, head_mean, head_std, 4, generator, amp, temperature=0.5, poses=True)  # (1, 75, 9), anchored at now
-        warm = bool(batch["body_known"][0])
-        drawn = motion.sample(model, batch, stats, 4, generator, amp, warm, 0.3, head=torch.cat([past, path], dim=1))
-        # decode with the recorded 2 s in front, which the decoder needs as context, and cut them off again
-        whole = torch.cat([motion.body_anchored(batch)[:, :HISTORY], drawn], dim=1) if warm else drawn
-        lead = 2 * HISTORY if warm else 0
-        with torch.no_grad():
-            smpl = ap.streamer272_to_smpl(codec.decode_with_root(whole[..., :32].float(), whole[..., 32:].float()).cpu())
-        channels = whole[..., 32:].float().cpu()
-        joints = root.place(smpl["joints"], channels)[0].double().numpy()[lead:]  # (150, 22, 3) in the frame anchored at now
         yaw = float(root.yaw_of(torch.from_numpy(forward)))
         c, s = math.cos(yaw), math.sin(yaw)
         place = lambda p: np.stack([c * p[..., 0] - s * p[..., 2] + float(position[0]), p[..., 1], s * p[..., 0] + c * p[..., 2] + float(position[2])], axis=-1)  # noqa: E731
-        start = channels[0, 0]
-        skin = body.skin(smpl["poses"][0].double().numpy(), smpl["joints"][0, :, 0].double().numpy())
-        skin = about_up(about_up(skin, float(torch.atan2(start[2], start[3])), *(start[:2] * root.POSITION_SCALE).tolist()), yaw, float(position[0]), float(position[2]))[lead:]
-        world, camera = place(joints), place(path[0, :, :3].double().cpu().numpy())
-        _xz, psi = root.root_path(channels[0])
-        facing = (-math.sin(float(psi[-1])), math.cos(float(psi[-1])))
+        if one is not None:  # steerv1: head path and body in one go, from the matched frame alone (as replica/blind_steer.py's one look)
+            a, now = views.data[match["sequence"]], int(match["feature"])
+            tensor = lambda values: torch.from_numpy(np.array(values, dtype=np.float32))  # noqa: E731
+            blank = torch.zeros(1, one_model.FRAMES, 36)
+            blank[..., 35] = 1.0
+            given = to_device({"pose": tensor(a["pose"][now]).expand(one_model.FRAMES, -1)[None], "image": tensor(a["image"][now]).expand(one_model.FRAMES, -1)[None],
+                               "patches": tensor(a["grid"][int(a["rows"][now])])[None], "text": words[None],
+                               "text_valid": torch.full((1, words.shape[0]), bool(sentence)), "seen": torch.ones(1, dtype=torch.long), "body": blank}, device)
+            path, drawn = one_model.sample(one, given, one_stats, 4, 4, 0.5, 0.3, generator, amp)  # (1, 75, 9) and (1, 75, 36), anchored at now
+            whole, warm = drawn.float(), False
+            with torch.no_grad():
+                smpl = ap.streamer272_to_smpl(codec.decode_with_root(whole[..., :32], whole[..., 32:]).cpu())
+            start = whole[0, 0, 32:].cpu()
+            skin = about_up(body.skin(smpl["poses"][0].double().numpy(), smpl["joints"][0, :, 0].double().numpy()), float(torch.atan2(start[2], start[3])), *start[:2].tolist())
+            skin = about_up(skin, yaw, float(position[0]), float(position[2]))
+            world = np.einsum("tjab,jb->tja", skin[..., :3], body.rest) + skin[..., 3]
+            turn = float(frames.heading(path[0, -1:, 3:].float().cpu()))
+            facing = (-math.sin(turn), math.cos(turn))
+            floor = float(match["pos"][1]) - float(a["pose"][now][1])
+        else:
+            batch = to_device(views.batch(best, words), device)
+            if not sentence:
+                batch["text_valid"][:] = False
+            past = head.anchored(batch)[:, :HISTORY]
+            path = head.sample(planner, batch, head_mean, head_std, 4, generator, amp, temperature=0.5, poses=True)  # (1, 75, 9), anchored at now
+            warm = bool(batch["body_known"][0])
+            drawn = motion.sample(model, batch, stats, 4, generator, amp, warm, 0.3, head=torch.cat([past, path], dim=1))
+            # decode with the recorded 2 s in front, which the decoder needs as context, and cut them off again
+            whole = torch.cat([motion.body_anchored(batch)[:, :HISTORY], drawn], dim=1) if warm else drawn
+            lead = 2 * HISTORY if warm else 0
+            with torch.no_grad():
+                smpl = ap.streamer272_to_smpl(codec.decode_with_root(whole[..., :32].float(), whole[..., 32:].float()).cpu())
+            channels = whole[..., 32:].float().cpu()
+            joints = root.place(smpl["joints"], channels)[0].double().numpy()[lead:]  # (150, 22, 3) in the frame anchored at now
+            start = channels[0, 0]
+            skin = body.skin(smpl["poses"][0].double().numpy(), smpl["joints"][0, :, 0].double().numpy())
+            skin = about_up(about_up(skin, float(torch.atan2(start[2], start[3])), *(start[:2] * root.POSITION_SCALE).tolist()), yaw, float(position[0]), float(position[2]))[lead:]
+            world = place(joints)
+            _xz, psi = root.root_path(channels[0])
+            facing = (-math.sin(float(psi[-1])), math.cos(float(psi[-1])))
+            floor = float(match["pos"][1]) - float(batch["pose"][0, NOW, 1])
+        camera = place(path[0, :, :3].double().cpu().numpy())
         shown = None
         if seen is not None:
             try:
@@ -270,7 +306,6 @@ def main() -> None:
                 say(f"the picture of what the model was shown failed: {error!r}")
         axes = frames.matrix(path[0, :, 3:].float()).double().cpu().numpy()  # (75, 3, 3) camera to anchored frame; its rows are those of the pose
         axes = np.array([[c, 0.0, -s], [0.0, 1.0, 0.0], [s, 0.0, c]]) @ axes
-        floor = float(match["pos"][1]) - float(batch["pose"][0, NOW, 1])
         pelvis = world[:, 0, [0, 2]]
         gap = np.linalg.norm(world[::2, HEAD_JOINT][: len(camera)] - camera, axis=1)
         return {"id": request.get("id"), "text": sentence, "frames": int(world.shape[0]), "fps": 30, "joints_mm": np.round(world * 1000).astype(int).reshape(-1).tolist(),

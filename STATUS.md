@@ -202,6 +202,11 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   on Nymeria) but does not see the plan fail (AUC 0.53 to 0.59 for the seconds held at an obstacle), and taking another
   plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
   the other plan, not the noticing.
+- **steerv1 in the Loc_08 viewer** (15 Dec, `gray/scene_worker.py --one-run steerv1`): the viewer of the recorded home now
+  runs steerv1 in place of head-v5 and motion-v1, as one look: the recorded frame nearest to the spawn and the sentence in,
+  5 s of head path and body out (0.7 s per prompt). On the workstation: `scene_server.py --local "<worker command>"`, no
+  cluster needed. Not yet: a new plan every second (would take the nearest recorded view at each step). Loc_08 is a home
+  the model was trained on.
 - **Other sentences on the same starts** (15 Dec, `replica/prompt_score.py`, steerv1, 216 Replica starts): "turns to the left" /
   "right" are followed (153 / 167 walks have turned that way after 2 s, base 31 / 41); "stops in front of it" is followed and
   the object lost (185 stand at the end for 61; 3 within 1 m of it for 44); "turns around and walks towards" turns round in 37
