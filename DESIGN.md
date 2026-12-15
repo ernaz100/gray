@@ -3318,3 +3318,58 @@ Limits: one draw per start, steerv1 only, one wording per kind, measures of my o
 into the scene as LINGO (share of body vertices inside scene objects, mean and deepest penetration) and COINS (share of
 vertices outside) measure it; ours ("into something") looks at the pelvis on a map. Of the three datasets only LINGO has
 sentences ("walk to the sofa", "turn left"), none has "walk past"; TRUMANS has action labels, COINS static poses.
+
+## How much of the body is inside the scene (15 Dec 2026, `replica/penetration.py`, workstation)
+
+The second part of the list's item 4: a measure as the human-scene interaction papers use it. LINGO reports the share of body
+vertices that penetrate scene objects and the mean and deepest penetration; COINS the share of vertices outside the scene
+(by a signed distance); TRUMANS contact and penetration without a definition I could read. Ours so far ("into something",
+`blind_score.py`) follows the pelvis on a map seen from above and asks that the body moves.
+
+**The inside-test.** Those papers' scenes are closed solids; a scan is a surface with holes and without undersides. On the
+5 cm grid of the scene's maps, 0.15 to 2.2 m above the floor: free space is what is reached from standing room without
+crossing the scan's surface or leaving the rooms; everything below a surface that lies up to 1.5 m above the floor is taken
+out of it again unless the floor there is walkable (without this, the free space ran into beds and under table tops: seen in
+the pictures of `--show`); the rest is solid. Depth is the distance to the nearest free voxel (0.05 m for the surface
+itself). A walk "goes into something" when 5 % or more of the body is 0.10 m or deeper for 0.3 s or longer.
+
+**Checks.** The posed bodies reach from the floor to 1.6 to 1.7 m. At the first frame, where the walker stands in free
+room, the median share inside is 0 and the mean 0.8 % (27 of 216 starts over 1 %: a body next to a counter). Against the
+pelvis rule on the base run: the walks it flags have a median 7.4 % of the body deep, the others 0.00 %; of its 33 walks 31
+have 0.5 % or more. It misses walks that enter slowly and stay: start 96 has 91 % of the body deep from second 4 on and
+no pelvis hit. Not checked: single scenes beyond two sets of slices; glass (a glass table top is not in the scan).
+
+216 starts, 8 s (one look: 5 s). Share of the body's vertices inside / 0.10 m or deeper, the deepest depth averaged over
+walks, walks that go into something by the body / by the pelvis rule:
+
+| run | inside | deep | deepest | walks, body | walks, pelvis |
+|---|---|---|---|---|---|
+| steerv1, a new plan every second, 2 s seen (the base) | 5.6 % | 4.4 % | 0.20 m | 56 | 33 |
+| steerv1, one look | 5.8 % | 4.4 % | 0.22 m | 67 | 42 |
+| steerv2, a new plan every second, 2 s seen | 5.4 % | 4.4 % | 0.24 m | 70 | 36 |
+| our EgoPriMo, one look | 23.9 % | 21.0 % | 0.63 m | 153 | 131 |
+| our EgoPriMo, forecasting every second, 4 s seen | 20.8 % | 17.8 % | 0.57 m | 143 | 127 |
+| "walks past the X" | 5.8 % | 4.5 % | 0.20 m | 58 | |
+| "turns around and walks towards the X" | 2.9 % | 2.1 % | 0.15 m | 43 | |
+| "walks towards the X and stops in front of it" | 2.1 % | 1.2 % | 0.07 m | 22 | |
+| "turns to the left" / "to the right" | 1.8 % / 2.4 % | 1.2 % / 1.7 % | 0.08 / 0.09 m | 17 / 23 | |
+| blur 1 / 2 / 4 / 8 cm | 7.2 / 7.9 / 8.7 / 10.0 % | 6.0 / 6.6 / 7.3 / 8.3 % | 0.24 to 0.32 m | 67 / 69 / 74 / 84 | 46 / 47 / 51 / 60 |
+| colours per vertex | 4.6 % | 3.6 % | 0.17 m | 50 | 31 |
+| holes 5 / 15 / 30 % | 4.7 / 4.6 / 5.1 % | 3.7 / 3.6 / 3.9 % | 0.17 m | 42 / 50 / 56 | 31 / 24 / 26 |
+| debris 1 / 4 / 16 per cubic metre | 5.0 / 5.1 / 4.9 % | 3.9 / 4.1 / 3.9 % | 0.18 to 0.19 m | 48 / 49 / 50 | 30 / 32 / 33 |
+
+- **The body measure counts about 1.7 times as many walks as the pelvis rule** for steerv1 (56 for 33) and orders the runs the
+  same way: our EgoPriMo far above (153, a quarter of the body inside on average), blur rising with its width.
+- **Blur is confirmed** (67 to 84 walks for 56). **Holes are not what the pelvis rule said**: by the body measure walks with
+  15 and 30 % holes go into something as often as with the clean scan (50 and 56 for 56), while the pelvis rule had them
+  lower (24 and 26 for 33); those walks are shorter and slower, and the pelvis rule asks that the body moves.
+- **Sentences that turn or stop the walker go into less** (17 to 43 walks), as they walk less (1.8 to 2.2 m for 3.5 m).
+
+Our EgoPriMo is the reimplementation (`all-medium-v1`): on held-out Nymeria its joint errors are 10.4 / 66.1 / 28.9 cm for
+reconstruction / generation / forecasting where the paper has 17.60 / 47.7 / 45.6 (not the same measure, see STATUS.md); the
+paper reports no penetration. UniEgoMotion's stored walks hold joints only and are left out. LINGO's table has shares of the
+order of 4 to 5 % for its own method and TRUMANS in their synthetic scenes (read from a summary of the paper, not checked
+against the table); with another inside-test and other scenes that is no comparison, only the order of size.
+
+Limits: the inside-test is a construction (the space under any surface up to 1.5 m is solid, so legs under a table edge
+count; above 1.5 m only the surface and what it closes off count); one draw per start; 5 cm voxels.

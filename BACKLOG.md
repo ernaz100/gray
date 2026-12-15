@@ -24,9 +24,10 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 - [x] **Other sentences than "walks towards"** (15 Dec, the list's item 4, `replica/prompt_score.py`): five sentences on the
       216 starts. Left, right and stop are followed, "turns around" in a third, "walks past" is read as "walks towards".
       DESIGN.md.
-- [ ] **Penetration as the HSI papers measure it** (the list's item 4): the share of body vertices inside the scene and how
-      deep (LINGO, COINS), on the stored Replica walks. Needs an inside-test for scans that are not closed solids; to be
-      checked by eye first. Agreed 15 Dec, not started.
+- [x] **Penetration as the HSI papers measure it** (the list's item 4, 15 Dec, `replica/penetration.py`): steerv1 5.6 % of the
+      body inside, our EgoPriMo 23.9 %; 56 walks go into something by the body for 33 by the pelvis rule. DESIGN.md.
+- [ ] **LINGO as a second test bed** (the list's item 4): it has sentences ("walk to the sofa", "turn left"), synthetic
+      scenes as voxels and SMPL-X bodies; camera views would have to be rendered. Parked; none of the three has "walk past".
 - [ ] **A decoder for views** (15 Dec, the supervisor's "DINO decoding"): draw the picture a DINOv3 class token stands for,
       to look at what steerv2 expects to see. After RCDM (a generator given the representation alone), here a transformer
       on the latents of Stable Diffusion's autoencoder, trained by flow matching (`gray/view_decoder.py`). Pairs of view and

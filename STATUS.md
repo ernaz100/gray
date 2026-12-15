@@ -202,6 +202,11 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   on Nymeria) but does not see the plan fail (AUC 0.53 to 0.59 for the seconds held at an obstacle), and taking another
   plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
   the other plan, not the noticing.
+- **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
+  stored Replica walks, with an inside-test built for scans): steerv1 5.6 % of the body's vertices (4.4 % 0.10 m or deeper),
+  steerv2 5.4 %, our EgoPriMo 23.9 % (paper: no such number; its joint errors 17.60 / 47.7 / 45.6 cm, ours 10.4 / 66.1 /
+  28.9). By the body 56 of steerv1's 216 walks go into something, by the pelvis rule 33; blur raises it (67 to 84), holes do
+  not lower it (50 and 56), which the pelvis rule had said.
 - **steerv1 in the Loc_08 viewer** (15 Dec, `gray/scene_worker.py --one-run steerv1`): the viewer of the recorded home now
   runs steerv1 in place of head-v5 and motion-v1, as one look: the recorded frame nearest to the spawn and the sentence in,
   5 s of head path and body out (0.7 s per prompt). On the workstation: `scene_server.py --local "<worker command>"`, no
