@@ -21,6 +21,13 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       view alone 125 to 133), though it is in view and the features carry it. DESIGN.md.
 - [ ] **What kind of thing is walked round?** Open after the box (15 Dec): a larger box (wardrobe size), a box in the scan's
       own look, one beside the way as a control. One run is 13 min on the workstation; not started, to be agreed.
+- [ ] **A decoder for views** (15 Dec, the supervisor's "DINO decoding"): draw the picture a DINOv3 class token stands for,
+      to look at what steerv2 expects to see. After RCDM (a generator given the representation alone), here a transformer
+      on the latents of Stable Diffusion's autoencoder, trained by flow matching (`gray/view_decoder.py`). Pairs of view and
+      token: Nymeria, every 10th frame (`gray/view_frames.py`, Viper), and rendered Replica scenes that are not test
+      apartments (`replica/view_pairs.py`, workstation). Written and tried on 600 rendered views (on views it has seen a
+      7.9 M model reaches 32 dB, the autoencoder alone 37; the token of its picture is the nearest for 83 %). Not yet
+      run: the pairs for all recordings, the training. Then: decode steerv2's expected and drawn views.
 - [x] **Text as one CLIP vector** (`head-v10`, 7 Dec): worse on the named object (46 against 61 %); the word pieces stay.
 - [x] **T5 word pieces** (`head-v11`, 7 Dec; features of all 169,561 sentences in Viper `t5/`): level with CLIP's, no gain.
 - [x] **steerv1 trained** (`gray/steer.py`, 8 Dec): head path from one frame level with head-v5 from one frame. DESIGN.md.
