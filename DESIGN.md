@@ -3232,7 +3232,8 @@ they pass that place nearly as often as the walks that have the box in front of 
 - **The view itself does carry the box:** the free distance ahead read off the real view's class token is 0.80 m with the box
   and 0.97 m without on those same poses, lower with the box in 135 of 148 starts.
 
-So the box is in the picture, the features change with it in the right direction, and the plan goes through it all the same;
-as with the comparator on 11 Dec, the lack is in the plan, not in the noticing. Limits: one kind of box, plain and drawn in,
+So the box is in the picture and the features change with it in the right direction, yet the mismatch of real and expected
+view does not show it, and a plan made with the box in view goes through it all the same. A better signal alone would
+therefore not help, as with the earlier comparator in the loop (STATUS.md): the new plan is no better. Limits: one kind of box, plain and drawn in,
 and standing exactly where the model wants to go, which real furniture rarely does. Whether a larger thing (a wardrobe, a
 closed door) is walked round, and whether a box that looks like the scan is, is not tested.
