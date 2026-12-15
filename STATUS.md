@@ -202,6 +202,12 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   on Nymeria) but does not see the plan fail (AUC 0.53 to 0.59 for the seconds held at an obstacle), and taking another
   plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
   the other plan, not the noticing.
+- **Cheaper scans and a box in the way** (15 Dec, `replica/scan.py`, 216 starts, steerv1 looking again every second): blurred
+  textures give more collisions (46 to 60 for 33) at the same arrivals; holes in the scan make it walk less and arrive less
+  (19 to 25 for 44); colours per vertex cost little. A cardboard box drawn into the way is walked through whether it appears
+  at 2 s or stood there from the start (136 and 116 of 142; walks with merely changed views pass that place in 125 to 133),
+  though it is in view until the end and the free distance read off the view drops with it. steerv2's mismatch does not rise
+  with the box (0.93 with and without).
 - **The baselines in the same apartments** (2 Dec, `replica/blind_*.py`; one first view in, 8 s out, 216 starts): the EgoPriMo
   reimplementation walks 4.0 m and goes into something in 131 clips, 59 of them at a place the first view did not show;
   UniEgoMotion as released walks 1.2 m and goes into something in 14, 10 of them at such a place. Videos with the body as a mesh

@@ -15,9 +15,12 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       sentence under way at the window's first frame, one training for the rows with and without text. Written and checked on
       the workstation. On Viper: data and test done; training `uem-text-v1` submitted 14 Dec (jobs 14151233 to 14151262). When it
       ends: `UEM_CODE=/ptmp/enazaren/uem/code-text jobs/uem_score.sh uem-text-v1 nymeria nymeria-notext`, then Replica.
-- [ ] **Cheaper scans and a box that is suddenly there** (supervisor's list, 14 Dec; `replica/scan.py`): built and tried on 24
-      starts (the walk goes through an appearing box in 14 of 14). The full runs: `local/scan_tests.sh`, about 7 h on the
-      workstation; waits for the owner's go.
+- [x] **Cheaper scans and a box that is suddenly there** (supervisor's list, 14 Dec; `replica/scan.py`, `scan_score.py`,
+      `scan_after.py`): the 20 full runs done 15 Dec. Blur: more collisions (46 to 60 for 33). Holes: walks less, arrives less
+      (19 to 25 for 44). Colours per vertex: little. The box: walked through, appearing or not (136 and 116 of 142; a changed
+      view alone 125 to 133), though it is in view and the features carry it. DESIGN.md.
+- [ ] **What kind of thing is walked round?** Open after the box (15 Dec): a larger box (wardrobe size), a box in the scan's
+      own look, one beside the way as a control. One run is 13 min on the workstation; not started, to be agreed.
 - [x] **Text as one CLIP vector** (`head-v10`, 7 Dec): worse on the named object (46 against 61 %); the word pieces stay.
 - [x] **T5 word pieces** (`head-v11`, 7 Dec; features of all 169,561 sentences in Viper `t5/`): level with CLIP's, no gain.
 - [x] **steerv1 trained** (`gray/steer.py`, 8 Dec): head path from one frame level with head-v5 from one frame. DESIGN.md.

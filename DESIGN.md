@@ -3152,3 +3152,87 @@ it is reached. Frames of four of these walks looked at: the box is plainly in vi
 and the control with the box there from the start are not done. On 24 views the changed views are this alike to the clean
 ones (cosine): debris 4 per cubic metre 0.94, texels of 4 cm 0.79, vertex colours 0.75, 15 % holes 0.67 (for scale, Loc_08's
 painted mesh and splat against the real frame: 0.45 and 0.44).
+
+## Cheaper scans, and a box that is suddenly there: the full runs (15 Dec 2026, `replica/scan_score.py`, `scan_after.py`, workstation)
+
+The 20 runs of `local/scan_tests.sh` on all 216 starts (14 Dec 22:18 to 15 Dec 04:24, one at a time, 13 min each, memory at
+most 22 GB). steerv1 with a new plan every second from the 2 s just walked unless said otherwise; collisions on the clean map.
+
+**A wrong name first.** `texel:<cm>` blurs every pixel with a Gaussian whose standard deviation is that many centimetres on the
+surface. Texels of a given size blur by about half their size, so "1, 2, 4, 8 cm" below is what texels of about 2, 4, 8 and
+16 cm would give. The rows are called blur here.
+
+### A: the scan made cheaper
+
+Against the clean walks start by start: collisions new / gone, the object reached no more / newly (two-sided sign test).
+
+| The views | Into something | new / gone | Within 1 m of the object | lost / won | Walked | View like the clean one | Free distance off by |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| clean | 33 | | 44 | | 3.46 m | 1.00 | 0.65 m |
+| blur 1 cm | 46 | 18 / 5 (p 0.01) | 48 | 3 / 7 | 3.52 m | 0.95 | 0.68 m |
+| blur 2 cm | 47 | 16 / 2 (p 0.001) | 49 | 4 / 9 | 3.57 m | 0.89 | 0.70 m |
+| blur 4 cm | 51 | 27 / 9 (p 0.004) | 50 | 5 / 11 | 3.63 m | 0.78 | 0.76 m |
+| blur 8 cm | 60 | 35 / 8 (p < 0.001) | 48 | 9 / 13 | 3.64 m | 0.60 | 0.88 m |
+| colours per vertex | 31 | 7 / 9 | 41 | 10 / 7 | 3.11 m | 0.78 | 0.78 m |
+| holes 5 % | 31 | 7 / 9 | 40 | 8 / 4 | 3.03 m | 0.81 | 0.74 m |
+| holes 15 % | 24 | 5 / 14 | 25 | 20 / 1 (p < 0.001) | 2.77 m | 0.72 | 0.83 m |
+| holes 30 % | 26 | 7 / 14 | 19 | 26 / 1 (p < 0.001) | 2.53 m | 0.65 | 0.91 m |
+| debris 1 per m³ | 30 | 1 / 4 | 41 | 5 / 2 | 3.40 m | 0.98 | 0.63 m |
+| debris 4 per m³ | 32 | 5 / 6 | 41 | 4 / 1 | 3.27 m | 0.93 | 0.64 m |
+| debris 16 per m³ | 33 | 6 / 6 | 28 | 18 / 2 (p < 0.001) | 3.05 m | 0.83 | 0.67 m |
+
+"View like the clean one": cosine of the DINOv3 class tokens, 864 views (the starts and three places along each clean walk).
+"Free distance off by": mean error of the free distance ahead read off the class token (`free_probe.py`).
+
+Three different ways of getting worse, none of them a collapse:
+
+- **Blur: it walks into more.** Already the mildest blur, which leaves the view's class token at 0.95, gives 46 collisions
+  for 33; the strongest 60. It walks as far or a little further (0.06 to 0.18 m) and reaches the object as often. The debris
+  row at 0.98 changes 5 walks' collisions, so 18 new ones are not the loop's own unrest.
+- **Holes: it walks less and no longer arrives.** With 15 % of the surfaces missing it reaches the object in 25 starts for 44,
+  with 30 % in 19, and walks 0.7 to 0.9 m less. The collisions do not rise; per metre walked they are level (4.0 to 4.7 per
+  100 m for 4.4).
+- **Colours per vertex cost little here:** 31 collisions, 41 arrivals (neither a clear change), 0.35 m less walked. Replica's
+  vertex-coloured meshes are dense, so this says nothing yet about a coarse mesh.
+- **Loose flakes do little** up to 4 per cubic metre; at 16 the object is reached in 28 starts for 44.
+
+How alike a view's class token is to the clean one does not order these: blur at 0.95 does more to the collisions than holes
+at 0.65. All of it is drawn on Replica's own scan, so milder and other than a real cheap scan (Loc_08's painted mesh and splat
+were at 0.45 against the real frame).
+
+### B: a box that is suddenly there
+
+A cardboard box of 0.4 x 0.4 x 0.9 m where the walk without it is 1, 1.5 or 2.5 m further on than at 2 s; it appears at 2 s
+or stands there from the start. "Near" is the head path within 0.20 m of its footprint, "through" inside the footprint.
+
+| Box ahead | Starts that count | Appears: near / through | There from the start: near / through | No box, views changed otherwise: near / through |
+|---|---:|---:|---:|---:|
+| 1 m | 164 | 163 / 160 | 159 / 142 | 157 to 161 / 149 to 154 |
+| 1.5 m | 142 | 140 / 136 | 133 / 116 | 134 to 136 / 125 to 133 |
+| 2.5 m | 110 | 106 / 94 | 102 / 81 | 104 to 106 / 93 to 101 |
+
+The last column is the yardstick the first trial lacked: the walks of the blur 1 cm, debris 1 and debris 4 runs, held against
+the place where the box would stand. Their views differ a little from the first frame on and nothing stands in the way, and
+they pass that place nearly as often as the walks that have the box in front of them. So:
+
+- **steerv1 does not walk round the box.** When it appears the head path goes through it in 136 of 142 starts (1.5 m), and
+  when it has stood there all along in 116. A changed view alone gives 125 to 133. Standing there from the start moves about
+  ten walks off the place, no more.
+- **It is not that the box cannot be seen.** The camera is 1.62 m above the floor and looks 20 degrees below level (quartiles
+  14 to 25). The box takes 5.8 % of the picture when it appears and 7 to 9 % between 1 m and 0.5 m; it is in view in 92 % of
+  the frames until the head path enters it, the last time a median 0.07 s before (rays through the box; the room hiding part
+  of it is not counted). "Turns away" in `scan_score.py` (0.3 m off the walk without the box: 5 of 142 appearing, 44 standing)
+  is mostly the loop drifting apart once the views differ and is not a sign of avoiding.
+- **steerv2 the same:** a new plan every second 147 of 150 near (138 through); a new plan when the view differs from the
+  expected one by more than 0.57 (8.5 plans per walk) 150 of 156 near (133 through).
+- **The mismatch does not rise with the box.** Recorded only, a plan every 3 s, the second after the box appears, same poses
+  with and without it (148 starts): mismatch 0.93 with the box and 0.93 without, higher with it in 61 starts. The box appears
+  30 frames into a plan, where the expected view is vague already (0.71 in the second before). On the next plan, made with the
+  box in view: 0.44 against 0.42, higher in 84 of 148.
+- **The view itself does carry the box:** the free distance ahead read off the real view's class token is 0.80 m with the box
+  and 0.97 m without on those same poses, lower with the box in 135 of 148 starts.
+
+So the box is in the picture, the features change with it in the right direction, and the plan goes through it all the same;
+as with the comparator on 11 Dec, the lack is in the plan, not in the noticing. Limits: one kind of box, plain and drawn in,
+and standing exactly where the model wants to go, which real furniture rarely does. Whether a larger thing (a wardrobe, a
+closed door) is walked round, and whether a box that looks like the scan is, is not tested.
