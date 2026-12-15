@@ -264,18 +264,19 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
 
 <section class="view" id="new">
   <div><h1>New</h1>
-    <p class="sub">Results since the meeting of 10 December, for discussion. The list they answer to is under <a href="#backlog">Backlog</a>. As of 15 December 2026.</p></div>
+    <p class="sub">Results since the meeting of 10 December. One picture and a few numbers each; open "Details" for the rest. The list they answer to is under <a href="#backlog">Backlog</a>.</p></div>
 
-  <div class="panel"><dl class="facts" style="margin:0">
-    <div><dt>Views from a blurred scan</dt><dd><b>46 to 60</b>of 216 starts go into something; with the clean scan 33</dd></div>
-    <div><dt>A box put in the way</dt><dd><b>136 of 142</b>walks go through it, though it is in view</dd></div>
-    <!--FACT--><div><dt>The sentence says left / right</dt><dd><b>153 / 167</b>of 216 walks have turned that way after 2 s; with "walks towards" 31 / 41</dd></div><!--/FACT-->
-    <div><dt>UniEgoMotion with a sentence</dt><dd><b>15 of 30</b>hours of training under way on Viper</dd></div>
-  </dl></div>
-
-<!--PROMPTS-->  <div class="panel">
-    <header><h2>Other sentences on the same starts: left, right and stop are followed; "walks past" is read as "walks towards"</h2><span><code>steerv1</code>, 216 starts in Replica, 8 s</span></header>
-    <div class="scroll"><table>
+  <div class="panel">
+    <header><h2>The sentence steers the walk: left, right and stop work, "walks past" does not</h2><span><code>steerv1</code> · the same 216 starts in Replica, only the sentence changed</span></header>
+    <div class="pad"><figure><a href="img/sentences-fan.jpg"><img src="img/sentences-fan.jpg" alt="Six panels, one per sentence: all 216 head paths seen from above, starting at one point; with turns to the left the paths bend left, with turns to the right they bend right, with stops in front of it they are short" loading="lazy"></a><figcaption>Each line is one walk of 8 s seen from above. All start at the orange dot, looking up; a black dot is where the walk ends. X is the object named.</figcaption></figure></div>
+  <dl class="facts" style="margin:0;border-top:1px solid var(--line)">
+    <div><dt>"turns to the left"</dt><dd><b>153 of 216</b>have turned left after 2 s; with the base sentence 31</dd></div>
+    <div><dt>"turns to the right"</dt><dd><b>167 of 216</b>have turned right after 2 s; base 41</dd></div>
+    <div><dt>"stops in front of it"</dt><dd><b>185 of 216</b>stand at the end, base 61; but only 3 reach X, base 44</dd></div>
+    <div><dt>"walks past"</dt><dd><b>44 of 216</b>end at X, the same as "walks towards"; none passes it</dd></div>
+  </dl>
+    <details class="more foot"><summary>Details</summary><div class="in"><span>Left and right count walks whose head has turned 30° or more that way; "stands at end" is under 0.2 m in the last second. A sentence with two parts keeps one: with "stops in front of it" the walk stops after 1.8 m, not at X. With "turns around and walks towards the X", 37 of the 107 walks that start with X behind them turn round within 3 s (base 3), and 7 reach X (base 3). "Past" is in 12 of the 39,130 training sentences, "turns left / right" in 36 %. People for comparison: on recorded walks whose sentence says left or right, 82 % and 81 % have turned that way after 5 s. One draw per start, one model, measures made for this test; differences under about 5 starts are not findings. Still to come for this item: how much of the body is inside the scene, as LINGO and COINS measure it.</span></div>
+      <div class="scroll"><table>
       <tr><th>Sentence</th><th class="n">Into something</th><th class="n">Within 1 m of X</th><th class="n">Stands at end</th><th class="n">Walked</th><th class="n">Left / right, 2 s</th><th class="n">8 s</th></tr>
       <tr><td style="min-width:170px">C walks towards the X.</td><td class="n">33</td><td class="n">44</td><td class="n">61</td><td class="n">3.46 m</td><td class="n">31 / 41</td><td class="n">73 / 55</td></tr>
       <tr><td style="min-width:170px">C walks past the X.</td><td class="n">31</td><td class="n">44</td><td class="n">65</td><td class="n">3.36 m</td><td class="n">30 / 40</td><td class="n">60 / 69</td></tr>
@@ -284,17 +285,6 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <tr><td style="min-width:170px">C turns to the left.</td><td class="n">11</td><td class="n">4</td><td class="n">134</td><td class="n">2.07 m</td><td class="n">153 / 2</td><td class="n">196 / 3</td></tr>
       <tr><td style="min-width:170px">C turns to the right.</td><td class="n">12</td><td class="n">6</td><td class="n">130</td><td class="n">2.20 m</td><td class="n">1 / 167</td><td class="n">5 / 186</td></tr>
     </table></div>
-    <div class="pad">
-      <p>The 216 Replica starts with their first views and random numbers as before; only the sentence is another. X is the object the base sentence names. "Left / right" counts the walks whose head has turned 30° or more that way; "stands at end" those that move under 0.2 m in the last second.</p>
-      <p><b>Left and right are followed.</b> With "C turns to the left." 153 of 216 walks have turned left after 2 s and 2 right; after 8 s 196. With "to the right" 167 and then 186 turn right. With the base sentence 31 turn left and 41 right. On recorded walks whose sentence says left or right, 82 % and 81 % have turned that way after 5 s.</p>
-      <p><b>"Stops" is followed, and the object is lost.</b> With "C walks towards the X and stops in front of it." 185 of 216 walks stand at the end, for 61 with the base sentence, after 1.8 m for 3.5 m. Only 3 come within 1 m of X, for 44: it stops, but not at X.</p>
-      <p><b>"Turns around" is followed in a third of the starts.</b> On the 107 starts with X behind the walker, 37 walks have turned round (120° or more) within 3 s, for 3 with the base sentence. They still rarely arrive: 7 of the 107 come within 1 m of X, for 3.</p>
-      <p><b>"Walks past" is read as "walks towards".</b> The walk comes within 1 m of X in 44 starts with either sentence and is still there at the end in 41. No walk passes X, that is, comes within 1.5 m and then leaves again by 1 m or more. "Past" is in 12 of the 39,130 training sentences.</p>
-      <p>So the words for how to move are followed where the training text has many of them, and a sentence with two parts keeps one. One draw per start, one model, and simple measures of my own; differences under about 5 starts are not findings.</p>
-      <p><b>Next for this item.</b> Penetration as LINGO and COINS measure it (the share of body vertices inside the scene, and how deep), on these stored walks; our measure so far looks at the pelvis on a map. Of the three datasets only LINGO has sentences ("walk to the sofa", "turn left", "sit down on the sofa"), and none has "walk past".</p>
-      <figure style="margin-top:14px"><a href="img/sentences-fan.jpg"><img src="img/sentences-fan.jpg" alt="Six panels, one per sentence: all 216 head paths seen from above, starting at one point; with turns to the left the paths bend left, with turns to the right they bend right, with stops in front of it they are short" loading="lazy"></a><figcaption>All 216 head paths per sentence, seen from above and turned so that every walk starts at the orange dot looking up. A black dot is where a walk is after 8 s.</figcaption></figure>
-    </div>
-    <details class="more foot"><summary>What the training sentences say</summary><div class="in"><span>Counted on the 39,130 training sentences of the navigation subset. A sentence is one narration piece of 5 s and often has several clauses. People for comparison: on recorded Nymeria walks whose sentence says left (2,331) the head has turned left by 30° or more after 5 s in 82 %, median 102°; for right (2,596) 81 %, median 99°; with neither word (6,102) 23 % and 24 %.</span></div>
       <div class="scroll"><table>
       <tr><th>Wording</th><th class="n">Sentences</th><th class="n">Share</th></tr>
       <tr><td>turns left / right</td><td class="n">14,169</td><td class="n">36 %</td></tr>
@@ -310,10 +300,17 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
     </table></div></details>
   </div>
 
-<!--/PROMPTS-->
   <div class="panel">
-    <header><h2>Cheaper scans: blur gives more collisions, holes fewer arrivals; a box put in the way is walked through</h2><span>starts that go into something within 8 s, of 216</span></header>
-    <div class="bars" role="img" aria-label="Replica starts that go into something within 8 s when the views are drawn as a cheaper scan would show them">
+    <header><h2>A cheaper scan: blur gives more collisions, holes fewer arrivals</h2><span><code>steerv1</code> · only the views it is shown change · 216 starts</span></header>
+    <div class="pad"><figure style="max-width:500px"><a href="img/scan-levels.jpg"><img src="img/scan-levels.jpg" alt="One view of an apartment drawn clean, blurred, with colours per vertex, with holes, with loose flakes, and with a cardboard box on the floor" loading="lazy"></a><figcaption>One view as each kind of cheaper scan shows it.</figcaption></figure></div>
+  <dl class="facts" style="margin:0;border-top:1px solid var(--line)">
+    <div><dt>Clean scan</dt><dd><b>33 / 44</b>walk into something / reach the object</dd></div>
+    <div><dt>Blurred textures</dt><dd><b>46 to 60 / 48 to 50</b>more collisions, as many arrivals</dd></div>
+    <div><dt>Holes, 15 to 30 %</dt><dd><b>24 to 26 / 19 to 25</b>it walks less and arrives less</dd></div>
+    <div><dt>Colours per vertex</dt><dd><b>31 / 41</b>little change on Replica's dense meshes</dd></div>
+  </dl>
+    <details class="more foot"><summary>Details</summary><div class="in"><span>Nothing was trained; collisions are judged on the clean scan. "Blur 1 cm" is a blur of that width on the surface, about what texels of 2 cm give. Loose flakes in the air matter only when there are many. All of it is drawn onto Replica's own scan and is milder than a real cheap scan.</span></div>
+      <div class="bars" role="img" aria-label="Replica starts that go into something within 8 s when the views are drawn as a cheaper scan would show them">
       <div class="row" title="Clean scan: into something 33, within 1 m of the object 44, walks 3.46 m"><span class="lab">Clean scan<small>within 1 m of the object 44; walks 3.46 m</small></span><span class="trk"><span class="fill" style="width:15.3%"></span></span><span class="val">33</span></div>
       <div class="row" title="Blur 1 cm: into something 46, within 1 m of the object 48, walks 3.52 m"><span class="lab">Blur 1 cm<small>within 1 m of the object 48; walks 3.52 m</small></span><span class="trk"><span class="fill" style="width:21.3%"></span></span><span class="val">46</span></div>
       <div class="row" title="Blur 2 cm: into something 47, within 1 m of the object 49, walks 3.57 m"><span class="lab">Blur 2 cm<small>within 1 m of the object 49; walks 3.57 m</small></span><span class="trk"><span class="fill" style="width:21.8%"></span></span><span class="val">47</span></div>
@@ -326,19 +323,24 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <div class="row" title="Debris 1 per m³: into something 30, within 1 m of the object 41, walks 3.40 m"><span class="lab">Debris 1 per m³<small>within 1 m of the object 41; walks 3.40 m</small></span><span class="trk"><span class="fill" style="width:13.9%"></span></span><span class="val">30</span></div>
       <div class="row" title="Debris 4 per m³: into something 32, within 1 m of the object 41, walks 3.27 m"><span class="lab">Debris 4 per m³<small>within 1 m of the object 41; walks 3.27 m</small></span><span class="trk"><span class="fill" style="width:14.8%"></span></span><span class="val">32</span></div>
       <div class="row" title="Debris 16 per m³: into something 33, within 1 m of the object 28, walks 3.05 m"><span class="lab">Debris 16 per m³<small>within 1 m of the object 28; walks 3.05 m</small></span><span class="trk"><span class="fill" style="width:15.3%"></span></span><span class="val">33</span></div>
-    </div>
-    <div class="pad"><p>Two tests of 15 Dec in the same nine apartments, <code>steerv1</code> with a new plan every second from the 2 s just walked. Nothing was trained; only the views the model is shown change, and collisions are judged on the clean scan.</p>
-      <p><b>The scan made cheaper.</b> Blurred textures make it walk into more (46 to 60 starts for 33) while it reaches the object as often. Holes make it walk less and arrive less: with 15 % of the surfaces missing it comes within 1 m of the object in 25 starts for 44. Colours per vertex in place of textures cost little here (Replica's meshes are dense), and loose flakes in the air matter only when there are many. All of this is drawn onto Replica's own scan and is milder than a real cheap scan.</p>
-      <p><b>A box that is suddenly there.</b> A cardboard box of 0.4 x 0.4 x 0.9 m is drawn into the views where the walk would otherwise go, 1.5 m ahead, from 2 s on. The head path goes through it in 136 of 142 starts, and in 116 when the box stood there from the start. Walks whose views were only changed a little, with nothing in the way, pass that place in 125 to 133, so the box moves about ten walks. It is not out of sight: it takes 6 to 9 % of the picture on the way and is in view in 92 % of the frames before it is entered. The free distance read off the view drops with it (0.80 m for 0.97 m), so the image features carry the box; the plan does not use it.</p>
-      <div class="two" style="margin-top:14px"><figure><a href="img/scan-levels.jpg"><img src="img/scan-levels.jpg" alt="One view of an apartment drawn clean, blurred, with colours per vertex, with holes, with loose flakes, and with a cardboard box on the floor" loading="lazy"></a><figcaption>One view as each kind of cheaper scan shows it, and with the box.</figcaption></figure>
-      <figure><a href="img/box-walks.jpg"><img src="img/box-walks.jpg" alt="Four walks, six frames each: a cardboard box appears on the floor ahead and the camera walks into it" loading="lazy"></a><figcaption>Four walks. The box appears at frame 30 (2 s); the label gives the distance from the head path to the box.</figcaption></figure></div>
-    </div>
-    <p class="note">The table of all box runs is under <a href="#results">Results</a>.</p>
+    </div></details>
   </div>
 
+  <div class="panel">
+    <header><h2>A box put in the way is walked through</h2><span>0.4 × 0.4 × 0.9 m · 1.5 m ahead · appears after 2 s</span></header>
+    <div class="pad"><figure><a href="img/box-walks.jpg"><img src="img/box-walks.jpg" alt="Four walks, six frames each: a cardboard box appears on the floor ahead and the camera walks into it" loading="lazy"></a><figcaption>Four walks, left to right in time. The box appears and the camera walks into it.</figcaption></figure></div>
+  <dl class="facts" style="margin:0;border-top:1px solid var(--line)">
+    <div><dt>The box appears</dt><dd><b>136 of 142</b>walks go through it</dd></div>
+    <div><dt>It stood there from the start</dt><dd><b>116 of 142</b>walks go through it</dd></div>
+    <div><dt>No box, views changed a little</dt><dd><b>125 to 133</b>pass that place anyway: the box moves about ten walks</dd></div>
+    <div><dt>Is it seen?</dt><dd><b>92 %</b>of the frames before it show it; the free distance read off the view drops from 0.97 to 0.80 m</dd></div>
+  </dl>
+    <details class="more foot"><summary>Details</summary><div class="in"><span>The image features carry the box, the plan does not use it. <code>steerv2</code> does the same (138 of 150 through), and its mismatch of real and expected view is 0.93 with the box and 0.93 without. Limits: one plain, drawn-in box, standing exactly where the walk wants to go. The table of all box runs is under <a href="#results">Results</a>.</span></div>
+      </details>
+  </div>
 
   <div class="panel">
-    <header><h2>What the expected view is good for: a weak signal, and no better than a clock</h2><span>four tests in Replica, 10 to 11 Dec</span></header>
+    <header><h2>The expected view: a weak warning, and no better than a clock</h2><span><code>steerv2</code> · four tests in Replica, 10 to 11 Dec</span></header>
     <div class="bars" role="img" aria-label="How well each value tells that the plan being walked leads into something within the next second; 0.5 is chance, 1 is perfect">
       <div class="row"><span class="lab">Free distance ahead, from the map<small>what a perfect reading of the room would give</small></span><span class="trk"><span class="fill ref" style="width:88%"></span></span><span class="val">0.94</span></div>
       <div class="row"><span class="lab">Free distance read off the real view<small>no expectation needed</small></span><span class="trk"><span class="fill" style="width:38%"></span></span><span class="val">0.69</span></div>
@@ -346,14 +348,13 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
       <div class="row"><span class="lab">Real view against the view the plan was made from<small>no expectation needed</small></span><span class="trk"><span class="fill" style="width:18%"></span></span><span class="val">0.59</span></div>
       <div class="row"><span class="lab">Time since the plan was made<small>a clock</small></span><span class="trk"><span class="fill ref" style="width:0%"></span></span><span class="val">0.50</span></div>
     </div>
-    <div class="pad"><p><code>steerv2</code> predicts, with every plan, the view it expects at each frame (DINOv3's class token). Asked after the meeting: what is that good for? All four tests are in the nine Replica test apartments, 216 starts. The bars show how well a value separates frames just before trouble from the rest, where trouble means the plan leads the head where a head cannot be within the next second (bar length from chance, 0.5, to perfect).</p>
-      <p><b>1. The mismatch tells trouble, weakly</b> (0.65). The free distance read off the real view alone does as well (0.69), and the map shows how much is there to be had (0.94).</p>
-      <p><b>2. In the first second the expected view is a worse guess than the last view seen</b> (error 0.38 against 0.20 over frames 1 to 5, 0.54 against 0.44 over frames 6 to 15). It is ahead only after 2 s (0.97 against 1.17), where it is close to the average view, which scores 1.0.</p>
-      <p><b>3. A new plan on the signal is no better than a new plan on a clock</b> with as many plans: the two differ by 1 to 5 starts, either way. More plans mean fewer collisions, however they are timed.</p>
-      <p><b>4. Choosing among eight drawn plans by their expected view finds nothing</b> (36 starts into something, as with the first plan drawn). Choosing by the map halves the collisions (19), so better plans are among the eight; the expected view's ranking of them has no relation to the map's (rank correlation 0.03).</p>
-      <p>Together with the box above: the views carry the obstacle, and neither the plan nor the expectation uses it. One draw per start and one training throughout; differences under about 5 starts are not findings.</p>
-    </div>
-    <details class="more foot"><summary>Numbers</summary><div class="in"><span>Plans per walk / starts that go into something / starts within 1 m of the object, class token as the view. A second model whose view is the floor ahead (the lower middle cells of the 7 x 7 grid) in place of the class token is foreseen better and tells trouble a little better (0.70), with the same collisions at equal plans and fewer arrivals.</span></div>
+    <p class="note">How well each value tells that the plan is about to lead into something. 0.5 is chance, 1 is perfect.</p>
+  <dl class="facts" style="margin:0;border-top:1px solid var(--line)">
+    <div><dt>A new plan on a mismatch</dt><dd><b>no gain</b>against a clock with as many plans: 1 to 5 starts either way</dd></div>
+    <div><dt>Choosing among 8 plans</dt><dd><b>36 / 19</b>collisions when chosen by the expected view / by the map</dd></div>
+    <div><dt>In the first second</dt><dd><b>0.38 / 0.20</b>error of the expected view / of simply keeping the last view</dd></div>
+  </dl>
+    <details class="more foot"><summary>Details</summary><div class="in"><span><code>steerv2</code> predicts, with every plan, the view it expects at each frame (DINOv3's class token). The mismatch of real and expected view tells trouble weakly (0.65); the free distance read off the real view alone does as well (0.69). A new plan on the signal is no better than a new plan on a clock: more plans mean fewer collisions, however they are timed. Choosing among eight drawn plans by their expected view finds nothing, though the map shows better plans are among them (rank correlation 0.03). One draw per start; differences under about 5 starts are not findings.</span></div>
       <div class="scroll"><table>
       <tr><th>A new plan</th><th class="n">Plans per walk</th><th class="n">Into something</th><th class="n">Within 1 m of the object</th></tr>
       <tr><td>on a clock, every 9 frames</td><td class="n">13</td><td class="n">28</td><td class="n">56</td></tr>
@@ -368,15 +369,15 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
   </div>
 
   <div class="panel">
-    <header><h2>In progress: a decoder for the expected view</h2><span>built, a first check passed, training since 15 Dec</span></header>
-    <div class="pad">
-      <p><code>steerv2</code> states what it expects to see as DINOv3's class token, 384 numbers. To look at that, a generator draws a 224 x 224 view given only the token. The recipe is RCDM's (Bordes et al. 2022), which I-JEPA used to show what its predictor knows; ours works on the compressed pictures of Stable Diffusion's autoencoder and is trained by flow matching, for cost. No released decoder fits DINOv3, so it is trained on our frames.</p>
-      <p><b>Data.</b> 1.77 million Nymeria views (every 10th frame of all 1,074 recordings; the 196,000 of the held-out locations stay out) and 135,000 rendered views of the nine Replica scenes that are not test apartments. The test apartments are kept out so that the decoder cannot draw their rooms from memory.</p>
-      <p><b>The check so far.</b> A small model, trained for three minutes on 600 rendered views, gives views it has seen back at 32 dB (the autoencoder alone: 37 dB), and the token of its picture is the nearest one for 83 %. This says that training, conditioning and drawing work, and nothing yet about views it has not seen.</p>
-      <p><b>What to expect.</b> One token does not fix the pixels: published decoders from a frozen DINOv2 class token get the kind of scene right and the pixels not (12.6 dB). So the right kind of room and main objects are likely, the right distances not. Two limits are ours: the autoencoder alone already moves the class token (cosine 0.86 with the original on Nymeria frames, 0.92 on rendered ones), and beyond one second the expected view is close to the average view (error 0.76 to 0.97, where the average view scores 1.0).</p>
-      <figure style="margin-top:14px"><a href="img/decoder-pilot.jpg"><img src="img/decoder-pilot.jpg" alt="Four rendered views, each next to the same view through the autoencoder and four pictures drawn from its class token" loading="lazy"></a><figcaption>The three-minute check, on views the small model was trained on. Left the view, then the view through the autoencoder alone, then four draws from its class token. A test of the method; not a result on unseen views.</figcaption></figure>
-    </div>
-    <details class="more foot"><summary>Numbers</summary><div class="in"><span>Decoder: a transformer of 58.9 M parameters on 28 x 28 x 4 latents; the token is added to the time embedding that modulates every block and given as four extra tokens. On Viper it trains at 4.5 steps per second (batch 256), so 300,000 steps are about 19 one-hour jobs. The data step takes 26 to 45 s per recording; its class tokens equal the stored ones (cosine 1.0). Scoring: the drawn picture is encoded by DINOv3 again and held against the token asked for, in the unit of <code>steerv2</code>'s view error. Code: <code>gray/view_frames.py</code>, <code>gray/view_decoder.py</code>, <code>replica/view_pairs.py</code>.</span></div></details>
+    <header><h2>In progress: turning the expected view back into a picture</h2><span>a decoder for DINOv3's class token · training on Viper until tomorrow</span></header>
+    <div class="pad"><figure><a href="img/decoder-pilot.jpg"><img src="img/decoder-pilot.jpg" alt="Four rendered views, each next to the same view through the autoencoder and four pictures drawn from its class token" loading="lazy"></a><figcaption>A three-minute test of the method, on views the small test model was trained on. Not yet a result on unseen views.</figcaption></figure></div>
+  <dl class="facts" style="margin:0;border-top:1px solid var(--line)">
+    <div><dt>Training views</dt><dd><b>1.77 million</b>Nymeria frames, plus 135,000 rendered Replica views</dd></div>
+    <div><dt>Training</dt><dd><b>19 hours</b>on Viper, started 15 Dec 14:00</dd></div>
+    <div><dt>The three-minute test</dt><dd><b>32 dB</b>on views it has seen; the autoencoder alone gives 37 dB</dd></div>
+  </dl>
+    <details class="more foot"><summary>Details</summary><div class="in"><span>A generator draws a 224 × 224 view given only the class token (384 numbers), after RCDM, which I-JEPA used to show what its predictor knows. Ours works on the compressed pictures of Stable Diffusion's autoencoder and is trained by flow matching. The test apartments are kept out of training so that it cannot draw their rooms from memory. What to expect: the right kind of room and main objects, not the right distances; published decoders from one frozen DINOv2 token reach 12.6 dB. Two limits of ours: the autoencoder alone moves the class token (cosine 0.86 on Nymeria frames), and beyond one second the expected view is close to the average view. Code: <code>gray/view_decoder.py</code>.</span></div>
+      </details>
   </div>
 </section>
 
