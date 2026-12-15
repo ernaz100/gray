@@ -3362,7 +3362,8 @@ walks, walks that go into something by the body / by the pelvis rule:
   same way: our EgoPriMo far above (153, a quarter of the body inside on average), blur rising with its width.
 - **Blur is confirmed** (67 to 84 walks for 56). **Holes are not what the pelvis rule said**: by the body measure walks with
   15 and 30 % holes go into something as often as with the clean scan (50 and 56 for 56), while the pelvis rule had them
-  lower (24 and 26 for 33); those walks are shorter and slower, and the pelvis rule asks that the body moves.
+  lower (24 and 26 for 33). A guess at why, not checked: those walks are shorter and slower, and the pelvis rule asks that
+  the body moves.
 - **Sentences that turn or stop the walker go into less** (17 to 43 walks), as they walk less (1.8 to 2.2 m for 3.5 m).
 
 Our EgoPriMo is the reimplementation (`all-medium-v1`): on held-out Nymeria its joint errors are 10.4 / 66.1 / 28.9 cm for
