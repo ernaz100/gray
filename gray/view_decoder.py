@@ -312,6 +312,7 @@ def main() -> None:
     training, held = gather(args.data, args.val, args.seed)
     count = len(training["latent"])
     shares = torch.tensor(args.shares) if args.shares else training["sizes"].float()
+    shares = shares * (training["sizes"] > 0)  # a folder that is still empty gets no share; it is read again at the next start
     shares = shares / shares.sum()
     vae, backbone = (None, None) if args.no_pictures else (autoencoder(args.vae, device), dino(device))
 
