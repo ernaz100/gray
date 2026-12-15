@@ -3237,3 +3237,42 @@ view does not show it, and a plan made with the box in view goes through it all 
 therefore not help, as with the earlier comparator in the loop (STATUS.md): the new plan is no better. Limits: one kind of box, plain and drawn in,
 and standing exactly where the model wants to go, which real furniture rarely does. Whether a larger thing (a wardrobe, a
 closed door) is walked round, and whether a box that looks like the scan is, is not tested.
+
+## A decoder for views: what a class token stands for, drawn (15 Dec 2026, `gray/view_decoder.py`, `view_frames.py`, `replica/view_pairs.py`)
+
+Third item of the list of 14 Dec ("DINO decoding"): turn the view steerv2 expects, a DINOv3 class token of 384 numbers, back
+into a picture. What exists (searched 15 Dec): no released decoder for DINOv3's class token. RCDM (Bordes et al. 2022) trains
+a diffusion model given the representation alone, and I-JEPA used it to show what its predictor knows; its weights are for
+the first DINO on ImageNet at 128 px. RepTok (2025) decodes one DINOv2 token by flow matching: with the token frozen the
+content is right and the pixels are not (12.6 dB; their good pictures come from fine-tuning the token). Optimising a picture
+until its token matches (Splicing ViT) keeps appearance and loses layout. Decoders from the patch tokens (RAE, DINO-WM) keep
+layout but need a grid, which steerv2 does not predict. Agreed with the user: a decoder of RCDM's kind, trained on our frames.
+
+**The model.** A generator of the 224 x 224 view given only the token. For cost it differs from RCDM in three ways: it works
+on the latents of Stable Diffusion's autoencoder (28 x 28 x 4; `gray/autoencoder.py`, equal to diffusers' to 5e-13), it is a
+transformer (12 blocks, width 512, 58.9 M parameters; the token is added to the time embedding that modulates every block
+and given as four extra tokens), and it is trained by flow matching. 10 % of the samples get no token, for guidance.
+
+**The pairs.** Nymeria: every 10th frame of all 1,074 recordings (about 1.9 million views), held-out locations kept out of
+training (`gray/view_frames.py`, Viper). Replica: 15,000 rendered views in each of the nine scenes that are not test
+apartments, 600 in each test apartment for scoring only (`replica/view_pairs.py`, workstation); the test apartments stay
+out so that the decoder cannot draw their rooms from memory.
+
+**Scoring.** The drawn picture is encoded by DINOv3 again and held against the token asked for: squared difference per
+number in units of the spread over views (steerv2's unit for its view error), and how often the token asked for is the
+nearest of all held-out ones (RCDM's test). For comparison: the real view through the autoencoder alone.
+
+**Checks so far** (no result on unseen views yet):
+
+| | |
+|---|---|
+| workstation, 600 rendered views, a 7.9 M model, 6,000 steps (3 min), on views it was trained on | 32.3 dB (autoencoder alone 36.9), token found for 83 % |
+| the same model on 100 views of a test apartment | 16.5 dB, found 2 to 6 %: as expected from 600 views |
+| Viper, the data step on three recordings (job 14169546) | 26 to 45 s per recording; tokens equal the stored ones (cosine 1.0); autoencoder 25.5 to 31.6 dB |
+| Viper, the full model on those recordings (job 14169659) | 4.5 steps per second at batch 256: 300,000 steps are about 19 one-hour jobs |
+
+**A floor to know of.** The autoencoder alone moves the class token: cosine with the original 0.86 on the frames of a
+held-out Nymeria recording and 0.91 to 0.93 on rendered views. A drawn picture cannot match its token better than that.
+
+Running: the data job on Viper (14169658, 16 tasks). Then the training, then steerv2's expected and drawn views decoded
+(`replica/blind_steer.py --views` keeps them per walked frame).

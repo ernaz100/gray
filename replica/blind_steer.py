@@ -73,6 +73,9 @@ def main() -> None:
     parser.add_argument("--scan", default=None, help="the views as a cheaper scan shows them: texel:<cm>, vertex, holes:<percent>, debris:<per cubic metre> (scan.py)")
     parser.add_argument("--box", default=None, help="<metres>:<frame>: a box appears at that frame, that far along the way the walk takes without it")
     parser.add_argument("--box-always", action="store_true", help="with --box: the box stands there from the start")
+    parser.add_argument("--views", action="store_true", help="steerv2 with --mismatch: keep for every walked frame the picture, its class token, the token the plan expected there "
+                        "and the one it drew (in 20 steps from full noise, not 1) (<file>_views.npz; gray/view_decoder.py --decode turns tokens into pictures). "
+                        "Use a folder of its own with --plans: the record file of the same name is written too")
     args = parser.parse_args()
     assert args.seen + args.every <= FRAMES or args.every >= FRAMES, "a plan has 75 frames: seen + every must fit"
     from data.nymeria import to_actionplan as ap
@@ -85,6 +88,7 @@ def main() -> None:
     model, stats, _config = steer.load(D / "runs" / args.run, device)
     floor = _config.get("view") == "floor"  # steerv2-floor: a frame's view is the mean of the lower-middle cells of its grid
     watch, v2 = args.mismatch is not None, args.mismatch is not None or args.choose > 1
+    assert not args.views or (watch and not floor), "--views needs --mismatch and a model whose view is the class token"
     base = (f"every{args.every}" + (f"_seen{args.seen}" if args.seen > 1 else ""))
     stem = "steer" if args.run == "steerv1" else args.run  # another run's files carry its name
     readout = error_head = table = None
@@ -161,6 +165,7 @@ def main() -> None:
     record = {}  # steerv2 watched: start -> (plans made, per walked frame: see ``differs`` below)
     drawn = []  # per plan: start, the frame it was made at, its place among those drawn, per drawn plan the score and the frames where a head may not be, the plan seen from above
     kept = {}  # start -> (the frame each plan was made at, the plans (P, 75, 9) in the track's frame, NaN where a plan has ended, the walked track)
+    looked = []  # --views, per walked frame: start, frame, frames into its plan, the plan's number, picture, its class token, the token expected, the token drawn
     for i in range(count) if args.plans is None else args.plans:
         name, pose0 = str(starts["scene"][i]), starts["pose"][i].astype(np.float64)
         text = words(str(starts["sentence"][i]))
@@ -226,7 +231,8 @@ def main() -> None:
                 plan = place(proper(path)[0, k:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2])
             else:  # steerv2: with each plan, the view to expect at each of its frames (one pass along the generated head path)
                 several = {key: value.expand(args.choose, *value.shape[1:]) for key, value in batch.items()}
-                path, _, _, expected, ended = steer2.sample(model, several, stats, 4, 1, 0.5, 0.3, generator, True, states=True)
+                # the plan's own views are not used for walking; with --views they are drawn properly (the same random numbers are used up either way)
+                path, _, sampled, expected, ended = steer2.sample(model, several, stats, 4, 20 if args.views else 1, 0.5, 1.0 if args.views else 0.3, generator, True, states=True)
                 plans = [place(proper(path)[j, k:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2]) for j in range(args.choose)]
                 free_expected = readout(expected[:, k:])  # (drawn, frames of the plan) metres
                 score = free_expected[:, :30].min(1).values.cpu().numpy()
@@ -234,6 +240,7 @@ def main() -> None:
                 pick = {"first": 0, "free": int(score.argmax()), "oracle": int(bad.argmin())}[args.by]
                 plan, free_expected = plans[pick], free_expected[pick].cpu().numpy()
                 error_expected = error_head(ended[pick, k:])[:, 0].detach().exp().cpu().numpy() if error_head is not None else np.full(len(plan), np.nan)
+                told = (expected[pick, k:].cpu().numpy(), sampled[pick, k:].cpu().numpy())  # class tokens as DINOv3 gives them
                 expected = (expected[pick, k:] - stats["image_mean"]) / stats["image_std"]
                 before = (tokens[-1] - stats["image_mean"]) / stats["image_std"]  # the view the plan was made from
                 flat = np.full((FRAMES, 2), np.nan, np.float32)
@@ -260,6 +267,8 @@ def main() -> None:
                     # the frame, frames into its plan, the mismatch, the same against the view the plan was made from, the error the model expects,
                     # free distance ahead read off the expected and off the real view, the value held against the threshold, the plan's number
                     differs.append((len(track) - 1, step + 1, raw, repeat, float(error_expected[step]), float(free_expected[step]), free_real, value, len(drawn) - 1))
+                    if args.views:
+                        looked.append((i, len(track) - 1, step + 1, len(drawn) - 1, views[-1], new_tokens[0].cpu().numpy(), told[0][step], told[1][step]))
                     if step + 1 >= args.least and value > args.mismatch:
                         break
             if not watch:
@@ -311,6 +320,10 @@ def main() -> None:
     if args.box:
         np.savez_compressed(args.out / f"{stem}_{label}_boxes.npz", **{key: np.array(value) for key, value in boxes_out.items()})
         print(f"boxes: {int(np.sum(boxes_out['valid']))} of {len(boxes_out['valid'])} starts count; the others: " + ", ".join(f"{w} {boxes_out['why'].count(w)}" for w in sorted(set(boxes_out["why"])) if w))
+    if args.views:
+        names = ("start", "frame", "step", "plan", "picture", "real", "expected", "drawn")
+        np.savez_compressed(args.out / f"{stem}_{label}_views.npz", **{name: np.array([row[j] for row in looked]) for j, name in enumerate(names)})
+        print(f"wrote {stem}_{label}_views.npz: {len(looked)} frames of {len({row[0] for row in looked})} walks")
     if args.plans is not None:
         np.savez_compressed(args.out / f"{stem}_{label}_plans.npz", start=np.array(list(kept)), made_at=np.stack([v[0] for v in kept.values()]),
                             plans=np.stack([v[1] for v in kept.values()]), track=np.stack([v[2] for v in kept.values()]))

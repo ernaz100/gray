@@ -8,7 +8,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: a fixed side rail with five views, one view on screen at a time; each view is a short stack of titled panels. */
+/* Layout: a fixed side rail with six views, one view on screen at a time; each view is a short stack of titled panels. */
 :root {
   --bg: #f4f6f9; --surface: #ffffff; --ink: #161a21; --ink-2: #566070; --line: #dfe3ea;
   --accent: #1f5fae; --bar: #257de0; --bar-ref: #8b94a3; --track: #eceff4;
@@ -210,9 +210,10 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
 <div class="shell">
 
 <nav class="rail" aria-label="Views">
-  <div class="brand">Egocentric motion<small>As of 8 December 2026</small></div>
+  <div class="brand">Egocentric motion<small>As of 15 December 2026</small></div>
   <ul>
     <li><a href="#overview">Overview</a></li>
+    <li><a href="#meeting">New since 10 Dec</a></li>
     <li><a href="#data">Data</a></li>
     <li><a href="#models">Models</a></li>
     <li><a href="#results">Results</a></li>
@@ -255,7 +256,83 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
 
   <div class="panel">
     <header><h2>Running now</h2><span>Viper and the workstation</span></header>
-    <div class="pad"><p>On Viper: UniEgoMotion with a sentence (<code>uem-text-v1</code>, Nymeria only, 785,400 steps in chained 1-hour jobs since 14 Dec), so that the baseline is told which object to walk to. Last finished (15 Dec): cheaper scans and a box in the way, in Replica. Before that (8 Dec): <code>steerv1</code> trained and scored: head path, body, the three tasks against the retrained UniEgoMotion (8 s by chaining two windows), and open loop in Replica with a new plan every 1 to 4 s and at every frame, from one frame and given the frames just walked. See <a href="#results">Results</a>.</p></div>
+    <div class="pad"><p>On Viper: UniEgoMotion with a sentence (<code>uem-text-v1</code>, Nymeria only, 785,400 steps in chained 1-hour jobs since 14 Dec), so that the baseline is told which object to walk to; and the views with their class tokens for a decoder of the expected view (see <a href="#meeting">New since 10 Dec</a>). On the workstation: other sentences on the 216 Replica starts. Last finished (15 Dec): cheaper scans and a box in the way, in Replica. Before that (8 Dec): <code>steerv1</code> trained and scored: head path, body, the three tasks against the retrained UniEgoMotion (8 s by chaining two windows), and open loop in Replica with a new plan every 1 to 4 s and at every frame, from one frame and given the frames just walked. See <a href="#results">Results</a>.</p></div>
+  </div>
+</section>
+
+<section class="view" id="meeting">
+  <div><h1>New since the meeting of 10 December</h1>
+    <p class="sub">The list of 14 December, item by item, and the tests of the expected view from the night after the meeting. As of 15 December 2026.</p></div>
+
+  <div class="panel"><dl class="facts" style="margin:0">
+    <div><dt>Views from a blurred scan</dt><dd><b>46 to 60</b>of 216 starts go into something; with the clean scan 33</dd></div>
+    <div><dt>A box put in the way</dt><dd><b>136 of 142</b>walks go through it, though it is in view</dd></div>
+    <!--FACT-->
+    <div><dt>UniEgoMotion with a sentence</dt><dd><b>15 of 30</b>hours of training under way on Viper</dd></div>
+  </dl></div>
+
+  <div class="panel">
+    <header><h2>The list of 14 December</h2><span>open a row for what was done</span></header>
+      <details class="emb item"><summary><span class="what">1 · UniEgoMotion with text<small>so that the baseline is told which object to walk to</small></span><span class="tag run">training</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span>On Nymeria only, to stay comparable with <code>steerv1</code>. The sentence under way at the clip's first frame is given as CLIP word pieces; one training gives both rows, with the sentence and with it hidden. Hour 15 of 30 is running (about 340,000 of 785,400 steps). After it: the three tasks on the held-out clips next to <code>steerv1</code>, then the 216 Replica starts.</span></div></details>
+      <details class="emb item"><summary><span class="what">2 · Cheap reconstruction, and things that appear out of nowhere<small>12 kinds of cheaper scan; a box in the way</small></span><span class="tag good">done</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span>Blurred textures: more collisions (46 to 60 starts for 33), as many arrivals. Holes: it walks less and arrives less (19 to 25 for 44). Colours per vertex in place of textures cost little on Replica. A box of 0.4 x 0.4 x 0.9 m put 1.5 m ahead is walked through in 136 of 142 starts when it appears at 2 s and in 116 when it stood there from the start; it is in view, and the free distance read off the view drops with it, but the plan does not use it. The numbers and pictures are under <a href="#results">Results</a>, "Cheaper scans".</span></div></details>
+      <details class="emb item"><summary><span class="what">3 · DINO decoding<small>turn the view <code>steerv2</code> expects back into a picture</small></span><span class="tag run">data job on Viper</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span>A generator that draws the view a class token stands for is written and checked on a small scale. The pairs of view and token for all 1,074 recordings are being made on Viper; the training follows (about 19 hours). See the panel below.</span></div></details>
+      <details class="emb item"><summary><span class="what">4 · Not just "walks towards": other sentences, penetration, LINGO / TRUMANS / COINS<small>five other sentences tried on the same starts</small></span><span class="tag run">first runs</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span><!--ITEM4-->Tried first: the same 216 starts with "C walks past the X." in place of "C walks towards the X." The walks differ, the outcome does not: within 1 m of X in 44 starts either way, 41 still there at the end, and none passes it. "Past" is in 12 of the 39,130 training sentences. Four more sentences are running (turn left, turn right, turn around and walk towards, stop in front of). Next: penetration as LINGO and COINS measure it (the share of body vertices inside the scene, how deep), on the walks already stored. Of the three datasets only LINGO has sentences, and none has "walk past".<!--/ITEM4--></span></div></details>
+      <details class="emb item"><summary><span class="what">5 · RL for image generation<small>the paper Pradyumna named (VGGRPO, arXiv 2603.26599)</small></span><span class="tag flat">to discuss</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span>Looked up. Parked together with the question of RL fine-tuning for reaching objects, which comes after this list.</span></div></details>
+      <details class="emb item"><summary><span class="what">6 · Agentic use<small>for data generation?</small></span><span class="tag flat">to discuss</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span>Open: what the agent would do, and whether it is meant to make training data, is to be settled.</span></div></details>
+      <details class="emb item"><summary><span class="what">7 · HumanML3D for motions such as turning around<small>the training text already has them</small></span><span class="tag flat">open</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span><!--ITEM7-->"Turns around" is in 1,601 of the 39,130 training sentences (4 %), "turns left / right" in 36 %. HumanML3D was added in three ways before, without a gain. Running now: whether the walk turns round when the sentence says so, on the 107 starts with the object behind the walker; with "walks towards" it arrives in 3 of them.<!--/ITEM7--></span></div></details>
+      <details class="emb item"><summary><span class="what">8 · Vladimir Guzov's office scan<small>move the model in our own office</small></span><span class="tag flat">found, not downloaded</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span>The data is public (iReplica, scene TUB_2OG): a mesh of 3.1 GB with colours per vertex, and three recordings. Nothing is downloaded yet. From item 2: colours per vertex in place of textures cost little on Replica, whose meshes are dense; how a coarser office scan does is open.</span></div></details>
+  </div>
+
+<!--PROMPTS-->
+
+  <div class="panel">
+    <header><h2>A decoder for the expected view: built, a first check passed, training to come</h2><span>item 3</span></header>
+    <div class="pad">
+      <p><code>steerv2</code> states what it expects to see as DINOv3's class token, 384 numbers. To look at that, a generator draws a 224 x 224 view given only the token. The recipe is RCDM's (Bordes et al. 2022), which I-JEPA used to show what its predictor knows; ours works on the compressed pictures of Stable Diffusion's autoencoder and is trained by flow matching, for cost. No released decoder fits DINOv3, so it is trained on our frames.</p>
+      <p><b>Data.</b> 1.9 million Nymeria views (every 10th frame of all 1,074 recordings; the held-out locations stay out) and 135,000 rendered views of the nine Replica scenes that are not test apartments. The test apartments are kept out so that the decoder cannot draw their rooms from memory.</p>
+      <p><b>The check so far.</b> A small model, trained for three minutes on 600 rendered views, gives views it has seen back at 32 dB (the autoencoder alone: 37 dB), and the token of its picture is the nearest one for 83 %. This says that training, conditioning and drawing work, and nothing yet about views it has not seen.</p>
+      <p><b>What to expect.</b> One token does not fix the pixels: published decoders from a frozen DINOv2 class token get the kind of scene right and the pixels not (12.6 dB). So the right kind of room and main objects are likely, the right distances not. Two limits are ours: the autoencoder alone already moves the class token (cosine 0.86 with the original on Nymeria frames, 0.92 on rendered ones), and beyond one second the expected view is close to the average view (error 0.76 to 0.97, where the average view scores 1.0).</p>
+      <figure style="margin-top:14px"><a href="img/decoder-pilot.jpg"><img src="img/decoder-pilot.jpg" alt="Four rendered views, each next to the same view through the autoencoder and four pictures drawn from its class token" loading="lazy"></a><figcaption>The three-minute check, on views the small model was trained on. Left the view, then the view through the autoencoder alone, then four draws from its class token. A test of the method; not a result on unseen views.</figcaption></figure>
+    </div>
+    <details class="more foot"><summary>Numbers</summary><div class="in"><span>Decoder: a transformer of 58.9 M parameters on 28 x 28 x 4 latents; the token is added to the time embedding that modulates every block and given as four extra tokens. On Viper it trains at 4.5 steps per second (batch 256), so 300,000 steps are about 19 one-hour jobs. The data step takes 26 to 45 s per recording; its class tokens equal the stored ones (cosine 1.0). Scoring: the drawn picture is encoded by DINOv3 again and held against the token asked for, in the unit of <code>steerv2</code>'s view error. Code: <code>gray/view_frames.py</code>, <code>gray/view_decoder.py</code>, <code>replica/view_pairs.py</code>.</span></div></details>
+  </div>
+
+  <div class="panel">
+    <header><h2>What the expected view is good for: a weak signal, and no better than a clock</h2><span>four tests in Replica, 10 to 11 Dec</span></header>
+    <div class="bars" role="img" aria-label="How well each value tells that the plan being walked leads into something within the next second; 0.5 is chance, 1 is perfect">
+      <div class="row"><span class="lab">Free distance ahead, from the map<small>what a perfect reading of the room would give</small></span><span class="trk"><span class="fill ref" style="width:88%"></span></span><span class="val">0.94</span></div>
+      <div class="row"><span class="lab">Free distance read off the real view<small>no expectation needed</small></span><span class="trk"><span class="fill" style="width:38%"></span></span><span class="val">0.69</span></div>
+      <div class="row"><span class="lab">Mismatch: real view against expected view<small>what <code>steerv2</code> adds</small></span><span class="trk"><span class="fill" style="width:30%"></span></span><span class="val">0.65</span></div>
+      <div class="row"><span class="lab">Real view against the view the plan was made from<small>no expectation needed</small></span><span class="trk"><span class="fill" style="width:18%"></span></span><span class="val">0.59</span></div>
+      <div class="row"><span class="lab">Time since the plan was made<small>a clock</small></span><span class="trk"><span class="fill ref" style="width:0%"></span></span><span class="val">0.50</span></div>
+    </div>
+    <div class="pad"><p><code>steerv2</code> predicts, with every plan, the view it expects at each frame (DINOv3's class token). Asked after the meeting: what is that good for? All four tests are in the nine Replica test apartments, 216 starts. The bars show how well a value separates frames just before trouble from the rest, where trouble means the plan leads the head where a head cannot be within the next second (bar length from chance, 0.5, to perfect).</p>
+      <p><b>1. The mismatch tells trouble, weakly</b> (0.65). The free distance read off the real view alone does as well (0.69), and the map shows how much is there to be had (0.94).</p>
+      <p><b>2. In the first second the expected view is a worse guess than the last view seen</b> (error 0.38 against 0.20 over frames 1 to 5, 0.54 against 0.44 over frames 6 to 15). It is ahead only after 2 s (0.97 against 1.17), where it is close to the average view, which scores 1.0.</p>
+      <p><b>3. A new plan on the signal is no better than a new plan on a clock</b> with as many plans: the two differ by 1 to 5 starts, either way. More plans mean fewer collisions, however they are timed.</p>
+      <p><b>4. Choosing among eight drawn plans by their expected view finds nothing</b> (36 starts into something, as with the first plan drawn). Choosing by the map halves the collisions (19), so better plans are among the eight; the expected view's ranking of them has no relation to the map's (rank correlation 0.03).</p>
+      <p>Together with the box (item 2 of the list): the views carry the obstacle, and neither the plan nor the expectation uses it. One draw per start and one training throughout; differences under about 5 starts are not findings.</p>
+    </div>
+    <details class="more foot"><summary>Numbers</summary><div class="in"><span>Plans per walk / starts that go into something / starts within 1 m of the object, class token as the view. A second model whose view is the floor ahead (the lower middle cells of the 7 x 7 grid) in place of the class token is foreseen better and tells trouble a little better (0.70), with the same collisions at equal plans and fewer arrivals.</span></div>
+      <div class="scroll"><table>
+      <tr><th>A new plan</th><th class="n">Plans per walk</th><th class="n">Into something</th><th class="n">Within 1 m of the object</th></tr>
+      <tr><td>on a clock, every 9 frames</td><td class="n">13</td><td class="n">28</td><td class="n">56</td></tr>
+      <tr><td>on a clock, every 12 frames</td><td class="n">10</td><td class="n">33</td><td class="n">75</td></tr>
+      <tr><td>on a clock, every second</td><td class="n">8</td><td class="n">36</td><td class="n">57</td></tr>
+      <tr><td>on a clock, slower</td><td class="n">6 / 5 / 4 / 3</td><td class="n">36 / 38 / 40 / 60</td><td class="n">62 / 54 / 53 / 51</td></tr>
+      <tr><td>on a mismatch over a threshold</td><td class="n">8.2 / 5.8 / 4.7 / 3.8 / 3.4</td><td class="n">33 / 37 / 42 / 48 / 55</td><td class="n">60 / 53 / 50 / 52 / 51</td></tr>
+      <tr><td>on free distance, expected minus real</td><td class="n">13.2 / 6.1 / 4.2</td><td class="n">27 / 40 / 43</td><td class="n">56 / 52 / 51</td></tr>
+      <tr><td>on free distance, real view only</td><td class="n">14.0 / 8.3 / 5.4</td><td class="n">32 / 45 / 50</td><td class="n">50 / 51 / 56</td></tr>
+      <tr><td>of eight drawn: the first / most free space in its expected view / most free space by the map</td><td class="n">8</td><td class="n">36 / 36 / 19</td><td class="n">58 / 61 / 60</td></tr>
+    </table></div></details>
   </div>
 </section>
 
@@ -774,6 +851,8 @@ details > summary:focus-visible { outline: 2px solid var(--accent); outline-offs
     <header><h2>Running</h2><span>Viper</span></header>
       <details class="emb item"><summary><span class="what">UniEgoMotion with a sentence<small><code>uem-text-v1</code>, Nymeria only, chained 1-hour jobs since 14 Dec</small></span><span class="tag run">running</span><span class="chev" aria-hidden="true"></span></summary>
         <div class="in wide"><span>UniEgoMotion as released reads no text, so in Replica it is never told which object to walk to. The CLIP word pieces of the sentence under way at the clip's first frame are added to what its transformer attends to; 74 % of the clips start in a sentence, the others train without text. One training gives both rows: with the sentence and with it hidden. 785,400 steps as before; the first hour did 25,400. After it: the three tasks on the held-out clips next to <code>steerv1</code>, then the 216 Replica starts.</span></div></details>
+      <details class="emb item"><summary><span class="what">A decoder for the expected view<small>draws the view a DINOv3 class token stands for; pairs of view and token being made since 15 Dec</small></span><span class="tag run">running</span><span class="chev" aria-hidden="true"></span></summary>
+        <div class="in wide"><span>To look at what <code>steerv2</code> expects to see. A generator given only the class token, after RCDM, trained on 1.9 million Nymeria views and 135,000 rendered Replica views; the test apartments are kept out. Written and checked on a small scale; the training is about 19 one-hour jobs. After it: the expected and the drawn views of walks in Replica, decoded, next to what the camera showed. See <a href="#meeting">New since 10 Dec</a>.</span></div></details>
       <details class="emb item"><summary><span class="what">A new plan at every frame<small>open after <code>steerv1</code>: why a new plan at every frame speeds up</small></span><span class="tag flat">to do</span><span class="chev" aria-hidden="true"></span></summary>
         <div class="in wide"><span>Given the frames just walked, a new plan every second works (33 of 216 into something, 30 with 4 s). A new plan at every frame does not: the walked speed climbs from plan to plan (6.7 m in 8 s with 5 frames seen, 18 m with 2 s seen). To check first: whether the first generated frame after the seen frames is a longer step than the seen ones, on recorded data. Until then the robot loop plans once a second.</span></div></details>
       <details class="emb item"><summary><span class="what">How far each model moves on the Nymeria clips<small>open since the retrained UniEgoMotion</small></span><span class="tag flat">to do</span><span class="chev" aria-hidden="true"></span></summary>

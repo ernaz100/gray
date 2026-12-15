@@ -202,6 +202,12 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   on Nymeria) but does not see the plan fail (AUC 0.53 to 0.59 for the seconds held at an obstacle), and taking another
   plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
   the other plan, not the noticing.
+- **A decoder for views** (15 Dec, `gray/view_decoder.py`; the list's "DINO decoding"): a generator of the 224 px view given
+  only DINOv3's class token (after RCDM; a transformer on Stable Diffusion's latents, flow matching), to look at what steerv2
+  expects to see. Written and checked small: on 600 rendered views a 7.9 M model gives views it has seen back at 32 dB
+  (autoencoder alone 37) and its picture's token is the nearest for 83 %. Not yet a result on unseen views. The pairs for
+  all 1,074 recordings are being made on Viper (job 14169658); the training is about 19 one-hour jobs. The autoencoder alone
+  moves the class token (cosine 0.86 on Nymeria frames), a floor for any picture drawn this way.
 - **Cheaper scans and a box in the way** (15 Dec, `replica/scan.py`, 216 starts, steerv1 looking again every second): blurred
   textures give more collisions (46 to 60 for 33) at the same arrivals; holes in the scan make it walk less and arrive less
   (19 to 25 for 44); colours per vertex cost little. A cardboard box drawn into the way is walked through whether it appears
