@@ -3220,8 +3220,8 @@ they pass that place nearly as often as the walks that have the box in front of 
   ten walks off the place, no more.
 - **It is not that the box cannot be seen.** The camera is 1.62 m above the floor and looks 20 degrees below level (quartiles
   14 to 25). The box takes 5.8 % of the picture when it appears and 7 to 9 % between 1 m and 0.5 m; it is in view in 92 % of
-  the frames until the head path enters it, the last time a median 0.07 s before (rays through the box; the room hiding part
-  of it is not counted). "Turns away" in `scan_score.py` (0.3 m off the walk without the box: 5 of 142 appearing, 44 standing)
+  the frames until the head path enters it, the last time a median 0.07 s before (upper quartile 0.27 s, more than 0.5 s in
+  14 of 136 walks; rays through the box, the room hiding part of it is not counted). "Turns away" in `scan_score.py` (0.3 m off the walk without the box: 5 of 142 appearing, 44 standing)
   is mostly the loop drifting apart once the views differ and is not a sign of avoiding.
 - **steerv2 the same:** a new plan every second 147 of 150 near (138 through); a new plan when the view differs from the
   expected one by more than 0.57 (8.5 plans per walk) 150 of 156 near (133 through).

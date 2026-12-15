@@ -106,7 +106,7 @@ for stem in ("steer_every15_seen30_box1.5at30", "steer_every15_seen30_box1.5at30
     print(f"  {stem.split('_')[-1]}: share of the picture at frame 30: {np.mean(at_since):.1%}; "
           + "; ".join(f"at {g} m from it {np.mean(v):.1%} (in view in {np.mean(np.array(v) >= 0.01):.0%} of {len(v)})" for g, v in by_gap.items() if v))
     ls = np.array(last_seen)
-    print(f"     of the walks that enter it ({len(ls)}): last frame with the box over 1% of the picture is {np.nanmedian(ls):.2f} s before entering (median), never in view {np.isnan(ls).sum()}; "
+    print(f"     of the walks that enter it ({len(ls)}): last frame with the box over 1% of the picture is {np.nanmedian(ls):.2f} s before entering (median; upper quartile {np.nanpercentile(ls, 75):.2f} s, over 0.5 s in {int((ls > 0.5).sum())}), never in view {np.isnan(ls).sum()}; "
           f"in view in {np.mean(first_frames):.0%} of the frames until then")
     # height and pitch of the camera
     cams = [camera_of(track[i, 30], floors[str(starts['scene'][i])]) for i, _ in bx]
