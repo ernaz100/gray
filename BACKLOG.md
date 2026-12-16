@@ -38,8 +38,8 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       (the one case seen says yes), Nymeria with guidance (a 15-minute job on Viper), a library of real views as the
       sharper way to show a token.
 - [ ] **Our office as a scene** (supervisor's list, item 8; iReplica TUB_2OG, `data/ireplica/` on the workstation): scan and
-      three recordings downloaded 16 Dec; Habitat draws the scan from the recorded camera poses. Next: the map of where one
-      can walk (checked against the recorded paths), starts on the recorded walks, sentences for named places, steerv1 in
+      three recordings downloaded 16 Dec; Habitat draws the scan from the recorded camera poses; the map of where one can
+      walk is built and agrees with the recorded paths (`office/`). Next: starts on the recorded walks, sentences for named places, steerv1 in
       it with the same measures as in Replica, and the model's walk next to what the person did.
 - [x] **Text as one CLIP vector** (`head-v10`, 7 Dec): worse on the named object (46 against 61 %); the word pieces stay.
 - [x] **T5 word pieces** (`head-v11`, 7 Dec; features of all 169,561 sentences in Viper `t5/`): level with CLIP's, no gain.

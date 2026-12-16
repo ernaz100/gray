@@ -3474,7 +3474,16 @@ What was checked:
 - The camera paths of all three recordings lie in the corridors and rooms of the top view; 3,398 of 3,398, 3,212 of 3,286
   and 3,186 of 3,267 frames have a pose.
 
-Not done: a map of where one can walk (Replica's came from Habitat's navigation mesh; here from the scan: floor present
-and nothing between 0.3 and 1.5 m, to be checked against the recorded paths), named places for sentences (the scan has
-no labels; the dataset names 14 things, doors, chairs, tables, windows and a drawer, whose position files are not yet understood), starts,
-and the runs. The scripts of this first look are in `local/office/` on the workstation, not yet in the repository.
+- **The map** (`office/export_scene.py`, from the 60 million vertices of the full mesh; `data/replica_hab/TUB_2OG.npz` in
+  the format of Replica's scenes): floor at z = -0.005, level within 2 cm over the whole floor; blocked as in Replica
+  (anything between 0.3 and 1.5 m above the floor); walkable where floor is seen and nothing blocked is nearer than 0.15 m
+  (Replica's walkable map came from Habitat's navigation mesh): 290 m2, of which 271 m2 in one piece (the corridors, the
+  conference room and three rooms). Check against the recorded head cameras: over scanned floor in 96.7, 99.3 and 100 %
+  of the frames; over a blocked cell in 9, 17 and 30 %, in 9, 11 and 17 stretches, which lie at the conference table, at
+  the seats at the corridor ends and at the tables of the third recording: where the person sits or bends over furniture.
+  Camera height 1.69 to 1.76 m in the median. A limit that matters: glass is not in the scan, so the glass wall of the
+  conference room is neither seen nor blocked; walking through it cannot be judged.
+
+Not done: named places for sentences (the scan has no labels; the dataset names 14 things, doors, chairs, tables, windows
+and a drawer, whose position files are not yet understood), starts, and the runs. Scripts: `office/` (paths are the
+workstation's).

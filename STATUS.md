@@ -204,8 +204,9 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   the other plan, not the noticing.
 - **Our office as a scene** (16 Dec; iReplica's scan TUB_2OG and its three recordings, on the workstation, `data/ireplica/`):
   downloaded and understood so far that Habitat draws the scan from the recorded camera poses and shows what the video
-  shows. The scan has no ceiling and no glass (21 to 42 % of a view black in four of six views). Not yet: the map of where
-  one can walk, named places, starts, runs. Licence: research only, not to be passed on; the files stay out of the repository.
+  shows. The scan has no ceiling and no glass (21 to 42 % of a view black in four of six views). The map of where one can
+  walk is built (290 m2; the recorded cameras are over scanned floor in 97 to 100 % of the frames, over blocked cells only
+  where the person sits or bends over a table; glass walls are missing from it). Not yet: named places, starts, runs. Licence: research only, not to be passed on; the files stay out of the repository.
 - **UniEgoMotion with a sentence** (`uem-text-v1`, Viper): the 30 one-hour jobs (14151233 to 14151262) are used up at about
   743,000 of 785,400 steps (epoch 116 of about 123); two more one-hour jobs finish it. Not scored yet.
 - **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
