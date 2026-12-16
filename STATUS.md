@@ -202,6 +202,12 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   on Nymeria) but does not see the plan fail (AUC 0.53 to 0.59 for the seconds held at an obstacle), and taking another
   plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
   the other plan, not the noticing.
+- **Our office as a scene** (16 Dec; iReplica's scan TUB_2OG and its three recordings, on the workstation, `data/ireplica/`):
+  downloaded and understood so far that Habitat draws the scan from the recorded camera poses and shows what the video
+  shows. The scan has no ceiling and no glass (21 to 42 % of a view black in four of six views). Not yet: the map of where
+  one can walk, named places, starts, runs. Licence: research only, not to be passed on; the files stay out of the repository.
+- **UniEgoMotion with a sentence** (`uem-text-v1`, Viper): the 30 one-hour jobs (14151233 to 14151262) are used up at about
+  743,000 of 785,400 steps (epoch 116 of about 123); two more one-hour jobs finish it. Not scored yet.
 - **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
   stored Replica walks, with an inside-test built for scans): steerv1 5.6 % of the body's vertices (4.4 % 0.10 m or deeper),
   steerv2 5.4 %, our EgoPriMo 23.9 % (paper: no such number; its joint errors 17.60 / 47.7 / 45.6 cm, ours 10.4 / 66.1 /
@@ -217,13 +223,17 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   the object lost (185 stand at the end for 61; 3 within 1 m of it for 44); "turns around and walks towards" turns round in 37
   of the 107 starts with the object behind (base 3) and still rarely arrives (7 for 3); "walks past" is read as "walks towards"
   (44 within 1 m either way, none passes; "past" is in 12 of 39,130 training sentences).
-- **A decoder for views** (15 Dec, `gray/view_decoder.py`; the list's "DINO decoding"): a generator of the 224 px view given
-  only DINOv3's class token (after RCDM; a transformer on Stable Diffusion's latents, flow matching), to look at what steerv2
-  expects to see. Written and checked small: on 600 rendered views a 7.9 M model gives views it has seen back at 32 dB
-  (autoencoder alone 37) and its picture's token is the nearest for 83 %. Not yet a result on unseen views. The pairs for
-  all 1,074 recordings are made (1.77 million views) and the training runs on Viper since 15 Dec (`view-decoder-v1`, 20
-  one-hour jobs from 14171376). The autoencoder alone
-  moves the class token (cosine 0.86 on Nymeria frames), a floor for any picture drawn this way.
+- **A decoder for views, and steerv2's expected views drawn** (15 to 16 Dec, `gray/view_decoder.py`, `replica/view_show.py`;
+  the list's "DINO decoding"): a generator of the 224 px view given only DINOv3's class token (after RCDM; a transformer of
+  59 M parameters on Stable Diffusion's latents, flow matching), trained 300,000 steps on 1.57 million Nymeria and 135,000
+  Replica views (`view-decoder-v1`, 17 hours on Viper). On the Replica test apartments, never seen: with guidance 4 the token
+  asked for is the nearest of 512 to the drawn picture's in 59 % (25 % without guidance; Nymeria 55 % without), 15 dB against
+  the real view: the kind of room and the big things, not the particular objects. The nearest other real view is nearer in
+  token terms (0.61 against 0.98), so a library of real views would show a token more sharply. steerv2's expected views on
+  six walks, drawn: in four the camera's kind of room, coming closer; in one a kitchen for a hallway; in one the camera ends
+  up at a wall and the expectation walks on through the door (error 0.8 to 1.4 there, 0.2 to 0.4 in a walk that goes well;
+  one walk, not a count). From the third second of a plan the expected token no longer tells its frame from the one a
+  second away (48 %, chance 50; 79 % in the first second).
 - **Cheaper scans and a box in the way** (15 Dec, `replica/scan.py`, 216 starts, steerv1 looking again every second): blurred
   textures give more collisions (46 to 60 for 33) at the same arrivals; holes in the scan make it walk less and arrive less
   (19 to 25 for 44); colours per vertex cost little. A cardboard box drawn into the way is walked through whether it appears

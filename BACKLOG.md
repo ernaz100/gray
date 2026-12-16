@@ -13,7 +13,8 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 - [ ] **UniEgoMotion with a sentence** (supervisor's list, 14 Dec; `gray/uem_text.py`, `jobs/uem_text.patch`): Nymeria only, the
       sentence under way at the window's first frame, one training for the rows with and without text. Written and checked on
-      the workstation. On Viper: data and test done; training `uem-text-v1` submitted 14 Dec (jobs 14151233 to 14151262). When it
+      the workstation. On Viper: data and test done; training `uem-text-v1` ran 14 to 16 Dec (jobs 14151233 to 14151262) and stopped at
+      about 743,000 of 785,400 steps when the 30 jobs were used up: two more one-hour jobs are needed. When it
       ends: `UEM_CODE=/ptmp/enazaren/uem/code-text jobs/uem_score.sh uem-text-v1 nymeria nymeria-notext`, then Replica.
 - [x] **Cheaper scans and a box that is suddenly there** (supervisor's list, 14 Dec; `replica/scan.py`, `scan_score.py`,
       `scan_after.py`): the 20 full runs done 15 Dec. Blur: more collisions (46 to 60 for 33). Holes: walks less, arrives less
@@ -28,13 +29,18 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       body inside, our EgoPriMo 23.9 %; 56 walks go into something by the body for 33 by the pelvis rule. DESIGN.md.
 - [ ] **LINGO as a second test bed** (the list's item 4): it has sentences ("walk to the sofa", "turn left"), synthetic
       scenes as voxels and SMPL-X bodies; camera views would have to be rendered. Parked; none of the three has "walk past".
-- [ ] **A decoder for views** (15 Dec, the supervisor's "DINO decoding"): draw the picture a DINOv3 class token stands for,
-      to look at what steerv2 expects to see. After RCDM (a generator given the representation alone), here a transformer
-      on the latents of Stable Diffusion's autoencoder, trained by flow matching (`gray/view_decoder.py`). Pairs of view and
-      token: Nymeria, every 10th frame (`gray/view_frames.py`, Viper), and rendered Replica scenes that are not test
-      apartments (`replica/view_pairs.py`, workstation). Written and tried on 600 rendered views (on views it has seen a
-      7.9 M model reaches 32 dB, the autoencoder alone 37; the token of its picture is the nearest for 83 %). Not yet
-      run: the pairs for all recordings, the training. Then: decode steerv2's expected and drawn views.
+- [x] **A decoder for views** (15 to 16 Dec, the supervisor's "DINO decoding"; `gray/view_decoder.py`, `replica/view_show.py`):
+      draws the picture a DINOv3 class token stands for. Trained (`view-decoder-v1`, 300,000 steps); on apartments it never
+      saw it gives the kind of room and the big things (59 % found with guidance 4, 15 dB). steerv2's expected views of six
+      walks are drawn: in four the camera's kind of room; where the camera ends up at a wall the expectation walks on;
+      nothing about where on the walk from the plan's third second.
+      Open if wanted: all 216 starts with the question whether the expectation error marks the walks that end at a wall
+      (the one case seen says yes), Nymeria with guidance (a 15-minute job on Viper), a library of real views as the
+      sharper way to show a token.
+- [ ] **Our office as a scene** (supervisor's list, item 8; iReplica TUB_2OG, `data/ireplica/` on the workstation): scan and
+      three recordings downloaded 16 Dec; Habitat draws the scan from the recorded camera poses. Next: the map of where one
+      can walk (checked against the recorded paths), starts on the recorded walks, sentences for named places, steerv1 in
+      it with the same measures as in Replica, and the model's walk next to what the person did.
 - [x] **Text as one CLIP vector** (`head-v10`, 7 Dec): worse on the named object (46 against 61 %); the word pieces stay.
 - [x] **T5 word pieces** (`head-v11`, 7 Dec; features of all 169,561 sentences in Viper `t5/`): level with CLIP's, no gain.
 - [x] **steerv1 trained** (`gray/steer.py`, 8 Dec): head path from one frame level with head-v5 from one frame. DESIGN.md.

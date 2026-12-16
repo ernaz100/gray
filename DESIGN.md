@@ -3274,9 +3274,9 @@ nearest of all held-out ones (RCDM's test). For comparison: the real view throug
 **A floor to know of.** The autoencoder alone moves the class token: cosine with the original 0.86 on the frames of a
 held-out Nymeria recording and 0.91 to 0.93 on rendered views. A drawn picture cannot match its token better than that.
 
-The data job on Viper (14169658, 16 tasks of 28 min) is done. Running since 15 Dec 14:00: the training, `view-decoder-v1`,
-20 one-hour jobs (14171376 to 14171395). Then steerv2's expected and drawn views decoded
-(`replica/blind_steer.py --views` keeps them per walked frame).
+The data job on Viper (14169658, 16 tasks of 28 min) is done. The training, `view-decoder-v1`, ran from 15 Dec 14:00 as
+one-hour jobs (14171376 to 14171395) and reached its 300,000 steps on 16 Dec 08:17; the result is in "The decoder trained"
+below.
 
 ## Other sentences on the same 216 starts (15 Dec 2026, `replica/prompt_score.py`, workstation)
 
@@ -3374,3 +3374,107 @@ against the table); with another inside-test and other scenes that is no compari
 
 Limits: the inside-test is a construction (the space under any surface up to 1.5 m is solid, so legs under a table edge
 count; above 1.5 m only the surface and what it closes off count); one draw per start; 5 cm voxels.
+
+## The decoder trained, and what steerv2 expects to see, drawn (16 Dec 2026, `gray/view_decoder.py --check`, `replica/view_show.py`)
+
+`view-decoder-v1`: 58.9 M parameters, 300,000 steps at batch 256, 17 hours on Viper (17 one-hour jobs; the first read no
+Replica views, they were uploaded during it). 1,574,084 Nymeria views and 135,000 rendered Replica views, drawn 85 : 15.
+Weights: Viper `/ptmp/enazaren/gray/runs/view-decoder-v1/last.pt`, copied to the workstation (`steer/view-decoder-v1`).
+
+**The decoder on views it never saw** (512 held-out views per folder, 30 Euler steps, running-average weights). "Token
+error": the drawn picture encoded by DINOv3 again, against the token asked for, per number in units of its spread over
+views. "Found": the token asked for is the nearest of the 512 to the drawn picture's token.
+
+| held-out views | guidance | token error | found | cosine | PSNR to the real view |
+|---|---:|---:|---:|---:|---:|
+| Nymeria, held-out locations (Viper, end of training) | 1 | 1.07 | 55 % | 0.57 | 14.2 dB |
+| Replica, test apartments (Viper, end of training) | 1 | 1.27 | 24 % | 0.51 | 15.9 dB |
+| Replica, test apartments (workstation) | 1 | 1.26 | 25 % | 0.51 | 15.9 dB |
+| | 2 | 1.05 | 48 % | 0.60 | 15.7 dB |
+| | 4 | 0.98 | 59 % | 0.63 | 15.3 dB |
+| | 6 | 0.98 | 60 % | 0.63 | 15.2 dB |
+| | 8 | 1.00 | 61 % | 0.62 | 15.1 dB |
+| for comparison: the real view through the autoencoder alone (Nymeria / Replica) | | 0.22 / 0.20 | 99.8 / 100 % | 0.91 / 0.93 | 30.8 / 34.4 dB |
+| for comparison: the nearest of the other 511 held-out views (Nymeria / Replica) | | 0.80 / 0.61 | | | |
+
+Reading. Guidance matters (found 25 % to 59 % on Replica) and is used up at 4, which is the setting from here on; Nymeria
+with guidance is not measured (the held-out views are on Viper). The pictures show the kind of room and the big things in
+about the right place (a sofa under a window, a kitchen with a refrigerator, a door), not the particular objects: 15 dB,
+as the published 12.6 dB for one frozen DINOv2 token led to expect. In token terms the drawn picture is further from the
+token asked for (0.98) than the most similar other real view is (0.61 to 0.80): looking the token up in a library of real
+views of the place would show it more sharply than drawing it, where such a library exists. Loss on held-out views 0.70
+(Nymeria) and 0.60 (Replica) from step 50,000 on, while the training loss fell from 0.63 to 0.56: more steps on this data
+would not help (found on Nymeria 50 % at step 50,000, 58 % at 200,000, 55 % at the end; on Replica 25 %, 25 %, 24 %). Two of the 512 Replica test views look out of
+the scan (black); the decoder draws them as a grey wall with a dark shape.
+
+**steerv2's expected views, drawn** (`replica/view_show.py` on the file of `blind_steer.py --views`: `steerv2-expect80`,
+six walks of 8 s, starts 0, 1, 2, 7, 60, 130, a new plan every 3 s so that plans up to 3 s old are seen; 720 frames; guidance
+4). Per frame three tokens are drawn from the same noise: the camera's own, the one the plan expected there, and the one
+steerv2 drew. All numbers in the decoder's unit, by the age of the plan:
+
+| | all | 1st second | 2nd | 3rd |
+|---|---:|---:|---:|---:|
+| expected token against the camera's (no decoder) | 0.63 | 0.40 | 0.66 | 0.93 |
+| picture for the camera's token, encoded again, against the camera's token | 0.89 | 0.87 | 0.91 | 0.89 |
+| picture for the expected token, encoded again, against the expected token | 0.60 | 0.60 | 0.61 | 0.59 |
+| picture for the expected token, encoded again, against the camera's token | 1.15 | 0.93 | 1.18 | 1.44 |
+| picture for the token steerv2 drew, encoded again, against the camera's token | 1.23 | 1.00 | 1.26 | 1.54 |
+| expected token nearer to the camera's token of its own frame than to that 1 s earlier / later (no decoder) | 64 % | 79 % | 62 % | 48 % |
+| the same, with the picture for the expected token encoded again | 61 % | 74 % | 60 % | 48 % |
+| PSNR, pictures for the camera's and for the expected token, same noise | 15.6 dB | 16.5 | 15.2 | 14.7 |
+| PSNR, two pictures for the camera's token, different noise | 18.8 dB | 19.1 | 18.1 | 19.5 |
+
+Reading, with the sheets (`runs/views/shown-<start>.jpg`) looked at for all six walks:
+
+- In four walks the expectation is the camera's kind of room and follows the walk in the large: a sofa under a window
+  that comes closer (start 0), a kitchen with cabinets all the way (start 7), kitchen cabinets and then a cluttered corner
+  (start 130), a door and then a corridor behind it (start 60, where the scan ends behind the door and the camera shows
+  black).
+- In one (start 2) it is the wrong kind of room: the camera is in a hallway with a white cabinet and stairs, the
+  expectation is a kitchen with a sink.
+- In one (start 1) the camera walks to a door and from second 4 on has a wall filling the view; the expectation goes on:
+  the door, the room behind it, in the end an open refrigerator. Here the expectation error is 0.90, 1.37, 0.81 and 1.16
+  in seconds 5 to 8, for 0.21 to 0.36 in start 0 over the same seconds (and 0.2 to 1.3 in the others, where the third
+  second of a plan is always the high one). One walk: this is what the mismatch was meant to show, seen once, not a count.
+- It does not carry the particular things, and what it adds is Nymeria: other furniture, in a few pictures a person.
+- In the plan's first second the expected token tells its own frame from the frame a second away in 79 % of the
+  comparisons; in the third second in 48 %, which is chance. From then on the expectation says what kind of place, not
+  where on the walk. This fits "the expected view is no better than a clock" (10 to 11 Dec).
+- What differs between the rows of a sheet is the token and not the noise: two draws for one token are more alike (18.8
+  dB) than the draws for the camera's and the expected token from the same noise (15.6 dB).
+- The expected token is easier to draw than a real one (0.60 against 0.89): it is nearer to the average view.
+
+Limits: six walks, one draw per token, one decoder, the kind of room judged by eye; the decoder's own error (0.89 for a
+real token) is as large as the expectation's error in the third second (0.93), so small differences between expected and
+real view cannot be read off the pictures. Check: the stored camera tokens equal the stored pictures encoded here
+(difference 0.0000).
+
+## Our office as a scene: the scan of iReplica downloaded, first look (16 Dec 2026, workstation)
+
+Item 8 of the list of 14 Dec ("Vladimir Guzov's dataset: move the model in our office"). iReplica EgoHOI (Guzov et al.,
+3DV 2024; Edmond doi 10.17617/3.N9HXE2), scene TUB_2OG (the same place is called TUB_2KIT in one recording). Licence:
+non-commercial scientific research, to be cited, and not to be passed on or made available to third parties without
+Max Planck's permission, so the files stay out of the repository. On the workstation under `data/ireplica/` (3.7 GB
+fetched, checksums equal Edmond's): the scan as mesh and point cloud, and for the three recordings in this scene
+(`SUB6_TUB_2OG_multiroom.03`, `.05`, `SUB6_TUB_2KIT_realdemo.06`; 109 to 113 s each) the head-camera video (1920 x 1440,
+30 fps), the camera pose per frame, the body (SMPL, 60 fps), object positions and contacts.
+
+What was checked:
+
+- **The scan**: z up, floor at z = 0, 39 x 47 m: corridors in the shape of an H, a conference room and a few smaller rooms;
+  the other rooms are not scanned. Colours per vertex, no textures. Three sizes: 1, 10 and 119 million triangles.
+- **The camera poses**: position and quaternion (w, x, y, z), world from camera, camera axes right, down, forward; found
+  from the walking direction and the vertical (the camera looks about 30 degrees below the horizon), and confirmed by
+  drawing: Habitat draws the 10-million mesh (converted to float positions; `data/replica_hab/TUB_2OG.stage_config.json`,
+  so `replica/flat_server.py` serves it as it does Replica; loads in 1.4 s, 6 ms a view) from six recorded poses of one
+  recording, and each shows what the video frame shows (a checkerboard wall, the conference room, a table, the corridor).
+- **What the scan lacks**: the ceiling and all glass (walls of the conference room, windows): in four of the six views 21
+  to 42 % of the picture is black, in the other two 0 and 1 %. It is darker than the video. In Replica, holes of 15 to 30 %
+  halved the arrivals, so this is the first thing to expect trouble from.
+- The camera paths of all three recordings lie in the corridors and rooms of the top view; 3,398 of 3,398, 3,212 of 3,286
+  and 3,186 of 3,267 frames have a pose.
+
+Not done: a map of where one can walk (Replica's came from Habitat's navigation mesh; here from the scan: floor present
+and nothing between 0.3 and 1.5 m, to be checked against the recorded paths), named places for sentences (the scan has
+no labels; the dataset names 14 things, doors, chairs, tables, windows and a drawer, whose position files are not yet understood), starts,
+and the runs. The scripts of this first look are in `local/office/` on the workstation, not yet in the repository.
