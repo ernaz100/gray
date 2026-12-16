@@ -1,0 +1,20 @@
+{
+ "folder": "/home/ericnazarenus/agent-workspace/gray/local/data/runs/egoprimo/as_uem_pinhole",
+ "clips": 3663,
+ "frames_mean": 77.94157794157795,
+ "mean over clips, m": {
+  "mpjpe_raw": 0.13079766138563306,
+  "mpjpe_sequence_fit": 0.0929911788775719,
+  "mpjpe_frame_fit": 0.07002252342223884,
+  "root_mean": 0.08489720852008739,
+  "root_final": 0.11358490995114835
+ },
+ "check": {
+  "mpjpe_raw computed": 0.13079766138563306,
+  "mpjpe_body stored": 0.13079765993809883,
+  "largest difference in a clip": 1.0552704921007461e-07,
+  "mpjpe_frame_fit computed": 0.07002252342223884,
+  "mpjpe_body_pa stored": 0.07002252168392031,
+  "largest difference in a clip, frame fit": 4.42187899490909e-08
+ }
+}

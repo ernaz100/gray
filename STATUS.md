@@ -72,7 +72,7 @@ map (`gray/ground.py`: walls, plus what Aria measured in the same place in most 
     47.7 / 11.3, 45.6 / 11.1.
   - 8 s by chaining two windows (second starts at 3 s, sees the generated 3 to 5 s, no real pictures): generation 50.6 / 8.3
     against the retrained UniEgoMotion's 106.0 / 11.0 and the paper's 47.7 / 11.3; forecasting 2 to 8 s 41.5 / 8.2 against
-    73.1 / 10.8 and the paper's 45.6 / 11.1.
+    72.7 / 10.8 and the paper's 45.6 / 11.1.
   - Replica with the frames just walked as seen frames: every 1 s with 2 s / 4 s seen 33 / 30 of 216 into something (from one
     frame 44, old chain 31). A new plan at every frame runs away (6.7 to 18 m in 8 s, 182 to 216 into something); not diagnosed.
   - Viper: final checkpoint in `gray/runs/steerv1`; all earlier runs moved to `/ptmp/enazaren/gray/archive/runs/`.
@@ -202,6 +202,11 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   on Nymeria) but does not see the plan fail (AUC 0.53 to 0.59 for the seconds held at an obstacle), and taking another
   plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
   the other plan, not the noticing.
+- **The two papers' tables with our rows** (16 Dec, `tables/tables.md`, page view "Tables"): every measure of the UniEgoMotion
+  and EgoPriMo papers' tables for our rows, except semantic similarity and FID (they need the TMR model, not fetched).
+  By EgoPriMo's own definition of the reconstruction error (one fit per sequence) steerv1 is at 9.3 cm on our clips, the
+  paper at 17.6 on its own. Foot slide and "in the air" on Nymeria are not usable yet: the floor of our Nymeria
+  conversion is off (the recorded bodies score 38 % in the air).
 - **Room for a reward** (16 Dec, `blind_steer.py --choose 8 --by reward`, steerv2-expect80, 216 Replica starts, no training): of
   8 plans drawn each second, walking the one the map and the object's place favour gives 78 arrivals (first drawn 58; by
   the map alone 60) and 26 walks into something (36; 19). With the object behind: 8 of 107 (5). The model's own plans

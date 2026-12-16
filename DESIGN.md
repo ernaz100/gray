@@ -3767,3 +3767,46 @@ sentence switched to "C walks towards the X." once the walker has turned 120 deg
 HumanML3D turning motions without a picture, which needs a "no picture" input in `gray/steer.py` that does not exist:
 only if (B) shows a gain.
 
+## The two papers' tables with our rows (16 Dec 2026, `tables/`; an agent on the workstation's CPU, no model run)
+
+The supervisor asked for "the full table to compare with baselines" for the meeting of 17 Dec; the owner's reading: the
+tables of the UniEgoMotion paper (arXiv 2508.01126, Tables 1 and 2) and of the EgoPriMo paper (arXiv 2606.08495,
+Tables I, II and IV), with every measure they report also reported for ours. The tables, with the source of every
+number, are in `tables/tables.md` (the page's view "Tables" shows them without the source column); `tables/build_tables.py`
+writes both. Cells that could be computed from stored predictions with code on the workstation were computed
+(`tables/uem_columns.py`, `egoprimo_table1.py`, `fore_rest.py`).
+
+**What is filled.** UniEgoMotion's layout: head rotation and translation error, joint error (plain, with a fit per frame,
+hands), foot slide and foot contact, for the three tasks: on its Ego-Exo4D validation clips for UniEgoMotion as released
+(our scoring reproduces its printed row within 0.002 m) and the earlier chains trained on that data; on our 3,663
+held-out Nymeria clips for steerv1, steerv2, our EgoPriMo reimplementation, `uem-mix-v1` and `ee-v2`. EgoPriMo's layout:
+its four reconstruction measures by its own definitions, and joint errors, "in the air" and foot slide for generation
+and forecasting.
+
+**What the paper's own definition changes.** EgoPriMo's reconstruction joint error (17.60 cm) is after one similarity fit
+over the whole sequence. By that definition steerv1 scores 9.3 cm and our EgoPriMo reimplementation 9.3 cm on our clips
+(pelvis error after matching the first frame: 12.7 and 8.5 cm, paper 42.6). Until now our unfitted 13.1 cm stood beside
+the 17.60. The clips are not the paper's (its split is not published), and ours are given the head path.
+
+**What is not filled, and why.**
+
+- Semantic similarity and FID, every row of ours in every table: they need the TMR motion encoder, which is not on the
+  workstation (a download). The scoring script and all prediction files are there.
+- Foot slide, foot contact and "in the air" on Nymeria mean nothing yet: by our Nymeria conversion the recorded bodies
+  themselves are "in the air" in 38 % of frames (Ego-Exo4D: 13 %) and 12 cm from the floor. The floor of the conversion
+  is off; to be repaired before these columns are shown as results.
+- steerv1, steerv2 and our EgoPriMo on Ego-Exo4D: not run; the image features they read do not exist for those clips.
+- UniEgoMotion as released on Nymeria: not run (three sampling jobs and one scoring job).
+- `uem-mix-v1` and `ee-v3` on Ego-Exo4D, some columns: the metric files are on Viper.
+- `uem-text-v1`: training; scored by the queued jobs.
+- What EgoPriMo's "Air" and "Slide" are, which seconds it scores and whether its generation error is fitted is not in
+  the paper; ours follow UniEgoMotion's script. The released UniEgoMotion scores 0.129 / 2.87 there, the paper prints
+  0.055 / 1.84 for its retraining.
+
+**Disagreements the agent found between notes, page and files** (to settle; none changes a conclusion): `uem-mix-v1`
+forecasting 2 to 8 s is 72.7 cm in the file and was 73.1 in STATUS (corrected); `ee-v2` forecasting 2 to 8 s is 65.6 in
+the notes and 65.3 with clips that end early handled; our EgoPriMo has two sets of numbers (13.1 / 61.4 / 46.4 from the
+scoring of 10 Dec, in a file; 10.4 / 66.1 / 28.9 from its own evaluation, on the page and in STATUS, with no file on the
+workstation); "steerv2" names two trainings; 250 of the 3,663 clips end before 8 s; in the stored single-window files
+holding the last pose from 5 s on scores lower (49.6 / 39.7 cm) than chaining two windows (50.6 / 41.5).
+
