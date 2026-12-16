@@ -11,9 +11,10 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 ## Now
 
-- [ ] **The full table against the baselines, for the project meeting of 17 Dec** (supervisor, 16 Dec): every method on the
-      three tasks (held-out Nymeria, Ego-Exo4D validation) and in the Replica closed loop, from numbers that exist, gaps
-      marked. An agent is assembling it (16 Dec); `uem-text-v1` fills its row when its jobs end.
+- [ ] **The full table against the baselines, for the project meeting of 17 Dec** (supervisor, 16 Dec): the tables of the
+      UniEgoMotion paper and of the EgoPriMo paper, with every measure they report also reported for ours (the owner's
+      reading, 16 Dec). An agent is assembling it: the papers' columns, which cells we have, which can be computed from
+      stored predictions, which need something more. `uem-text-v1` fills its row when its jobs end.
 - [ ] **EgoForce as a comparison on reconstruction** (supervisor, chat of 15 Dec; https://inwoohwang.me/EgoForce/): "reuse
       the EgoForce setup and try to get numbers to compare with them on reconstruction". Thought to be a streaming method
       on UniEgoMotion's subset of Ego-Exo4D, motion reconstruction only. Research started 16 Dec: its task, data, measures
