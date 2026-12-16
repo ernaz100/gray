@@ -21,6 +21,9 @@ segment is frame ``first`` + 3 k of the recording's 30 per second counted from w
 Only clips of recordings that have narration and whose data is in the data folder can be scored; ``write`` puts the truth of
 exactly those clips into <out>/truth for the metric script, and ``table`` reads other models' metric files (computed on all
 clips, in the order of the full truth file) at the same clips. The export to SMPL-X is gray/as_uem.py's.
+
+``write --codec`` runs no model: the recorded body as our data holds it (36 numbers per frame, from the frozen autoencoder)
+goes through the same decoder and export, joined from the same two windows. What that scores is the floor of every steer row.
 """
 
 from __future__ import annotations
@@ -107,7 +110,7 @@ def write(args) -> None:
         some, spots = keys[begin : begin + args.batch], where[begin : begin + args.batch]
         load = lambda seen, shift=0: to_device(collate([clips.window(name, sentence, start + shift, seen) for name, sentence, start in spots]), device)  # noqa: E731
         zero = torch.zeros(len(some), dtype=torch.long, device=device)
-        for task, seen in (("gen", 1), ("fore", 30)):
+        for task, seen in (() if args.codec else (("gen", 1), ("fore", 30))):
             batch = load(seen)
             head, body = draw(batch)  # anchored at the last seen frame
             if args.chain:  # 8 s: a second window from frame 45 on, given the 2 s of head path before it as seen frames
@@ -125,18 +128,23 @@ def write(args) -> None:
                 head = torch.cat([made, frames.unanchor(head2[:, keep:], here)], dim=1)
                 body = torch.cat([body, torch.cat([body2[:, keep:, :32], to_ground(body2[:, keep:, 32:], here)], dim=-1)], dim=1)
             exists = torch.ones(head.shape[:2], dtype=torch.bool, device=device)
-            records[task] |= in_clip_frame(torch.cat([body[..., :32], frames.anchor_root(body[..., 32:], head, zero)], dim=-1), frames.anchor(head, zero), exists, some, truth, decoder, layer)
+            records[task] |= in_clip_frame(torch.cat([body[..., :32], frames.anchor_root(body[..., 32:], head, zero)], dim=-1), frames.anchor(head, zero), exists, some, truth, decoder, layer, recorded_shape=args.shape == "recorded")
         first, second = load(steer.FRAMES), load(steer.FRAMES, CLIP - steer.FRAMES)
         last = steer.FRAMES - 1
-        parts = [(draw(batch)[1], batch["pose"]) for batch in (first, second)]
-        ground = [torch.cat([body[..., :32], to_ground(body[..., 32:], pose[:, last])], dim=-1) for body, pose in parts]  # in the track's ground frame
+        if args.codec:  # the recorded body as stored (encoded once, in the track's ground frame): only our decoder and the export act on it
+            ground = [first["body"], second["body"]]
+        else:
+            parts = [(draw(batch)[1], batch["pose"]) for batch in (first, second)]
+            ground = [torch.cat([body[..., :32], to_ground(body[..., 32:], pose[:, last])], dim=-1) for body, pose in parts]  # in the track's ground frame
         keep = 2 * steer.FRAMES - CLIP  # frames of the second window that the first already has
         body, pose = torch.cat([ground[0], ground[1][:, keep:]], dim=1), torch.cat([first["pose"], second["pose"][:, keep:]], dim=1)
         exists = torch.ones(pose.shape[:2], dtype=torch.bool, device=device)
-        records["recon"] |= in_clip_frame(torch.cat([body[..., :32], frames.anchor_root(body[..., 32:], pose, zero)], dim=-1), frames.anchor(pose, zero), exists, some, truth, decoder, layer)
+        records["recon"] |= in_clip_frame(torch.cat([body[..., :32], frames.anchor_root(body[..., 32:], pose, zero)], dim=-1), frames.anchor(pose, zero), exists, some, truth, decoder, layer, recorded_shape=args.shape == "recorded")
         print(f"{begin + len(some):,d} of {len(keys):,d} clips", flush=True)
     args.out.mkdir(parents=True, exist_ok=True)
     for task, record in records.items():
+        if not record:
+            continue
         with open(args.out / f"preds_ee4d_{task}.pkl", "wb") as handle:
             pickle.dump(record, handle)
     (args.out / "truth" / "uniegomotion").mkdir(parents=True, exist_ok=True)
@@ -144,7 +152,7 @@ def write(args) -> None:
         pickle.dump({key: truth[key] for key in keys}, handle)
     (args.out / "clips.txt").write_text("\n".join(keys) + "\n")
     (args.out / "all_clips.txt").write_text("\n".join(truth) + "\n")
-    print(f"wrote {args.out}; sampling: {args.steps} steps, starting noise {args.head_noise:g} (head path) and {args.body_noise:g} (body)", flush=True)
+    print(f"wrote {args.out}; body shape: {args.shape}; " + ("the recorded body through our decoder, no model run" if args.codec else f"sampling: {args.steps} steps, starting noise {args.head_noise:g} (head path) and {args.body_noise:g} (body)"), flush=True)
 
 
 def table(args) -> None:
@@ -192,6 +200,10 @@ def main() -> None:
     w.add_argument("--clips", type=int, default=None)
     w.add_argument("--chain", action="store_true", help="generation and forecasting over the clip's 8 s: a second window of 5 s from 3 s on, given the generated head path "
                    "of 3 to 5 s as its 30 seen frames and, for want of a picture there, the last picture the first window saw")
+    w.add_argument("--codec", action="store_true", help="no model: write only preds_ee4d_recon.pkl, holding the recorded body through our encoder and decoder "
+                   "(what the representation, the average shape and the export cost before any model)")
+    w.add_argument("--shape", choices=("average", "recorded"), default="average", help="the body shape the predictions are written with: the average one, or the clip's "
+                   "recorded person's, as UniEgoMotion's code writes its own predictions")
     w.add_argument("--batch", type=int, default=128)
     w.add_argument("--seed", type=int, default=0)
     t = steps.add_parser("table")

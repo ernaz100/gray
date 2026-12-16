@@ -16,10 +16,21 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       Semantic similarity and FID added 16 Dec (TMR). Open cells: `uem-text-v1` (tonight's jobs);
       columns of `uem-mix-v1` and `ee-v3` that sit in files on Viper (a copy); UniEgoMotion as released on Nymeria (four
       jobs); steerv1 on Ego-Exo4D (needs that data's frames).
-- [ ] **Why is our FID high?** (16 Dec, with the tables): steerv1 0.23 to 0.39 on Nymeria, our EgoPriMo 0.11 to 0.12, the
-      papers 0.03 to 0.05. Checked: it is not the sample size (two halves of the recorded clips: 0.01), and on
-      Ego-Exo4D our body representation alone costs 0.056. Next, no training: the recorded Nymeria bodies through our
-      decoder; steerv1's single 5 s window without chaining; steerv1 drawn with full noise.
+- [x] **Why is our FID high?** (16 Dec, with the tables; answered the same evening, DESIGN.md): our body decoder path alone
+      costs 0.094 on Nymeria (recorded bodies through it, no model): 0.036 because we write the average body shape where
+      UniEgoMotion's code writes the recorded person's (0.058 written that way), the rest the frozen autoencoder; not
+      jitter. The reduced noise of the steer rows costs another 0.10 (steerv1 with 20 steps and full noise: 0.126 for
+      0.227; joint error 13.8 for 13.1 cm). Not the sample size (two halves of the recorded clips: 0.01).
+- [ ] **Our rows written again: the recorded person's shape, and full noise as a second setting** (asked 16 Dec, waits for
+      the owner's yes): steerv1, steerv2 and our EgoPriMo on the 3,663 Nymeria clips with `--shape recorded`; the steer
+      models also with 20 steps and full noise in all three tasks (two chained windows); then both scorers. No training;
+      about four hours on the workstation, one process at a time (estimated from the file times of the earlier exports).
+- [ ] **The pelvis is 4 cm off before any model** (found 16 Dec): the recorded Nymeria bodies through our decoder have the
+      pelvis 4.2 cm from the recorded one (median 2.8), with either shape; the whole decoder-only file scores MPJPE 6.2 cm
+      (3.7 cm on Ego-Exo4D). Not a shift in time. To find: the autoencoder's root channels, or our track against the
+      converted clip.
+- [ ] **The decoder's floor** (FID 0.058 with the right shape): another body representation or a retrained autoencoder. Not
+      started.
 - [ ] **The floor of the Nymeria conversion is off** (found 16 Dec with the tables): the recorded bodies are "in the air" in
       38 % of frames by UniEgoMotion's script; foot slide, foot contact and "in the air" on Nymeria wait for the repair.
 - [ ] **EgoForce as a comparison on reconstruction** (supervisor, chat of 15 Dec; https://inwoohwang.me/EgoForce/): "reuse
@@ -36,8 +47,12 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       ObjectNav): which scenes, what is trained, the reward. Designed 16 Dec (DESIGN.md); nothing is trained before the owner
       has answered the assumptions. A check without training: of 8 plans drawn each second, the one the map and the
       object's place favour arrives in 78 of 216 (the first drawn: 58), but in 8 of 107 with the object behind (5).
-- [ ] **HumanML3D for turning around** (the list of 14 Dec): first test done ("turns around" is followed in 37 of 107 walks,
-      7 arrive). Analysis started 16 Dec: how much turning HumanML3D has, and whether data is what is missing.
+- [x] **HumanML3D for turning around** (the list of 14 Dec): closed 16 Dec by the owner with the counts ("lets say HML3D is
+      done just with the statistics"): the motion is already in Nymeria (4,462 training windows turn round and then walk on;
+      HumanML3D would add 2,810 without a picture), the wording is rare (4 % of sentences); first test: "turns around" is
+      followed in 37 of 107 walks, 7 arrive. No training with HumanML3D; it would not lower the FID either (that gap is our
+      body decoder and the sampling, DESIGN.md). Not run and not asked for: the tests without training (sentence switched once
+      turned, walks of 10 s), and Nymeria's turn sentences shown more often.
 - [ ] **UniEgoMotion with a sentence** (supervisor's list, 14 Dec; `gray/uem_text.py`, `jobs/uem_text.patch`): Nymeria only, the
       sentence under way at the window's first frame, one training for the rows with and without text. Written and checked on
       the workstation. On Viper: data and test done; training `uem-text-v1` ran 14 to 16 Dec (jobs 14151233 to 14151262) and stopped at

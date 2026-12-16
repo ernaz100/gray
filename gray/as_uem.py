@@ -19,7 +19,8 @@ task gives (the table at the top of gray/flex.py; no body is given in any of the
 as UniEgoMotion's ``save_uem_preds.py`` does: per clip the SMPL-X parameters and the camera path, in the clip's frame.
 
     body      our decoder's joint rotations are SMPL-X's (gray/ee4d.py made the latents from them), so they are written
-              as they are; the pelvis is put where ours is. Shape: the average one (betas 0). Hands: flat.
+              as they are; the pelvis is put where ours is. Shape: the average one (betas 0); ``in_clip_frame`` can also
+              write the recorded person's, as UniEgoMotion's code does for its own predictions. Hands: flat.
     height    with ``--ankles`` the average body is then raised or lowered as a whole, once per clip, until its
               ankles are as high as the decoder's own joint positions have them (median over the clip), plus ``LOW``.
               Their foot slide counts a foot as down by its height, and the average body hung from the right pelvis
@@ -55,11 +56,14 @@ LOW = 0.011  # m: the frozen autoencoder gives the pelvis back this much lower t
 SCORED = {"recon": "", "gen": "_seg_0", "fore": "_seg_20"}  # the stretch of a clip the paper scores, as their script names it
 
 
-def in_clip_frame(body: torch.Tensor, head: torch.Tensor, exists: torch.Tensor, some: list[str], truth: dict, decoder, layer, use_ankles: bool = False) -> dict:
+def in_clip_frame(body: torch.Tensor, head: torch.Tensor, exists: torch.Tensor, some: list[str], truth: dict, decoder, layer, use_ankles: bool = False,
+                  recorded_shape: bool = False) -> dict:
     """Bodies (B, L, 36) and the head paths they go with (B, L, 9), in our anchored frame -> UniEgoMotion's record per clip.
 
-    ``truth``: the clips' records (for their camera path); ``decoder``: gray.chain.Decoder; ``layer``: the SMPL-X layer."""
-    rest_pelvis = layer().joints[0, 0].double()  # of the average shape
+    ``truth``: the clips' records (for their camera path); ``decoder``: gray.chain.Decoder; ``layer``: the SMPL-X layer.
+    ``recorded_shape``: write each body with the shape of the clip's recorded person and not the average one. UniEgoMotion's
+    own code does that for its predictions (dataset/ee4d_motion_dataset.py takes ``betas`` from the recorded sequence)."""
+    average_pelvis = layer().joints[0, 0].double()  # of the average shape
     ankles = [7, 8]
     size = len(some)
     decoded = decoder.ap.streamer272_to_smpl(decoder.codec.decode_with_root(body[..., :32].float(), body[..., 32:].float()).cpu())
@@ -83,7 +87,12 @@ def in_clip_frame(body: torch.Tensor, head: torch.Tensor, exists: torch.Tensor, 
         shift = camera[0, :3, 3] - turn @ head[b, 0, :3]
         at = (3 * torch.arange(n)).clamp(max=2 * last + 1)  # decoded frames, 30 per second
         flat = torch.eye(3).expand(n, 15, 3, 3)
-        params = {"global_orient": turn @ orient[b, at], "body_pose": turns[b, at, 1:], "betas": torch.zeros(n, 10), "left_hand_pose": flat,
+        betas, rest_pelvis = torch.zeros(n, 10), average_pelvis
+        if recorded_shape:
+            betas = truth[key]["smpl_params"]["betas"].float().reshape(-1, 10)[:1].expand(n, 10).clone()
+            with torch.no_grad():
+                rest_pelvis = layer(betas=betas[:1]).joints[0, 0].double()  # the pelvis goes where ours is, whatever the shape
+        params = {"global_orient": turn @ orient[b, at], "body_pose": turns[b, at, 1:], "betas": betas, "left_hand_pose": flat,
                   "right_hand_pose": flat, "transl": pelvis[b, at] @ turn.T + shift - rest_pelvis}
         if use_ankles:
             given = {name: params[name].float() for name in ("global_orient", "body_pose", "betas", "transl")}

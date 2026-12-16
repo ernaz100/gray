@@ -206,7 +206,13 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   and EgoPriMo papers' tables for our rows; semantic similarity and FID were added with the published TMR model
   (`tables/semantic.py`; the released UniEgoMotion reproduces its paper's values). On held-out Nymeria steerv1 scores
   similarity 0.86 / 0.81 / 0.78 and FID 0.23 / 0.31 / 0.39 (reconstruction, forecasting, generation); our EgoPriMo 0.88 /
-  0.83 / 0.80 and 0.11 / 0.11 / 0.12; the EgoPriMo paper prints FID 0.03 on its own clips. Why our FID is that high is open.
+  0.83 / 0.80 and 0.11 / 0.11 / 0.12; the EgoPriMo paper prints FID 0.03 on its own clips. Why ours is high (same evening, no training): the
+  recorded Nymeria bodies through our frozen body decoder alone, no model, score 0.094, so that is the floor of every row
+  of ours; 0.036 of it is the average body shape we write (UniEgoMotion's code writes the recorded person's: 0.058 that
+  way). The same file is 6.2 cm off in joint position before any model (pelvis 4.2 cm; cause open). And the steer rows are
+  drawn with 4 steps and reduced noise, where the limbs move 28 % less than recorded: with 20 steps and full noise
+  steerv1's FID is 0.126 for 0.227 (joint error 13.8 for 13.1 cm). Training with HumanML3D would change none of this; that
+  item was closed with its counts.
   By EgoPriMo's own definition of the reconstruction error (one fit per sequence) steerv1 is at 9.3 cm on our clips, the
   paper at 17.6 on its own. Foot slide and "in the air" on Nymeria are not usable yet: the floor of our Nymeria
   conversion is off (the recorded bodies score 38 % in the air).

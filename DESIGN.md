@@ -3857,3 +3857,62 @@ Three checks, same evening:
 So on Ego-Exo4D the gap to the papers' FID is mostly the representation; on Nymeria steerv1's 0.23 to 0.39 is far above
 any such floor and is the model's (or the export's of its two chained windows): open, in BACKLOG.md.
 
+### Why our FID is high: the body decoder, and the reduced noise (16 Dec 2026, evening)
+
+The owner's question: would training with HumanML3D lower the FID, and why is ours worse? Three files scored on the same
+3,663 held-out Nymeria clips, reconstruction, no training and no new sampling (workstation; `tables/semantic.py`,
+`tables/fid_why.py`, `gray/steer_as_uem.py write --codec`):
+
+| against the recorded clips | similarity | FID |
+|---|---:|---:|
+| two halves of the recorded clips against each other | | 0.010 |
+| the recorded bodies with the average body shape | 0.993 | 0.021 |
+| the recorded bodies, joints smoothed over 0.3 s | 1.000 | 0.000 |
+| **the recorded bodies through our decoder, no model** | 0.953 | **0.094** |
+| the same, smoothed | 0.953 | 0.093 |
+| the same, written with the recorded person's shape | 0.964 | 0.058 |
+| our EgoPriMo reimplementation (50 steps) | 0.880 | 0.110 |
+| **steerv1, 20 steps, full noise** (stored export of 8 Dec) | 0.868 | **0.126** |
+| steerv2, 4 steps, reduced noise (the tables' row) | 0.870 | 0.156 |
+| steerv1, 4 steps, reduced noise (the tables' row) | 0.861 | 0.227 |
+| the papers: EgoPriMo on its Nymeria clips; UniEgoMotion on Ego-Exo4D | | 0.03 |
+
+1. **Our body decoder costs 0.094 before any model.** Every body we write out is 36 numbers per frame decoded by the frozen
+   motion autoencoder taken from STEER, then written as SMPL-X with the average shape. The recorded bodies sent through
+   exactly that path (`--codec`: the stored latents of the recorded body, the same two windows, the same export) lie 0.094
+   from themselves. Our EgoPriMo uses the same decoder and export and sits just above (0.110). No model of ours can score
+   below this floor, and the floor alone is three times the papers' numbers.
+2. **What in the decoder path it is: the body shape, 0.036, and the autoencoder, 0.058.** We write every body with the
+   average shape. UniEgoMotion's own code does not: it writes its predictions with the shape of the recorded person
+   (`dataset/ee4d_motion_dataset.py` takes `betas` from the recorded sequence). The decoder-only file written that way
+   (`--shape recorded`, new) scores 0.058 for 0.094, similarity 0.964 for 0.953. (The recorded bodies given the average
+   shape, nothing else changed, lie 0.021 from themselves: the features' retargeting to one skeleton does not remove the
+   shape.) Not jitter and not smoothness: smoothing changes nothing (0.094 to 0.093; the measure does not see that band at
+   all, 0.000 on the recorded clips). Of the 0.094, 0.054 is a shift of the mean feature and 0.039 the spreads; the decoded
+   set is a little less varied (total variance 0.69 for 0.73) and the decoded joints move a little more (about the pelvis
+   0.165 m/s for 0.152 recorded, acceleration 1.40 for 1.17 m/s²).
+3. **The reduced noise costs steerv1 another 0.10.** The steer rows of the tables are drawn with 4 steps and reduced starting
+   noise (head 0.5, body 0.3), the planner's setting, chosen because it gives the lowest joint error. With 20 steps and
+   full noise the FID is 0.126 for 0.227, the similarity 0.868 for 0.861, and the joint error 13.8 / 7.4 cm for 13.1 / 6.9.
+   From the joints: with reduced noise the limbs move 28 % less than recorded (0.109 m/s about the pelvis for 0.152); with
+   full noise as much as recorded (0.168) but shakier (acceleration 2.00 for 1.17 m/s²). Our EgoPriMo: 0.154 and 1.34.
+4. **What is left for the model:** 0.126 - 0.094 = 0.03 for steerv1 with full noise, 0.016 for our EgoPriMo (differences of
+   FIDs, not exact shares). That is the size of the papers' whole FID.
+5. **The same path also costs joint error before any model.** The decoder-only file by UniEgoMotion's script: MPJPE 6.2 cm,
+   3.1 cm after the fit per frame, head 7.2 cm, wrists 8.9 cm, head rotation 0.39 (steerv1's row: 13.1 / 6.9 / 7.1 / 26.8 /
+   0.53). On Ego-Exo4D the same check gave 3.7 cm (27 Nov). Where the 6.2 cm come from (joints only, own script): written
+   with the recorded shape it is 5.4 cm, and about the pelvis 3.0 cm for 5.2; the pelvis itself is 4.2 cm from the recorded
+   one (median 2.8) with either shape. Not a shift in time: one frame earlier or later gives 7.2 cm. Why the pelvis is 4 cm
+   off on Nymeria is not known (the root channels of the autoencoder, or our track against the converted clip).
+
+So the answer to the question: no. FID here is the distance between our predicted clips and the recorded clips of the same
+held-out set; more training data of another kind moves neither the decoder's floor nor the sampling. HumanML3D was closed
+the same day with the counts (BACKLOG.md).
+
+Open, in order of what it would buy, none of it training: (a) our rows written with the recorded person's shape, as
+UniEgoMotion's code writes its own (0.036 of FID and about 1 cm of joint error on the decoder-only file); (b) the steer
+rows also drawn with full noise in all three tasks (the stored full-noise export has reconstruction only over the whole
+clip; generation and forecasting end at 5 s there), steerv2 likewise; (c) the pelvis that is 4 cm off before any model;
+(d) the decoder: 0.058 that only another body representation, or a retrained autoencoder, removes. (a) and (b) mean
+writing the prediction files again and scoring them: asked of the owner, since it runs for hours on the workstation.
+

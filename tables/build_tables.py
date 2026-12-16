@@ -54,6 +54,11 @@ U_NOTES_COMMON = [
      "Our EgoPriMo: also every sentence that overlaps the 8 s. <code>steerv1</code> and <code>steerv2</code> make 5 s per window: reconstruction joins two windows; generation and forecasting use two chained windows for the 8 s."),
     ("Number of samples", "One sample per clip in every row of ours. The paper does not say how many it draws; its released script draws one (seed 62). No best-of-several anywhere. "
      "Sampling: UniEgoMotion 1,000 steps; <code>steerv1</code>, <code>steerv2</code> 4 steps with reduced starting noise; our EgoPriMo 50 steps; the Ego-Exo4D chains 20 steps."),
+    ("Why the FID of our rows is higher", "Measured 16 Dec on the held-out Nymeria clips, reconstruction. (1) Every body of ours is written out by one frozen decoder, with the average body shape: "
+     "the recorded bodies through that decoder, no model, already score FID 0.094 and MPJPE 0.062 (their own row). No row of ours can be below that. "
+     "The paper's code writes its predictions with the recorded person's shape; the same file written that way scores FID 0.058 and MPJPE 0.054. "
+     "(2) <code>steerv1</code> and <code>steerv2</code> are drawn with reduced noise, which gives the lowest MPJPE and limbs that move 28 % less than recorded: "
+     "with 20 steps and full noise <code>steerv1</code> scores FID 0.126 for 0.227 and MPJPE 0.138 for 0.131 (its own row). Generation and forecasting with full noise are not run yet."),
     ("Our EgoPriMo is a reimplementation", "No code was released. The paper has no numbers in this paper's windows; its own 8 s numbers are in the second table and repeated beside the row."),
     ("‡ Hands", "<code>steerv1</code>, <code>steerv2</code>, the chains and our EgoPriMo have no hands; flat hands are written out. Their MPJPE-H says where the wrists are, nothing about fingers."),
     ("† Floor on Nymeria", "On our conversion of Nymeria the recorded bodies themselves score Foot Slide 0.86 and Foot Contact 0.123 m (Ego-Exo4D: 4.36 and 0.031 m), and are counted as off the floor in 38 % of the frames (13 %). "
@@ -93,6 +98,7 @@ U1 = {
         ]),
         ("Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data)", [
             ("<code>steerv1</code>", ["0.528", "0.071", "0.131", "0.069", "0.268 ‡", "7.07 †", "0.144 †", "0.861", "0.227"], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
+            ("<code>steerv1</code>, drawn with 20 steps and full noise", ["0.586", "0.077", "0.138", "0.074", "0.298 ‡", "8.71 †", "0.143 †", "0.868", "0.126"], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
             ("<code>steerv2</code> (the training in use since 10 Dec)", ["0.556", "0.082", "0.134", "0.069", "0.276 ‡", "8.09 †", "0.140 †", "0.870", "0.156"], FILE + "; MPJPE, MPJPE-PA also notes of 10 Dec", ""),
             ("<code>steerv2</code>, first training (9 Dec)", ["0.516", "0.074", "0.132", "0.069", "0.271 ‡", "8.15 †", "0.142 †", "0.863", "0.212"], FILE + "; MPJPE, MPJPE-PA also notes of 9 Dec", ""),
             ("EgoPriMo, our reimplementation", ["0.601", "0.075", "0.131", "0.070", "0.280 ‡", "5.15 †", "0.143 †", "0.880", "0.110"], FILE + "; MPJPE, MPJPE-PA also notes of 10 Dec", ""),
@@ -100,6 +106,7 @@ U1 = {
             ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["0.543", "0.127", "0.189", "0.079", "0.360", "1.01 †", "0.152 †", PV, PV], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
             ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["0.738", "0.130", "0.198", "0.103", "0.406 ‡", "8.37 †", "0.142 †", PV, PV], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
             ("The recorded bodies themselves", ["", "", "", "", "", "0.86 †", "0.123 †", "", ""], FILE, "ref"),
+            ("The recorded bodies through our decoder, no model", ["0.390", "0.072", "0.062", "0.031", "0.089 ‡", "6.12 †", "0.146 †", "0.953", "0.094"], "computed 16 Dec (<code>steer_as_uem.py --codec</code>)", "ref"),
             ("UniEgoMotion as released", [span(9, "not run on Nymeria")], "", ""),
             ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", [span(9, "still training; scored by queued jobs tonight")], "", ""),
             ("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(9, "never written out in this format")], "", ""),
@@ -188,7 +195,7 @@ E_NOTES = [
      "\"Air ratio and foot sliding quantify contact-related artifacts\", with no formula. Whether MPJPE is fitted in generation and forecasting, which seconds are scored, how much is shown before a forecast and how many samples are drawn is not stated."),
     ("What we computed for our rows", "Reconstruction: the four measures by the paper's definitions, from our stored prediction files (<code>egoprimo_table1.py</code>, 16 Dec, CPU; the unfitted and the per-frame-fitted error of the same run reproduce the stored ones to 1e-7). "
      "Generation and forecasting: MPJPE without any fit over the whole 8 s clip (forecasting: over the 6 s not given, and in brackets over all 8 s), PA-MPJPE with a fit per frame, "
-     "Air as UniEgoMotion's script defines it (share of frames with every point of the body more than 4 cm above the floor) and Slide as its Foot Slide at 10 frames a second. M-FID and SemSim as UniEgoMotion's script computes FID and Semantic Sim. with the published TMR model (<code>semantic.py</code>, 16 Dec); that these are the paper's, too, is our assumption. That Air and Slide are the paper's is our assumption: "
+     "Air as UniEgoMotion's script defines it (share of frames with every point of the body more than 4 cm above the floor) and Slide as its Foot Slide at 10 frames a second. M-FID and SemSim as UniEgoMotion's script computes FID and Semantic Sim. with the published TMR model (<code>semantic.py</code>, 16 Dec); that these are the paper's, too, is our assumption. The M-FID of our rows has a floor that is not the models': the recorded bodies through our frozen decoder, no model, score 0.094 in reconstruction (0.058 when written with the recorded person's shape and not the average one), and <code>steerv1</code>, <code>steerv2</code> are drawn with reduced noise (with full noise <code>steerv1</code>'s reconstruction FID is 0.126 for 0.227). That Air and Slide are the paper's is our assumption: "
      "UniEgoMotion as released scores Air 0.129 and Slide 2.87 on Ego-Exo4D here where the paper prints 0.055 and 1.84 for its retrained UniEgoMotion."),
     ("Clips", "The paper: 3,000 Nymeria sequences at 15 frames a second with 21 joints for reconstruction; for generation and forecasting \"the same evaluation clips\" for both methods, not described; its split is not published. "
      "Ours on Nymeria: 3,663 clips of 8 s at 10 frames a second, 22 joints, from 109 recordings in homes held out from training (the clips with a narration sentence). Ours on Ego-Exo4D: UniEgoMotion's 4,405 validation clips. "
