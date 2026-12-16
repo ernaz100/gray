@@ -11,6 +11,21 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 ## Now
 
+- [ ] **EgoForce as a comparison on reconstruction** (supervisor, chat of 15 Dec; https://inwoohwang.me/EgoForce/): "reuse
+      the EgoForce setup and try to get numbers to compare with them on reconstruction". Thought to be a streaming method
+      on UniEgoMotion's subset of Ego-Exo4D, motion reconstruction only. Research started 16 Dec: its task, data, measures
+      and numbers, and which of ours exist on those clips.
+- [ ] **Let "the new Astra" drive the character** (supervisor, chat of 15 Dec): the navigation task, "given the room and walk
+      to kitchen counter". Which Astra is meant is not settled. Belongs with "agentic usage (for data generation?)" of the
+      list of 14 Dec: an agent above the motion model. Research started 16 Dec.
+- [ ] **EgoAllo and Aria Digital Twin** (supervisor, chat of 15 Dec; http://egoallo.github.io/): another line of work on
+      glasses data with the scene reconstructed; ADT seems to be used for evaluation only. "Could we also run our method on
+      this dataset and compare?" Research started 16 Dec: what the data holds, how to get it, which comparison is possible.
+- [ ] **Reward fine-tuning (RL) for reaching objects** (the list's "RL for image generation", VGGRPO, and the owner's wish for
+      ObjectNav): which scenes, what is trained, the reward. Design started 16 Dec; nothing is trained before the owner has
+      answered the assumptions.
+- [ ] **HumanML3D for turning around** (the list of 14 Dec): first test done ("turns around" is followed in 37 of 107 walks,
+      7 arrive). Analysis started 16 Dec: how much turning HumanML3D has, and whether data is what is missing.
 - [ ] **UniEgoMotion with a sentence** (supervisor's list, 14 Dec; `gray/uem_text.py`, `jobs/uem_text.patch`): Nymeria only, the
       sentence under way at the window's first frame, one training for the rows with and without text. Written and checked on
       the workstation. On Viper: data and test done; training `uem-text-v1` ran 14 to 16 Dec (jobs 14151233 to 14151262) and stopped at

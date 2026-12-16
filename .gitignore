@@ -1,6 +1,3 @@
 __pycache__/
 *.pyc
 *.pdf
-# pictures of the office scan and its videos (iReplica): by the data's licence not to be passed on, and this repository
-# is public. They are on the workstation and on the private page only; docs/index.html refers to them.
-docs/img/office-*.jpg

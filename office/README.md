@@ -11,5 +11,5 @@ First-look scripts of 16 Dec 2026, written for the workstation (paths are absolu
 | `render_check.py` | the scan drawn from recorded camera poses next to the video frames of the same moments (pose convention: quaternion w, x, y, z; world from camera; camera axes right, down, forward) |
 | `export_scene.py` | `data/replica_hab/TUB_2OG.npz` in the format of `replica/export_scenes.py` (walkable, blocked, floor; no objects), and the check of the recorded paths against it |
 
-Results and limits: DESIGN.md, "Our office as a scene". Pictures made from the data (`docs/img/office-*.jpg`, shown on the
-private page) are not in this repository either: it is public.
+Results and limits: DESIGN.md, "Our office as a scene". The data itself stays out of this repository; pictures made from
+it for the page (`docs/img/office-*.jpg`) are in it, by the owner's decision of 16 Dec 2026 (same group as the data's authors).
