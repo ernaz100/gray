@@ -59,6 +59,9 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       about 743,000 of 785,400 steps when the 30 jobs were used up. Submitted 16 Dec: two more one-hour jobs (14193334,
       14193335) and the scoring after them (14193336 to 14193343; it starts only if 14193335 ends with the training
       complete; if that job runs out of time, one more training job and the scoring have to be submitted again). The scoring is: `UEM_CODE=/ptmp/enazaren/uem/code-text jobs/uem_score.sh uem-text-v1 nymeria nymeria-notext`, then Replica.
+      State 16 Dec 18:50: 14193334 ran its hour (16:33 to 17:33). 14193335 failed at its start on the cluster's side ("user env
+      retrieval failed"), was put back in the queue and is held there; nothing runs until it is released (`scontrol release
+      14193335`), which waits for the owner's yes. The scoring jobs still depend on it.
 - [x] **Cheaper scans and a box that is suddenly there** (supervisor's list, 14 Dec; `replica/scan.py`, `scan_score.py`,
       `scan_after.py`): the 20 full runs done 15 Dec. Blur: more collisions (46 to 60 for 33). Holes: walks less, arrives less
       (19 to 25 for 44). Colours per vertex: little. The box: walked through, appearing or not (136 and 116 of 142; a changed
