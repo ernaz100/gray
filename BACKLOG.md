@@ -14,8 +14,12 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 - [ ] **The full table against the baselines, for the project meeting of 17 Dec** (supervisor, 16 Dec): the tables of the
       UniEgoMotion paper and of the EgoPriMo paper with our rows (`tables/tables.md`, page view "Tables"): assembled 16 Dec.
       Semantic similarity and FID added 16 Dec (TMR). Open cells: `uem-text-v1` (tonight's jobs);
-      columns of `uem-mix-v1` and `ee-v3` that sit in files on Viper (a copy); UniEgoMotion as released on Nymeria (four
-      jobs); steerv1 on Ego-Exo4D (needs that data's frames).
+      columns of `uem-mix-v1` and `ee-v3` (their files copied from Viper 16 Dec, scored the same night); UniEgoMotion as
+      released on Nymeria (submitted 16 Dec 22:28 with the owner's go-ahead: sampling 14205370 to 14205372, scoring 14205373;
+      checkpoint in `/ptmp/enazaren/uem/exp/uem-released/`, data folder `nymeria-ee4dstats` = the Nymeria clips with the
+      released model's statistics); steerv1 on Ego-Exo4D (a steer model trained on that set: prepared the same night).
+      The owner, 16 Dec 22:25: for the held items, go with the assumptions and start (EgoForce, Astra without an API,
+      the plan critic, the box variants: one agent each, the night of 16 Dec).
 - [x] **Why is our FID high?** (16 Dec, with the tables; answered the same evening, DESIGN.md): our body decoder path alone
       costs 0.094 on Nymeria (recorded bodies through it, no model): 0.036 because we write the average body shape where
       UniEgoMotion's code writes the recorded person's (0.058 written that way), the rest the frozen autoencoder; not

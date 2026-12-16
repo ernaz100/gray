@@ -353,7 +353,38 @@ E1["notes"] = [
      "in this comparison or scored over much longer sequences. The root columns are not comparable. Of our 3,663 clips, 250 end before 8 s (4 to 6 s)."),
 ] + E_NOTES
 
-TABLES = [U1, U2, U3, E1, E2, E3, R]
+# ---------------------------------------------------------------------------------------------------------------- printed elsewhere
+A = {
+    "id": "A",
+    "title": "EgoAllo and others as printed elsewhere, beside ours (anchors, not rows)",
+    "sub": "body reconstruction from glasses · joint error and joint error after a fit, cm · Nymeria and Aria Digital Twin",
+    "lead": "The supervisor's question of 15 Dec. Nothing of ours has run on Aria Digital Twin: its licence has to be accepted by the owner first. The clips, joints and fits differ from row to row.",
+    "cols": ["Method", "Clips", "Given", "Joint error", "after a fit", "Source"],
+    "groups": [
+        ("Nymeria", [
+            ("EgoAllo, in the EgoPriMo paper's table", ["3,000 sequences of that paper's split", "head path", "18.9", "12.3 (one fit per sequence)"], "arXiv 2606.08495, as read 16 Dec", "ref"),
+            ("EgoAllo, in a second paper", ["828 clips of 8 s", "the true head path", "14.9", "10.8"], "arXiv 2611.01627, as read 16 Dec", "ref"),
+            ("EgoPriMo as printed", ["3,000 sequences", "images, head path, sentences", "17.6 (one fit per sequence)", "7.5"], "arXiv 2606.08495", "ref"),
+            ("<code>steerv1</code> (ours)", ["3,663 held-out clips of 8 s", "images, head path, one sentence", "13.1 (no fit)", "6.9 (a fit per frame)"], "the tables above", ""),
+        ]),
+        ("Aria Digital Twin, models never trained on it", [
+            ("EgoAllo, its own table, windows of 32 frames", ["not stated", "head path", "17.4", "14.6"], "arXiv 2410.03665, Table 2, as read 16 Dec", "ref"),
+            ("EgoAllo, its own table, windows of 128 frames", ["not stated", "head path", "15.5", "12.9"], "the same", "ref"),
+            ("EgoAllo without its optimiser", ["34 single-person recordings, 15 joints", "head path", "15.9", NR], "arXiv 2512.19283, Table 9, as read 16 Dec", "ref"),
+            ("UniEgoMotion as released", ["the same", "images, head path", "14.2", NR], "the same", "ref"),
+            ("EgoPoser", ["the same", "head path and wrists", "12.8", NR], "the same", "ref"),
+            ("OmniEgoCap", ["the same", "head path and wrists", "12.7", NR], "the same", "ref"),
+            ("<code>steerv1</code>, EgoAllo and UniEgoMotion on the same windows, run by us", [span(4, "not run: the dataset's licence and the SMPL-H registration have to be accepted by the owner")], "", ""),
+        ]),
+    ],
+    "notes": [
+        ("How to read it", "No two rows share clips, joints and fit, so none ranks against another. On Nymeria EgoAllo, which is given the head path only, is printed at 14.9 to 18.9 cm; ours and EgoPriMo, which also see images and text, at 13.1 and 17.6 cm."),
+        ("Where the printed numbers come from", "Read from the papers' pages by a research agent on 16 Dec 2026, not checked against the PDFs by a person; check before quoting. Millimetres in the papers are given in cm here."),
+        ("What a comparison of our own needs", "The owner accepts the licence of Aria Digital Twin (it binds the employer) and registers for SMPL-H; then a 10 s sample, EgoAllo as released on our Nymeria clips, and the 34 single-person recordings (100 to 200 GB)."),
+    ],
+}
+
+TABLES = [U1, U2, U3, E1, E2, E3, A, R]
 
 
 # ---------------------------------------------------------------------------------------------------------------- writers
