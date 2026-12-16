@@ -52,6 +52,14 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       the EgoForce setup and try to get numbers to compare with them on reconstruction". Thought to be a streaming method
       on UniEgoMotion's subset of Ego-Exo4D, motion reconstruction only. Research started 16 Dec: its task, data, measures
       and numbers, and which of ours exist on those clips.
+      A steer model on that set, started the night of 16 Dec on the assumptions (no wrists, no text): `gray/steer_ee.py`,
+      `jobs/steer_ee.sbatch`; steerv1's model, one window of 8 s (120 frames; a quarter of the 4,405 validation clips are
+      shorter, their missing frames are masked). Two trainings of 80,000 steps on Viper, four one-hour jobs each:
+      `steer-ee-v1` reads UniEgoMotion's own DINOv2 class token (14206137 to 14206140), `steer-ee-dino3` what steerv1
+      reads, DINOv3 of the pinhole view with its grid (14206145 to 14206148); after each the export with the recorded
+      person's shape (20 steps and full noise; 4 steps and reduced noise) and UniEgoMotion's scorer (14206141 to
+      14206144, 14206149 to 14206152). Tests 14205797, 14205798: 300 steps in 33 s, loss 2.5 to 1.0.
+      Semantic similarity and FID follow on the workstation (the predictions copied down).
 - [ ] **Let "the new Astra" drive the character** (supervisor, chat of 15 Dec): the navigation task, "given the room and walk
       to kitchen counter". Which Astra is meant is not settled. Belongs with "agentic usage (for data generation?)" of the
       list of 14 Dec: an agent above the motion model. Research started 16 Dec.
@@ -76,7 +84,8 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       complete; if that job runs out of time, one more training job and the scoring have to be submitted again). The scoring is: `UEM_CODE=/ptmp/enazaren/uem/code-text jobs/uem_score.sh uem-text-v1 nymeria nymeria-notext`, then Replica.
       State 16 Dec 18:50: 14193334 ran its hour (16:33 to 17:33). 14193335 failed at its start on the cluster's side ("user env
       retrieval failed"), was put back in the queue and is held there; nothing runs until it is released (`scontrol release
-      14193335`). Released 16 Dec 22:08 with the owner's yes; it started at once (22:09). The scoring jobs follow it.
+      14193335`). Released 16 Dec 22:08 with the owner's yes; it ran 22:09 to 22:54 and ended with the training complete
+      (epoch 123). The scoring jobs 14193336 to 14193343 wait in the queue.
 - [x] **Cheaper scans and a box that is suddenly there** (supervisor's list, 14 Dec; `replica/scan.py`, `scan_score.py`,
       `scan_after.py`): the 20 full runs done 15 Dec. Blur: more collisions (46 to 60 for 33). Holes: walks less, arrives less
       (19 to 25 for 44). Colours per vertex: little. The box: walked through, appearing or not (136 and 116 of 142; a changed
