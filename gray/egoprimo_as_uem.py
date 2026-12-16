@@ -159,7 +159,7 @@ def write(args) -> None:
                     velocity = model(x, torch.full((size,), step / args.steps, device=device), **cond)
                 x = x + velocity.float() / args.steps
             body = torch.cat([x[..., :32] * config["latent_sigma"] + config["latent_mean"], x[..., 32:]], dim=-1)
-            records[task] |= in_clip_frame(body, head, exists, some, truth, decoder, layer)
+            records[task] |= in_clip_frame(body, head, exists, some, truth, decoder, layer, recorded_shape=args.shape == "recorded")
         print(f"{begin + size:,d} of {len(keys):,d} clips", flush=True)
     args.out.mkdir(parents=True, exist_ok=True)
     for task, record in records.items():
@@ -232,6 +232,8 @@ def main() -> None:
     w.add_argument("--batch", type=int, default=128)
     w.add_argument("--limit", type=int, default=None)
     w.add_argument("--seed", type=int, default=0)
+    w.add_argument("--shape", choices=("average", "recorded"), default="average", help="the body shape the predictions are written with: the average one, or the clip's "
+                   "recorded one, as UniEgoMotion's code writes its own predictions")
     t = steps.add_parser("table")
     t.add_argument("folders", nargs="+", help="name=<folder with metric files>; the clips of a folder are its clips.txt, else --all")
     t.add_argument("--all", type=Path, help="the clip list of folders without clips.txt (metrics over the full truth file)")

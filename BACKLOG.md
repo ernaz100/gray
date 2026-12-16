@@ -21,10 +21,12 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       UniEgoMotion's code writes the recorded person's (0.058 written that way), the rest the frozen autoencoder; not
       jitter. The reduced noise of the steer rows costs another 0.10 (steerv1 with 20 steps and full noise: 0.126 for
       0.227; joint error 13.8 for 13.1 cm). Not the sample size (two halves of the recorded clips: 0.01).
-- [ ] **Our rows written again: the recorded person's shape, and full noise as a second setting** (asked 16 Dec, waits for
-      the owner's yes): steerv1, steerv2 and our EgoPriMo on the 3,663 Nymeria clips with `--shape recorded`; the steer
+- [ ] **Our rows written again: the recorded person's shape, and full noise as a second setting** (asked 16 Dec; the owner's yes the
+      same evening, started 22:11 on the workstation, `local/night_shape.sh`): steerv1, steerv2 and our EgoPriMo on the 3,663 Nymeria clips with `--shape recorded`; the steer
       models also with 20 steps and full noise in all three tasks (two chained windows); then both scorers. No training;
-      about four hours on the workstation, one process at a time (estimated from the file times of the earlier exports).
+      one process at a time, memory capped. Also steerv2-expect80, and semantic similarity and FID of `uem-mix-v1` on
+      Nymeria (its prediction files copied from Viper). Results: `local/data/tables-semantic/nymeria-shape/` and the
+      folders `as_uem_nymeria_shape_{full,planner}` of each run; log `local/data/runs/night-shape.log`.
 - [ ] **The pelvis is 4 cm off before any model** (found 16 Dec): the recorded Nymeria bodies through our decoder have the
       pelvis 4.2 cm from the recorded one (median 2.8), with either shape; the whole decoder-only file scores MPJPE 6.2 cm
       (3.7 cm on Ego-Exo4D). Not a shift in time. To find: the autoencoder's root channels, or our track against the
@@ -61,7 +63,7 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       complete; if that job runs out of time, one more training job and the scoring have to be submitted again). The scoring is: `UEM_CODE=/ptmp/enazaren/uem/code-text jobs/uem_score.sh uem-text-v1 nymeria nymeria-notext`, then Replica.
       State 16 Dec 18:50: 14193334 ran its hour (16:33 to 17:33). 14193335 failed at its start on the cluster's side ("user env
       retrieval failed"), was put back in the queue and is held there; nothing runs until it is released (`scontrol release
-      14193335`), which waits for the owner's yes. The scoring jobs still depend on it.
+      14193335`). Released 16 Dec 22:08 with the owner's yes; it started at once (22:09). The scoring jobs follow it.
 - [x] **Cheaper scans and a box that is suddenly there** (supervisor's list, 14 Dec; `replica/scan.py`, `scan_score.py`,
       `scan_after.py`): the 20 full runs done 15 Dec. Blur: more collisions (46 to 60 for 33). Holes: walks less, arrives less
       (19 to 25 for 44). Colours per vertex: little. The box: walked through, appearing or not (136 and 116 of 142; a changed

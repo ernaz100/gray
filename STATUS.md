@@ -235,7 +235,11 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   to start only if the second ends with the training complete, the scoring on the held-out Nymeria clips with the sentence
   and with it hidden (sampling 14193336 to 14193338 and 14193340 to 14193342, tables in the logs of 14193339 and 14193343).
   State 16 Dec 18:50: the first job ran its hour; the second failed at its start on the cluster's side, was requeued and
-  is held, so nothing runs until it is released (asked of the owner).
+  was held. Released 16 Dec 22:08 with the owner's yes, running since 22:09; the scoring jobs follow it.
+- **Running the night of 16 to 17 Dec on the workstation** (`local/night_shape.sh`, log `local/data/runs/night-shape.log`):
+  steerv1, steerv2, steerv2-expect80 and our EgoPriMo written again on the 3,663 Nymeria clips with the recorded person's
+  shape, the steer models with both samplings and all three tasks over 8 s; UniEgoMotion's metric script and
+  `tables/semantic.py` on each; semantic similarity and FID of `uem-mix-v1` on Nymeria.
 - **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
   stored Replica walks, with an inside-test built for scans): steerv1 5.6 % of the body's vertices (4.4 % 0.10 m or deeper),
   steerv2 5.4 %, our EgoPriMo 23.9 % (paper: no such number; its joint errors 17.60 / 47.7 / 45.6 cm, ours 10.4 / 66.1 /
