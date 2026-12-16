@@ -27,14 +27,23 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       one process at a time, memory capped. Also steerv2-expect80, and semantic similarity and FID of `uem-mix-v1` on
       Nymeria (its prediction files copied from Viper). Results: `local/data/tables-semantic/nymeria-shape/` and the
       folders `as_uem_nymeria_shape_{full,planner}` of each run; log `local/data/runs/night-shape.log`.
-- [ ] **The pelvis is 4 cm off before any model** (found 16 Dec): the recorded Nymeria bodies through our decoder have the
-      pelvis 4.2 cm from the recorded one (median 2.8), with either shape; the whole decoder-only file scores MPJPE 6.2 cm
-      (3.7 cm on Ego-Exo4D). Not a shift in time. To find: the autoencoder's root channels, or our track against the
-      converted clip.
+- [x] **The pelvis is 4 cm off before any model** (found 16 Dec; looked into the same night): the offset is vertical only
+      (0.0 cm sideways; |z| 3.8 cm, on average 2.9 cm too high, 3.6 cm of spread within a recording). The pelvis height is
+      not in our four root channels: the frozen autoencoder gives it back from the 32 latents. Hanging the body from the
+      camera (the head joint where the camera pose puts it, one shift per clip or per frame) does not help: joint error
+      5.3 to 5.6 cm on 400 decoder-only clips, pelvis |z| still 3.6 cm. So it is part of the decoder's error (next item),
+      not an offset of the export.
 - [ ] **The decoder's floor** (FID 0.058 with the right shape): another body representation or a retrained autoencoder. Not
       started.
-- [ ] **The floor of the Nymeria conversion is off** (found 16 Dec with the tables): the recorded bodies are "in the air" in
-      38 % of frames by UniEgoMotion's script; foot slide, foot contact and "in the air" on Nymeria wait for the repair.
+- [ ] **The floor of the Nymeria conversion is off** (found 16 Dec with the tables; cause found the same night): the
+      conversion takes one floor per 60 s of recording (5th percentile of the lower toe joint), and the ground under the
+      recorded body changes within that minute: 30 % of the 8 s clips stand more than 4 cm off it (16 cm of spread from
+      clip to clip within a recording, some a storey above). `tables/foot_floor.py` scores foot slide, foot contact and
+      "in the air" with UniEgoMotion's own functions and a floor per clip (the recorded body's lowest vertex, 5th
+      percentile, plus 2.9 cm: where Ego-Exo4D's floor lies by the same rule). Recorded Nymeria bodies then: in the air
+      7 % of frames for 19 %, contact 2.4 cm for 5.5 cm (first 400 clips). Running for every Nymeria row the night of
+      16 Dec (`local/night_after.sh`). Left: clips on stairs have no single floor; the conversion itself still writes the
+      60 s floor into the training data of `uem-mix-v1` and `uem-text-v1`.
 - [ ] **EgoForce as a comparison on reconstruction** (supervisor, chat of 15 Dec; https://inwoohwang.me/EgoForce/): "reuse
       the EgoForce setup and try to get numbers to compare with them on reconstruction". Thought to be a streaming method
       on UniEgoMotion's subset of Ego-Exo4D, motion reconstruction only. Research started 16 Dec: its task, data, measures
