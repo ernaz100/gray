@@ -13,9 +13,13 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 - [ ] **The full table against the baselines, for the project meeting of 17 Dec** (supervisor, 16 Dec): the tables of the
       UniEgoMotion paper and of the EgoPriMo paper with our rows (`tables/tables.md`, page view "Tables"): assembled 16 Dec.
-      Open cells: semantic similarity and FID (TMR model: a download, the owner's yes); `uem-text-v1` (tonight's jobs);
+      Semantic similarity and FID added 16 Dec (TMR). Open cells: `uem-text-v1` (tonight's jobs);
       columns of `uem-mix-v1` and `ee-v3` that sit in files on Viper (a copy); UniEgoMotion as released on Nymeria (four
       jobs); steerv1 on Ego-Exo4D (needs that data's frames).
+- [ ] **Why is our FID high?** (16 Dec, with the tables): steerv1 0.23 to 0.39 on Nymeria, our EgoPriMo 0.11 to 0.12, the
+      papers 0.03 to 0.05. Checked: it is not the sample size (two halves of the recorded clips: 0.01), and on
+      Ego-Exo4D our body representation alone costs 0.056. Next, no training: the recorded Nymeria bodies through our
+      decoder; steerv1's single 5 s window without chaining; steerv1 drawn with full noise.
 - [ ] **The floor of the Nymeria conversion is off** (found 16 Dec with the tables): the recorded bodies are "in the air" in
       38 % of frames by UniEgoMotion's script; foot slide, foot contact and "in the air" on Nymeria wait for the repair.
 - [ ] **EgoForce as a comparison on reconstruction** (supervisor, chat of 15 Dec; https://inwoohwang.me/EgoForce/): "reuse

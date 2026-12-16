@@ -203,7 +203,10 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
   the other plan, not the noticing.
 - **The two papers' tables with our rows** (16 Dec, `tables/tables.md`, page view "Tables"): every measure of the UniEgoMotion
-  and EgoPriMo papers' tables for our rows, except semantic similarity and FID (they need the TMR model, not fetched).
+  and EgoPriMo papers' tables for our rows; semantic similarity and FID were added with the published TMR model
+  (`tables/semantic.py`; the released UniEgoMotion reproduces its paper's values). On held-out Nymeria steerv1 scores
+  similarity 0.86 / 0.81 / 0.78 and FID 0.23 / 0.31 / 0.39 (reconstruction, forecasting, generation); our EgoPriMo 0.88 /
+  0.83 / 0.80 and 0.11 / 0.11 / 0.12; the EgoPriMo paper prints FID 0.03 on its own clips. Why our FID is that high is open.
   By EgoPriMo's own definition of the reconstruction error (one fit per sequence) steerv1 is at 9.3 cm on our clips, the
   paper at 17.6 on its own. Foot slide and "in the air" on Nymeria are not usable yet: the floor of our Nymeria
   conversion is off (the recorded bodies score 38 % in the air).

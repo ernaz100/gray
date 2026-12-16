@@ -3790,8 +3790,8 @@ the 17.60. The clips are not the paper's (its split is not published), and ours 
 
 **What is not filled, and why.**
 
-- Semantic similarity and FID, every row of ours in every table: they need the TMR motion encoder, which is not on the
-  workstation (a download). The scoring script and all prediction files are there.
+- Semantic similarity and FID: filled on the evening of 16 Dec (next section), except for the rows whose prediction files
+  are on Viper (`uem-mix-v1`, `ee-v3`, `ee-v2` on Nymeria).
 - Foot slide, foot contact and "in the air" on Nymeria mean nothing yet: by our Nymeria conversion the recorded bodies
   themselves are "in the air" in 38 % of frames (Ego-Exo4D: 13 %) and 12 cm from the floor. The floor of the conversion
   is off; to be repaired before these columns are shown as results.
@@ -3809,4 +3809,51 @@ the notes and 65.3 with clips that end early handled; our EgoPriMo has two sets 
 scoring of 10 Dec, in a file; 10.4 / 66.1 / 28.9 from its own evaluation, on the page and in STATUS, with no file on the
 workstation); "steerv2" names two trainings; 250 of the 3,663 clips end before 8 s; in the stored single-window files
 holding the last pose from 5 s on scores lower (49.6 / 39.7 cm) than chaining two windows (50.6 / 41.5).
+
+### Semantic similarity and FID for our rows (16 Dec 2026, evening; `tables/semantic.py`, workstation GPU)
+
+The two measures both papers report in the feature space of TMR, a text-and-motion model. With the owner's yes the
+published TMR model was fetched (github.com/Mathux/TMR, `tmr_humanml3d_guoh3dfeats`, 120 MB, checksum as published) and
+set up as UniEgoMotion's README says (github.com/nv-tlabs/stmc), in `local/stmc/` on the workstation; the three small
+packages its loader needs are in a folder of their own there, no environment was changed. `tables/semantic.py` follows
+UniEgoMotion's `eval/compute_semantic_metrics.py` line by line and keeps the embeddings.
+
+**Check.** UniEgoMotion as released on its 4,405 validation clips: 0.918 / 0.028 (reconstruction), 0.849 / 0.047
+(forecasting), 0.817 / 0.044 (generation); its paper prints 0.918 / 0.027, 0.849 / 0.047, 0.817 / 0.043.
+
+| | reconstruction: similarity / FID | forecasting | generation |
+|---|---:|---:|---:|
+| **Ego-Exo4D validation, 4,405 clips** | | | |
+| UniEgoMotion as released | 0.918 / 0.028 | 0.849 / 0.047 | 0.817 / 0.044 |
+| our earlier chain trained on that data (`ee-v2`) | 0.889 / 0.070 | 0.847 / 0.075 | 0.812 / 0.079 |
+| **held-out Nymeria, 3,663 clips** | | | |
+| steerv1 | 0.861 / 0.227 | 0.810 / 0.310 | 0.779 / 0.391 |
+| steerv2 (the training in use) | 0.870 / 0.156 | 0.819 / 0.196 | 0.791 / 0.233 |
+| steerv2, first training | 0.863 / 0.212 | 0.813 / 0.271 | 0.784 / 0.320 |
+| our EgoPriMo reimplementation | 0.880 / 0.110 | 0.832 / 0.114 | 0.797 / 0.120 |
+| EgoPriMo as printed in its paper (its own Nymeria clips) | not reported | 0.860 / 0.029 | 0.855 / 0.032 |
+
+Reading. The similarity of our rows is in the range the papers print (0.78 to 0.88 for their 0.82 to 0.92). The FID is
+not: steerv1's motions lie 0.23 to 0.39 from the recorded ones, our EgoPriMo's 0.11 to 0.12, the paper's EgoPriMo 0.03,
+UniEgoMotion on its own data 0.03 to 0.05. Within ours the order is the reverse of the joint errors: steerv1 has the
+lowest joint error and the highest FID, steerv2 is better on FID than steerv1 in every task. What this FID sees is not
+known yet. Candidates, none tested: the steer models' bodies are made at 15 frames a second and exported at 10, in two
+chained windows; all our rows have the average body shape and flat hands; steerv1's body is drawn in 4 steps with little
+noise, which may make motions more alike than recorded ones; the Nymeria clips are few (3,663) and FID needs many
+samples; and the floor of our Nymeria conversion is off, which the features see as height. The paper's own numbers are
+on its own clips, and that its "M-FID" and "SemSim" are these two is our assumption.
+
+Three checks, same evening:
+
+- **Sample size is not the cause.** Two halves of the recorded clips against each other: FID 0.010 on Nymeria, 0.008 on
+  Ego-Exo4D (5 random splits each). Half of steerv1's clips against the other half of the recorded ones: 0.231.
+- **For scale:** the recorded Nymeria clips against the recorded Ego-Exo4D clips: 0.327. steerv1's clips against our
+  EgoPriMo's on the same Nymeria clips: 0.082.
+- **Our body representation alone costs 0.056** on Ego-Exo4D: the recorded bodies through our decoder (average body
+  shape, flat hands, our 36 numbers per frame), no model, score similarity 0.967 and FID 0.056. That is already twice
+  UniEgoMotion's 0.028; the chain trained there (`ee-v2`, 0.070) sits just above this floor. The same check on Nymeria
+  needs its decoder-only file, which is not stored.
+
+So on Ego-Exo4D the gap to the papers' FID is mostly the representation; on Nymeria steerv1's 0.23 to 0.39 is far above
+any such floor and is the model's (or the export's of its two chained windows): open, in BACKLOG.md.
 

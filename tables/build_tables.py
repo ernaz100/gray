@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes tables.md and tables.html: the comparison tables in the layout of the UniEgoMotion paper and of the EgoPriMo paper,
+"""Writes tables.md and tables_full.html: the comparison tables in the layout of the UniEgoMotion paper and of the EgoPriMo paper,
 and a short table of the closed loop in the Replica apartments. Numbers are typed in from the sources named in each row;
 the reconstruction measures of the EgoPriMo paper for our rows are read from egoprimo_table1/*.json (computed 16 Dec)."""
 import html
@@ -7,10 +7,11 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
-OUT = HERE.parent
+OUT = HERE
 
 TMR = "needs TMR weights"
 CL = "in a file on the cluster"
+PV = "needs its prediction file (on the cluster)"
 NR = "not reported"
 
 
@@ -45,7 +46,7 @@ U_NOTES_COMMON = [
      "MPJPE-H: the same distance for the 30 hand joints. Head Rot. Err.: size (Frobenius norm) of the difference between predicted and recorded rotation of the head joint, no unit. "
      "Head Trans. Err.: distance of the left-eye point, metres. Foot Slide: how far ankles and toes move sideways per frame while within 8 cm (ankle) or 4 cm (toe) of the floor, "
      "weighted more the lower they are, in mm per frame at 10 frames a second. Foot Contact: mean distance of the body's lowest point from the floor, metres (floating and sinking both count). "
-     "Semantic Sim.: similarity of generated and recorded motion in the feature space of a text-and-motion model (TMR), (1 + cosine) / 2. FID: distance between the two sets of such features."),
+     "Semantic Sim.: similarity of generated and recorded motion in the feature space of a text-and-motion model (TMR), (1 + cosine) / 2. FID: distance between the two sets of such features. Both computed 16 Dec with <code>tables/semantic.py</code>, which follows the paper's script and the published TMR model; for the released model it gives 0.918 / 0.028, 0.849 / 0.047 and 0.817 / 0.044 (reconstruction, forecasting, generation), where the paper prints 0.918 / 0.027, 0.849 / 0.047 and 0.817 / 0.043."),
     ("Check of the scoring", "The released model scored here gives the paper's printed row to within 0.002 m and 0.04 of Foot Slide in all three tasks, so the columns are matched to the script's outputs correctly."),
     ("Clips", "The printed rows and our rows under \"on the paper's clips\" are on the same 4,405 clips. The rows under \"held-out Nymeria\" are on other data: 3,663 clips of 8 s from 109 Nymeria recordings "
      "in homes held out from training, the ones that have a narration sentence (of 4,909; 7 % of them end before 8 s). Nymeria is mostly walking; every model's error is larger there. Not to be read against the printed rows."),
@@ -82,22 +83,22 @@ U1 = {
             ("EgoVideo encoder", ["0.332", "0.101", "0.132", "0.060", "0.211", "4.73", "0.032", "0.897", "0.041"], PAPER_U, "ref"),
         ]),
         ("Ours, on the paper's clips (4,405), scored with the paper's script", [
-            ("UniEgoMotion as released, scored here", ["0.259", "0.058", "0.100", "0.053", "0.180", "3.58", "0.027", TMR, TMR], FILE + "; notes of 27 Nov", ""),
-            ("UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (<code>uem-mix-v1</code>)", [CL, "0.146", "0.172", "0.064", CL, CL, CL, TMR, TMR], "notes of 4 Dec", ""),
-            ("Earlier two-model chain, trained on these data (<code>ee-v2</code>)", ["0.356", "0.062", "0.104", "0.061", "0.207 ‡", "11.72 §", "0.052 §", TMR, TMR], FILE + "; notes of 27 Nov", ""),
-            ("The same with V-JEPA 2 image features (<code>ee-v3</code>)", [CL, "0.062", "0.099", "0.057", CL, CL, CL, TMR, TMR], "notes of 2 Dec", ""),
+            ("UniEgoMotion as released, scored here", ["0.259", "0.058", "0.100", "0.053", "0.180", "3.58", "0.027", "0.918", "0.028"], FILE + "; notes of 27 Nov", ""),
+            ("UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (<code>uem-mix-v1</code>)", [CL, "0.146", "0.172", "0.064", CL, CL, CL, PV, PV], "notes of 4 Dec", ""),
+            ("Earlier two-model chain, trained on these data (<code>ee-v2</code>)", ["0.356", "0.062", "0.104", "0.061", "0.207 ‡", "11.72 §", "0.052 §", "0.889", "0.070"], FILE + "; notes of 27 Nov", ""),
+            ("The same with V-JEPA 2 image features (<code>ee-v3</code>)", [CL, "0.062", "0.099", "0.057", CL, CL, CL, PV, PV], "notes of 2 Dec", ""),
             ("<code>steerv1</code>, <code>steerv2</code>", [span(9, "not run on these clips: trained on Nymeria with a sentence; the image features they read do not exist for Ego-Exo4D")], "", ""),
             ("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(9, "not run on these clips, for the same reason")], "", ""),
             ("EgoPriMo, our reimplementation", [span(9, "not run on these clips (trained on Nymeria only; the paper has no reconstruction number on Ego-Exo4D either)")], "", ""),
         ]),
         ("Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data)", [
-            ("<code>steerv1</code>", ["0.528", "0.071", "0.131", "0.069", "0.268 ‡", "7.07 †", "0.144 †", TMR, TMR], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
-            ("<code>steerv2</code> (the training in use since 10 Dec)", ["0.556", "0.082", "0.134", "0.069", "0.276 ‡", "8.09 †", "0.140 †", TMR, TMR], FILE + "; MPJPE, MPJPE-PA also notes of 10 Dec", ""),
-            ("<code>steerv2</code>, first training (9 Dec)", ["0.516", "0.074", "0.132", "0.069", "0.271 ‡", "8.15 †", "0.142 †", TMR, TMR], FILE + "; MPJPE, MPJPE-PA also notes of 9 Dec", ""),
-            ("EgoPriMo, our reimplementation", ["0.601", "0.075", "0.131", "0.070", "0.280 ‡", "5.15 †", "0.143 †", TMR, TMR], FILE + "; MPJPE, MPJPE-PA also notes of 10 Dec", ""),
+            ("<code>steerv1</code>", ["0.528", "0.071", "0.131", "0.069", "0.268 ‡", "7.07 †", "0.144 †", "0.861", "0.227"], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
+            ("<code>steerv2</code> (the training in use since 10 Dec)", ["0.556", "0.082", "0.134", "0.069", "0.276 ‡", "8.09 †", "0.140 †", "0.870", "0.156"], FILE + "; MPJPE, MPJPE-PA also notes of 10 Dec", ""),
+            ("<code>steerv2</code>, first training (9 Dec)", ["0.516", "0.074", "0.132", "0.069", "0.271 ‡", "8.15 †", "0.142 †", "0.863", "0.212"], FILE + "; MPJPE, MPJPE-PA also notes of 9 Dec", ""),
+            ("EgoPriMo, our reimplementation", ["0.601", "0.075", "0.131", "0.070", "0.280 ‡", "5.15 †", "0.143 †", "0.880", "0.110"], FILE + "; MPJPE, MPJPE-PA also notes of 10 Dec", ""),
             ("EgoPriMo as printed in its paper (its own clips; MPJPE there is after one fit per sequence)", [NR, NR, "0.176", "0.075", NR, NR, NR, NR, NR], "paper (read 16 Dec)", "ref"),
-            ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["0.543", "0.127", "0.189", "0.079", "0.360", "1.01 †", "0.152 †", TMR, TMR], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
-            ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["0.738", "0.130", "0.198", "0.103", "0.406 ‡", "8.37 †", "0.142 †", TMR, TMR], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
+            ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["0.543", "0.127", "0.189", "0.079", "0.360", "1.01 †", "0.152 †", PV, PV], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
+            ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["0.738", "0.130", "0.198", "0.103", "0.406 ‡", "8.37 †", "0.142 †", PV, PV], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
             ("The recorded bodies themselves", ["", "", "", "", "", "0.86 †", "0.123 †", "", ""], FILE, "ref"),
             ("UniEgoMotion as released", [span(9, "not run on Nymeria")], "", ""),
             ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", [span(9, "still training; scored by queued jobs tonight")], "", ""),
@@ -123,24 +124,24 @@ def u2_rows(task):
         ("EgoVideo encoder", ["0.228", "0.077", "0.331", "3.65", "0.030", "0.835", "0.060"] if f else ["0.236", "0.074", "0.322", "3.50", "0.030", "0.812", "0.059"], P, "ref"),
     ]
     same = [
-        ("UniEgoMotion as released, scored here", (["0.205", "0.070", "0.310", "2.61", "0.026"] if f else ["0.225", "0.070", "0.319", "2.87", "0.025"]) + [TMR, TMR], FILE + "; notes of 27 Nov", ""),
-        ("UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (<code>uem-mix-v1</code>)", (["0.260", "0.080"] if f else ["0.265", "0.079"]) + [CL, CL, CL, TMR, TMR], "notes of 4 Dec", ""),
-        ("Earlier two-model chain, trained on these data (<code>ee-v2</code>)", (["0.196", "0.071", "0.309 ‡", "11.39 §", "0.052 §"] if f else ["0.218", "0.073", "0.332 ‡", "11.28 §", "0.053 §"]) + [TMR, TMR], FILE + "; notes of 27 Nov", ""),
-        ("The same with V-JEPA 2 image features (<code>ee-v3</code>)", (["0.193", "0.069"] if f else ["0.203", "0.071"]) + [CL, CL, CL, TMR, TMR], "notes of 2 Dec", ""),
+        ("UniEgoMotion as released, scored here", (["0.205", "0.070", "0.310", "2.61", "0.026"] if f else ["0.225", "0.070", "0.319", "2.87", "0.025"]) + (["0.849", "0.047"] if f else ["0.817", "0.044"]), FILE + "; notes of 27 Nov", ""),
+        ("UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (<code>uem-mix-v1</code>)", (["0.260", "0.080"] if f else ["0.265", "0.079"]) + [CL, CL, CL, PV, PV], "notes of 4 Dec", ""),
+        ("Earlier two-model chain, trained on these data (<code>ee-v2</code>)", (["0.196", "0.071", "0.309 ‡", "11.39 §", "0.052 §"] if f else ["0.218", "0.073", "0.332 ‡", "11.28 §", "0.053 §"]) + (["0.847", "0.075"] if f else ["0.812", "0.079"]), FILE + "; notes of 27 Nov", ""),
+        ("The same with V-JEPA 2 image features (<code>ee-v3</code>)", (["0.193", "0.069"] if f else ["0.203", "0.071"]) + [CL, CL, CL, PV, PV], "notes of 2 Dec", ""),
         ("<code>steerv1</code>, <code>steerv2</code>", [span(7, "not run on these clips: trained on Nymeria with a sentence; the image features they read do not exist for Ego-Exo4D")], "", ""),
         ("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(7, "not run on these clips, for the same reason")], "", ""),
         ("EgoPriMo, our reimplementation", [span(7, "not run on these clips (trained on Nymeria only)")], "", ""),
     ]
     S = FILE + "; J, J-PA also notes of "
     other = [
-        ("<code>steerv1</code>", (["0.198", "0.078", "0.341 ‡", "5.21 †", "0.137 †"] if f else ["0.229", "0.080", "0.364 ‡", "4.69 †", "0.137 †"]) + [TMR, TMR], S + "8 Dec", ""),
-        ("<code>steerv2</code> (the training in use since 10 Dec)", (["0.204", "0.080", "0.350 ‡", "6.96 †", "0.138 †"] if f else ["0.231", "0.082", "0.368 ‡", "6.79 †", "0.137 †"]) + [TMR, TMR], FILE + " only", ""),
-        ("<code>steerv2</code>, first training (9 Dec)", (["0.208", "0.080", "0.356 ‡", "6.59 †", "0.143 †"] if f else ["0.233", "0.082", "0.374 ‡", "6.13 †", "0.145 †"]) + [TMR, TMR], FILE + " only", ""),
-        ("EgoPriMo, our reimplementation", (["0.232", "0.084", "0.393 ‡", "4.57 †", "0.139 †"] if f else ["0.305", "0.090", "0.445 ‡", "4.29 †", "0.134 †"]) + [TMR, TMR],
+        ("<code>steerv1</code>", (["0.198", "0.078", "0.341 ‡", "5.21 †", "0.137 †"] if f else ["0.229", "0.080", "0.364 ‡", "4.69 †", "0.137 †"]) + (["0.810", "0.310"] if f else ["0.779", "0.391"]), S + "8 Dec", ""),
+        ("<code>steerv2</code> (the training in use since 10 Dec)", (["0.204", "0.080", "0.350 ‡", "6.96 †", "0.138 †"] if f else ["0.231", "0.082", "0.368 ‡", "6.79 †", "0.137 †"]) + (["0.819", "0.196"] if f else ["0.791", "0.233"]), FILE + " only", ""),
+        ("<code>steerv2</code>, first training (9 Dec)", (["0.208", "0.080", "0.356 ‡", "6.59 †", "0.143 †"] if f else ["0.233", "0.082", "0.374 ‡", "6.13 †", "0.145 †"]) + (["0.813", "0.271"] if f else ["0.784", "0.320"]), FILE + " only", ""),
+        ("EgoPriMo, our reimplementation", (["0.232", "0.084", "0.393 ‡", "4.57 †", "0.139 †"] if f else ["0.305", "0.090", "0.445 ‡", "4.29 †", "0.134 †"]) + (["0.832", "0.114"] if f else ["0.797", "0.120"]),
          (FILE + " only") if f else (S + "10 Dec"), ""),
         ("EgoPriMo as printed in its paper", [span(7, "not reported in this window; over its own 8 s clips: MPJPE " + ("0.456, PA-MPJPE 0.111" if f else "0.477, PA-MPJPE 0.113") + " (second table)")], "paper (read 16 Dec)", "ref"),
-        ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", (["0.393", "0.106", "0.545", "1.62 †", "0.117 †"] if f else ["0.580", "0.109", "0.704", "1.71 †", "0.164 †"]) + [TMR, TMR], S + "8 Dec", ""),
-        ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", (["0.355", "0.107", "0.528 ‡", "9.39 †", "0.144 †"] if f else ["0.373", "0.107", "0.536 ‡", "10.30 †", "0.143 †"]) + [TMR, TMR], S + "8 Dec", ""),
+        ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", (["0.393", "0.106", "0.545", "1.62 †", "0.117 †"] if f else ["0.580", "0.109", "0.704", "1.71 †", "0.164 †"]) + [PV, PV], S + "8 Dec", ""),
+        ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", (["0.355", "0.107", "0.528 ‡", "9.39 †", "0.144 †"] if f else ["0.373", "0.107", "0.536 ‡", "10.30 †", "0.143 †"]) + [PV, PV], S + "8 Dec", ""),
         ("The recorded bodies themselves", ["", "", "", "0.86 †", "0.123 †", "", ""], FILE, "ref"),
         ("UniEgoMotion as released", [span(7, "not run on Nymeria")], "", ""),
         ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", [span(7, "still training; scored by queued jobs tonight")], "", ""),
@@ -187,7 +188,7 @@ E_NOTES = [
      "\"Air ratio and foot sliding quantify contact-related artifacts\", with no formula. Whether MPJPE is fitted in generation and forecasting, which seconds are scored, how much is shown before a forecast and how many samples are drawn is not stated."),
     ("What we computed for our rows", "Reconstruction: the four measures by the paper's definitions, from our stored prediction files (<code>egoprimo_table1.py</code>, 16 Dec, CPU; the unfitted and the per-frame-fitted error of the same run reproduce the stored ones to 1e-7). "
      "Generation and forecasting: MPJPE without any fit over the whole 8 s clip (forecasting: over the 6 s not given, and in brackets over all 8 s), PA-MPJPE with a fit per frame, "
-     "Air as UniEgoMotion's script defines it (share of frames with every point of the body more than 4 cm above the floor) and Slide as its Foot Slide at 10 frames a second. That Air and Slide are the paper's is our assumption: "
+     "Air as UniEgoMotion's script defines it (share of frames with every point of the body more than 4 cm above the floor) and Slide as its Foot Slide at 10 frames a second. M-FID and SemSim as UniEgoMotion's script computes FID and Semantic Sim. with the published TMR model (<code>semantic.py</code>, 16 Dec); that these are the paper's, too, is our assumption. That Air and Slide are the paper's is our assumption: "
      "UniEgoMotion as released scores Air 0.129 and Slide 2.87 on Ego-Exo4D here where the paper prints 0.055 and 1.84 for its retrained UniEgoMotion."),
     ("Clips", "The paper: 3,000 Nymeria sequences at 15 frames a second with 21 joints for reconstruction; for generation and forecasting \"the same evaluation clips\" for both methods, not described; its split is not published. "
      "Ours on Nymeria: 3,663 clips of 8 s at 10 frames a second, 22 joints, from 109 recordings in homes held out from training (the clips with a narration sentence). Ours on Ego-Exo4D: UniEgoMotion's 4,405 validation clips. "
@@ -243,9 +244,9 @@ E2 = {
             ("EgoPriMo", ["0.452", "0.106", "0.041", "0.035", "0.852", "1.42"], PAPER_E, "ref"),
         ]),
         ("EgoExo4D, ours: UniEgoMotion's 4,405 validation clips", [
-            ("UniEgoMotion as released, scored here", ["0.376", "0.074", "0.129", TMR, TMR, "2.87"], FILE + "; MPJPE, PA-MPJPE also notes of 2 and 4 Dec", ""),
-            ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["0.467", "0.084", CL, TMR, TMR, CL], "notes of 4 Dec", ""),
-            ("Earlier two-model chain, trained on Ego-Exo4D (<code>ee-v2</code>)", ["0.351", "0.076", "0.092", TMR, TMR, "11.28 §"], FILE + "; MPJPE also notes of 2 Dec", ""),
+            ("UniEgoMotion as released, scored here", ["0.376", "0.074", "0.129", "0.044", "0.817", "2.87"], FILE + "; MPJPE, PA-MPJPE also notes of 2 and 4 Dec", ""),
+            ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["0.467", "0.084", CL, PV, PV, CL], "notes of 4 Dec", ""),
+            ("Earlier two-model chain, trained on Ego-Exo4D (<code>ee-v2</code>)", ["0.351", "0.076", "0.092", "0.079", "0.812", "11.28 §"], FILE + "; MPJPE also notes of 2 Dec", ""),
             ("<code>steerv1</code>, <code>steerv2</code>, the chain trained on Nymeria", [span(6, "not run on these clips: trained on Nymeria; the image features they read do not exist for Ego-Exo4D")], "", ""),
             ("EgoPriMo, our reimplementation (the paper's row: 0.452 / 0.106 / 0.041 / 0.035 / 0.852 / 1.42)", [span(6, "not run on these clips: the reimplementation in use saw Nymeria only")], "", ""),
         ]),
@@ -254,12 +255,12 @@ E2 = {
             ("EgoPriMo", ["0.477", "0.113", "0.024", "0.032", "0.855", "1.26"], PAPER_E, "ref"),
         ]),
         ("Nymeria, ours: 3,663 held-out clips of 8 s", [
-            ("<code>steerv1</code> (two windows chained)", ["0.506", "0.083", "0.306 †", TMR, TMR, "4.69 †"], FILE + "; MPJPE, PA-MPJPE also notes of 8 Dec", ""),
-            ("<code>steerv2</code> (the training in use since 10 Dec)", ["0.514", "0.087", "0.360 †", TMR, TMR, "6.79 †"], FILE + "; MPJPE, PA-MPJPE also notes of 10 Dec", ""),
-            ("<code>steerv2</code>, first training (9 Dec)", ["0.519", "0.086", "0.358 †", TMR, TMR, "6.13 †"], FILE + "; MPJPE, PA-MPJPE also notes of 9 Dec", ""),
-            ("EgoPriMo, our reimplementation (the paper's row: 0.477 / 0.113 / 0.024 / 0.032 / 0.855 / 1.26)", ["0.614", "0.092", "0.343 †", TMR, TMR, "4.29 †"], FILE + "; MPJPE, PA-MPJPE also notes of 10 Dec", ""),
-            ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["1.060", "0.110", "0.350 †", TMR, TMR, "1.71 †"], FILE + "; MPJPE, PA-MPJPE also notes of 8 Dec", ""),
-            ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["0.772", "0.109", "0.381 †", TMR, TMR, "10.30 †"], FILE + "; MPJPE, PA-MPJPE also notes of 8 Dec", ""),
+            ("<code>steerv1</code> (two windows chained)", ["0.506", "0.083", "0.306 †", "0.391", "0.779", "4.69 †"], FILE + "; MPJPE, PA-MPJPE also notes of 8 Dec", ""),
+            ("<code>steerv2</code> (the training in use since 10 Dec)", ["0.514", "0.087", "0.360 †", "0.233", "0.791", "6.79 †"], FILE + "; MPJPE, PA-MPJPE also notes of 10 Dec", ""),
+            ("<code>steerv2</code>, first training (9 Dec)", ["0.519", "0.086", "0.358 †", "0.320", "0.784", "6.13 †"], FILE + "; MPJPE, PA-MPJPE also notes of 9 Dec", ""),
+            ("EgoPriMo, our reimplementation (the paper's row: 0.477 / 0.113 / 0.024 / 0.032 / 0.855 / 1.26)", ["0.614", "0.092", "0.343 †", "0.120", "0.797", "4.29 †"], FILE + "; MPJPE, PA-MPJPE also notes of 10 Dec", ""),
+            ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["1.060", "0.110", "0.350 †", PV, PV, "1.71 †"], FILE + "; MPJPE, PA-MPJPE also notes of 8 Dec", ""),
+            ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["0.772", "0.109", "0.381 †", PV, PV, "10.30 †"], FILE + "; MPJPE, PA-MPJPE also notes of 8 Dec", ""),
             ("The recorded bodies themselves", ["", "", "0.378 †", "", "", "0.86 †"], FILE, "ref"),
             ("UniEgoMotion as released", [span(6, "not run on Nymeria")], "", ""),
             ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", [span(6, "still training; scored by queued jobs tonight")], "", ""),
@@ -324,12 +325,12 @@ R = {
 def fore_rows():
     S = FILE + "; MPJPE, PA-MPJPE also notes of "
     return [
-        ("<code>steerv1</code> (two windows chained)", ["0.415 (0.337)", "0.082 (0.079)", "0.320 †", TMR, TMR, "5.21 †"], S + "8 Dec", ""),
-        ("<code>steerv2</code> (the training in use since 10 Dec)", ["0.424 (0.345)", "0.086 (0.082)", "0.367 †", TMR, TMR, "6.96 †"], S + "10 Dec", ""),
-        ("<code>steerv2</code>, first training (9 Dec)", ["0.426 (0.346)", "0.085 (0.081)", "0.363 †", TMR, TMR, "6.59 †"], S + "9 Dec", ""),
-        ("EgoPriMo, our reimplementation (the paper's row: 0.456 / 0.111 / 0.026 / 0.029 / 0.860 / 1.24)", ["0.464 (0.373)", "0.090 (0.085)", "0.397 †", TMR, TMR, "4.57 †"], S + "10 Dec", ""),
-        ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["0.727 (0.583)", "0.108 (0.103)", "0.420 †", TMR, TMR, "1.62 †"], S + "10 Dec", ""),
-        ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["0.653 (0.531)", "0.109 (0.107)", "0.405 †", TMR, TMR, "9.39 †"], FILE + "; the notes have 0.656 from an earlier way of counting clips that end early", ""),
+        ("<code>steerv1</code> (two windows chained)", ["0.415 (0.337)", "0.082 (0.079)", "0.320 †", "0.310", "0.810", "5.21 †"], S + "8 Dec", ""),
+        ("<code>steerv2</code> (the training in use since 10 Dec)", ["0.424 (0.345)", "0.086 (0.082)", "0.367 †", "0.196", "0.819", "6.96 †"], S + "10 Dec", ""),
+        ("<code>steerv2</code>, first training (9 Dec)", ["0.426 (0.346)", "0.085 (0.081)", "0.363 †", "0.271", "0.813", "6.59 †"], S + "9 Dec", ""),
+        ("EgoPriMo, our reimplementation (the paper's row: 0.456 / 0.111 / 0.026 / 0.029 / 0.860 / 1.24)", ["0.464 (0.373)", "0.090 (0.085)", "0.397 †", "0.114", "0.832", "4.57 †"], S + "10 Dec", ""),
+        ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["0.727 (0.583)", "0.108 (0.103)", "0.420 †", PV, PV, "1.62 †"], S + "10 Dec", ""),
+        ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["0.653 (0.531)", "0.109 (0.107)", "0.405 †", PV, PV, "9.39 †"], FILE + "; the notes have 0.656 from an earlier way of counting clips that end early", ""),
         ("The recorded bodies themselves", ["", "", "0.378 †", "", "", "0.86 †"], FILE, "ref"),
         ("UniEgoMotion as released", [span(6, "not run on Nymeria")], "", ""),
         ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", [span(6, "still training; scored by queued jobs tonight")], "", ""),
@@ -356,7 +357,7 @@ def md_text(s: str) -> str:
 def to_md() -> str:
     out = ["# Comparison tables in the layout of the two papers", "",
            "Built 16 Dec 2026 from numbers that already existed, plus the reconstruction measures of the EgoPriMo paper computed today on the CPU from stored predictions. "
-           "No model was run. A cell without a number says what it needs. \"needs TMR weights\": the measure needs the motion encoder of the text-and-motion model TMR, which is not on this machine.", ""]
+           "No model was run. A cell without a number says what it needs. Semantic similarity and FID were added on the evening of 16 Dec, after the TMR model was fetched (`semantic.py`).", ""]
     for t in TABLES:
         out += [f"## {md_text(t['title'])}", "", md_text(t["sub"]), "", md_text(t["lead"]), ""]
         n = len(t["cols"])
@@ -418,5 +419,5 @@ def to_html() -> str:
 
 if __name__ == "__main__":
     (OUT / "tables.md").write_text(to_md())
-    (OUT / "tables.html").write_text(to_html())
-    print("wrote", OUT / "tables.md", "and", OUT / "tables.html")
+    (OUT / "tables_full.html").write_text(to_html())  # with the source of every row; for_page.py makes the page's shorter tables.html
+    print("wrote", OUT / "tables.md", "and", OUT / "tables_full.html")

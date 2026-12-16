@@ -1,6 +1,6 @@
 # Comparison tables in the layout of the two papers
 
-Built 16 Dec 2026 from numbers that already existed, plus the reconstruction measures of the EgoPriMo paper computed today on the CPU from stored predictions. No model was run. A cell without a number says what it needs. "needs TMR weights": the measure needs the motion encoder of the text-and-motion model TMR, which is not on this machine.
+Built 16 Dec 2026 from numbers that already existed, plus the reconstruction measures of the EgoPriMo paper computed today on the CPU from stored predictions. No model was run. A cell without a number says what it needs. Semantic similarity and FID were added on the evening of 16 Dec, after the TMR model was fetched (`semantic.py`).
 
 ## Reconstruction, in the layout of the UniEgoMotion paper (its Table 1)
 
@@ -22,28 +22,28 @@ The paper's columns, its printed rows, and our rows beneath. Cells without a num
 | CLIP encoder | 0.269 | 0.062 | 0.107 | 0.056 | 0.191 | 4.03 | 0.032 | 0.911 | 0.021 | paper (read 16 Dec) |
 | EgoVideo encoder | 0.332 | 0.101 | 0.132 | 0.060 | 0.211 | 4.73 | 0.032 | 0.897 | 0.041 | paper (read 16 Dec) |
 | **Ours, on the paper's clips (4,405), scored with the paper's script** | | | | | | | | | | |
-| UniEgoMotion as released, scored here | 0.259 | 0.058 | 0.100 | 0.053 | 0.180 | 3.58 | 0.027 | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); notes of 27 Nov |
-| UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (`uem-mix-v1`) | in a file on the cluster | 0.146 | 0.172 | 0.064 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs TMR weights | needs TMR weights | notes of 4 Dec |
-| Earlier two-model chain, trained on these data (`ee-v2`) | 0.356 | 0.062 | 0.104 | 0.061 | 0.207 ‡ | 11.72 § | 0.052 § | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); notes of 27 Nov |
-| The same with V-JEPA 2 image features (`ee-v3`) | in a file on the cluster | 0.062 | 0.099 | 0.057 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs TMR weights | needs TMR weights | notes of 2 Dec |
+| UniEgoMotion as released, scored here | 0.259 | 0.058 | 0.100 | 0.053 | 0.180 | 3.58 | 0.027 | 0.918 | 0.028 | stored metric file (read 16 Dec); notes of 27 Nov |
+| UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (`uem-mix-v1`) | in a file on the cluster | 0.146 | 0.172 | 0.064 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | notes of 4 Dec |
+| Earlier two-model chain, trained on these data (`ee-v2`) | 0.356 | 0.062 | 0.104 | 0.061 | 0.207 ‡ | 11.72 § | 0.052 § | 0.889 | 0.070 | stored metric file (read 16 Dec); notes of 27 Nov |
+| The same with V-JEPA 2 image features (`ee-v3`) | in a file on the cluster | 0.062 | 0.099 | 0.057 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | notes of 2 Dec |
 | `steerv1`, `steerv2` | not run on these clips: trained on Nymeria with a sentence; the image features they read do not exist for Ego-Exo4D |  |  |  |  |  |  |  |  |  |
 | Earlier two-model chain trained on Nymeria (`head-v5`, `motion-v1`) | not run on these clips, for the same reason |  |  |  |  |  |  |  |  |  |
 | EgoPriMo, our reimplementation | not run on these clips (trained on Nymeria only; the paper has no reconstruction number on Ego-Exo4D either) |  |  |  |  |  |  |  |  |  |
 | **Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data)** | | | | | | | | | | |
-| `steerv1` | 0.528 | 0.071 | 0.131 | 0.069 | 0.268 ‡ | 7.07 † | 0.144 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 8 Dec |
-| `steerv2` (the training in use since 10 Dec) | 0.556 | 0.082 | 0.134 | 0.069 | 0.276 ‡ | 8.09 † | 0.140 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 10 Dec |
-| `steerv2`, first training (9 Dec) | 0.516 | 0.074 | 0.132 | 0.069 | 0.271 ‡ | 8.15 † | 0.142 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 9 Dec |
-| EgoPriMo, our reimplementation | 0.601 | 0.075 | 0.131 | 0.070 | 0.280 ‡ | 5.15 † | 0.143 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 10 Dec |
+| `steerv1` | 0.528 | 0.071 | 0.131 | 0.069 | 0.268 ‡ | 7.07 † | 0.144 † | 0.861 | 0.227 | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 8 Dec |
+| `steerv2` (the training in use since 10 Dec) | 0.556 | 0.082 | 0.134 | 0.069 | 0.276 ‡ | 8.09 † | 0.140 † | 0.870 | 0.156 | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 10 Dec |
+| `steerv2`, first training (9 Dec) | 0.516 | 0.074 | 0.132 | 0.069 | 0.271 ‡ | 8.15 † | 0.142 † | 0.863 | 0.212 | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 9 Dec |
+| EgoPriMo, our reimplementation | 0.601 | 0.075 | 0.131 | 0.070 | 0.280 ‡ | 5.15 † | 0.143 † | 0.880 | 0.110 | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 10 Dec |
 | EgoPriMo as printed in its paper (its own clips; MPJPE there is after one fit per sequence) | not reported | not reported | 0.176 | 0.075 | not reported | not reported | not reported | not reported | not reported | paper (read 16 Dec) |
-| UniEgoMotion retrained by us (`uem-mix-v1`) | 0.543 | 0.127 | 0.189 | 0.079 | 0.360 | 1.01 † | 0.152 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 8 Dec |
-| Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.738 | 0.130 | 0.198 | 0.103 | 0.406 ‡ | 8.37 † | 0.142 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 8 Dec |
+| UniEgoMotion retrained by us (`uem-mix-v1`) | 0.543 | 0.127 | 0.189 | 0.079 | 0.360 | 1.01 † | 0.152 † | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 8 Dec |
+| Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.738 | 0.130 | 0.198 | 0.103 | 0.406 ‡ | 8.37 † | 0.142 † | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | stored metric file (read 16 Dec); MPJPE, MPJPE-PA also notes of 8 Dec |
 | The recorded bodies themselves |  |  |  |  |  | 0.86 † | 0.123 † |  |  | stored metric file (read 16 Dec) |
 | UniEgoMotion as released | not run on Nymeria |  |  |  |  |  |  |  |  |  |
 | UniEgoMotion with a sentence (`uem-text-v1`) | still training; scored by queued jobs tonight |  |  |  |  |  |  |  |  |  |
 | Earlier two-model chain trained on Nymeria (`head-v5`, `motion-v1`) | never written out in this format |  |  |  |  |  |  |  |  |  |
 
 - **Where the printed rows come from:** arXiv 2508.01126v2 (ICCV 2025), Tables 1 and 2, read in the paper's text on 16 Dec and checked against the page on arxiv.org. Its data: Ego-Exo4D as the authors prepared it (EE4D-Motion), validation clips of 8 s at 10 frames a second, one every 20 s, "4400 validation samples". The baselines in its tables were retrained by its authors on that data.
-- **The measures:** All from the paper's own script (`eval/metrics.py`, `eval/compute_3d_metrics.py`, on this machine). MPJPE: mean distance of the 22 body joints, in metres, in the world, no fit. MPJPE-PA: the same after fitting each frame to the recorded pose with rotation, shift and scale. MPJPE-H: the same distance for the 30 hand joints. Head Rot. Err.: size (Frobenius norm) of the difference between predicted and recorded rotation of the head joint, no unit. Head Trans. Err.: distance of the left-eye point, metres. Foot Slide: how far ankles and toes move sideways per frame while within 8 cm (ankle) or 4 cm (toe) of the floor, weighted more the lower they are, in mm per frame at 10 frames a second. Foot Contact: mean distance of the body's lowest point from the floor, metres (floating and sinking both count). Semantic Sim.: similarity of generated and recorded motion in the feature space of a text-and-motion model (TMR), (1 + cosine) / 2. FID: distance between the two sets of such features.
+- **The measures:** All from the paper's own script (`eval/metrics.py`, `eval/compute_3d_metrics.py`, on this machine). MPJPE: mean distance of the 22 body joints, in metres, in the world, no fit. MPJPE-PA: the same after fitting each frame to the recorded pose with rotation, shift and scale. MPJPE-H: the same distance for the 30 hand joints. Head Rot. Err.: size (Frobenius norm) of the difference between predicted and recorded rotation of the head joint, no unit. Head Trans. Err.: distance of the left-eye point, metres. Foot Slide: how far ankles and toes move sideways per frame while within 8 cm (ankle) or 4 cm (toe) of the floor, weighted more the lower they are, in mm per frame at 10 frames a second. Foot Contact: mean distance of the body's lowest point from the floor, metres (floating and sinking both count). Semantic Sim.: similarity of generated and recorded motion in the feature space of a text-and-motion model (TMR), (1 + cosine) / 2. FID: distance between the two sets of such features. Both computed 16 Dec with `tables/semantic.py`, which follows the paper's script and the published TMR model; for the released model it gives 0.918 / 0.028, 0.849 / 0.047 and 0.817 / 0.044 (reconstruction, forecasting, generation), where the paper prints 0.918 / 0.027, 0.849 / 0.047 and 0.817 / 0.043.
 - **Check of the scoring:** The released model scored here gives the paper's printed row to within 0.002 m and 0.04 of Foot Slide in all three tasks, so the columns are matched to the script's outputs correctly.
 - **Clips:** The printed rows and our rows under "on the paper's clips" are on the same 4,405 clips. The rows under "held-out Nymeria" are on other data: 3,663 clips of 8 s from 109 Nymeria recordings in homes held out from training, the ones that have a narration sentence (of 4,909; 7 % of them end before 8 s). Nymeria is mostly walking; every model's error is larger there. Not to be read against the printed rows.
 - **What each method is given:** UniEgoMotion (all versions) and the chains trained on Ego-Exo4D: images and head path, no text. `steerv1`, `steerv2`: also one sentence, the one begun last before the clip. Our EgoPriMo: also every sentence that overlaps the 8 s. `steerv1` and `steerv2` make 5 s per window: reconstruction joins two windows; generation and forecasting use two chained windows for the 8 s.
@@ -73,21 +73,21 @@ The paper scores the joint errors over the first 2 s that are predicted (2 to 4 
 | CLIP encoder | 0.214 | 0.073 | 0.315 | 3.75 | 0.030 | 0.844 | 0.043 | paper (read 16 Dec) |
 | EgoVideo encoder | 0.228 | 0.077 | 0.331 | 3.65 | 0.030 | 0.835 | 0.060 | paper (read 16 Dec) |
 | **Ours, on the paper's clips (4,405), scored with the paper's script** | | | | | | | | |
-| UniEgoMotion as released, scored here | 0.205 | 0.070 | 0.310 | 2.61 | 0.026 | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); notes of 27 Nov |
-| UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (`uem-mix-v1`) | 0.260 | 0.080 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs TMR weights | needs TMR weights | notes of 4 Dec |
-| Earlier two-model chain, trained on these data (`ee-v2`) | 0.196 | 0.071 | 0.309 ‡ | 11.39 § | 0.052 § | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); notes of 27 Nov |
-| The same with V-JEPA 2 image features (`ee-v3`) | 0.193 | 0.069 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs TMR weights | needs TMR weights | notes of 2 Dec |
+| UniEgoMotion as released, scored here | 0.205 | 0.070 | 0.310 | 2.61 | 0.026 | 0.849 | 0.047 | stored metric file (read 16 Dec); notes of 27 Nov |
+| UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (`uem-mix-v1`) | 0.260 | 0.080 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | notes of 4 Dec |
+| Earlier two-model chain, trained on these data (`ee-v2`) | 0.196 | 0.071 | 0.309 ‡ | 11.39 § | 0.052 § | 0.847 | 0.075 | stored metric file (read 16 Dec); notes of 27 Nov |
+| The same with V-JEPA 2 image features (`ee-v3`) | 0.193 | 0.069 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | notes of 2 Dec |
 | `steerv1`, `steerv2` | not run on these clips: trained on Nymeria with a sentence; the image features they read do not exist for Ego-Exo4D |  |  |  |  |  |  |  |
 | Earlier two-model chain trained on Nymeria (`head-v5`, `motion-v1`) | not run on these clips, for the same reason |  |  |  |  |  |  |  |
 | EgoPriMo, our reimplementation | not run on these clips (trained on Nymeria only) |  |  |  |  |  |  |  |
 | **Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data)** | | | | | | | | |
-| `steerv1` | 0.198 | 0.078 | 0.341 ‡ | 5.21 † | 0.137 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
-| `steerv2` (the training in use since 10 Dec) | 0.204 | 0.080 | 0.350 ‡ | 6.96 † | 0.138 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec) only |
-| `steerv2`, first training (9 Dec) | 0.208 | 0.080 | 0.356 ‡ | 6.59 † | 0.143 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec) only |
-| EgoPriMo, our reimplementation | 0.232 | 0.084 | 0.393 ‡ | 4.57 † | 0.139 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec) only |
+| `steerv1` | 0.198 | 0.078 | 0.341 ‡ | 5.21 † | 0.137 † | 0.810 | 0.310 | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
+| `steerv2` (the training in use since 10 Dec) | 0.204 | 0.080 | 0.350 ‡ | 6.96 † | 0.138 † | 0.819 | 0.196 | stored metric file (read 16 Dec) only |
+| `steerv2`, first training (9 Dec) | 0.208 | 0.080 | 0.356 ‡ | 6.59 † | 0.143 † | 0.813 | 0.271 | stored metric file (read 16 Dec) only |
+| EgoPriMo, our reimplementation | 0.232 | 0.084 | 0.393 ‡ | 4.57 † | 0.139 † | 0.832 | 0.114 | stored metric file (read 16 Dec) only |
 | EgoPriMo as printed in its paper | not reported in this window; over its own 8 s clips: MPJPE 0.456, PA-MPJPE 0.111 (second table) |  |  |  |  |  |  | paper (read 16 Dec) |
-| UniEgoMotion retrained by us (`uem-mix-v1`) | 0.393 | 0.106 | 0.545 | 1.62 † | 0.117 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
-| Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.355 | 0.107 | 0.528 ‡ | 9.39 † | 0.144 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
+| UniEgoMotion retrained by us (`uem-mix-v1`) | 0.393 | 0.106 | 0.545 | 1.62 † | 0.117 † | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
+| Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.355 | 0.107 | 0.528 ‡ | 9.39 † | 0.144 † | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
 | The recorded bodies themselves |  |  |  | 0.86 † | 0.123 † |  |  | stored metric file (read 16 Dec) |
 | UniEgoMotion as released | not run on Nymeria |  |  |  |  |  |  |  |
 | UniEgoMotion with a sentence (`uem-text-v1`) | still training; scored by queued jobs tonight |  |  |  |  |  |  |  |
@@ -116,21 +116,21 @@ The paper scores the joint errors over the first 2 s and the other measures over
 | CLIP encoder | 0.238 | 0.073 | 0.333 | 3.57 | 0.028 | 0.816 | 0.037 | paper (read 16 Dec) |
 | EgoVideo encoder | 0.236 | 0.074 | 0.322 | 3.50 | 0.030 | 0.812 | 0.059 | paper (read 16 Dec) |
 | **Ours, on the paper's clips (4,405), scored with the paper's script** | | | | | | | | |
-| UniEgoMotion as released, scored here | 0.225 | 0.070 | 0.319 | 2.87 | 0.025 | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); notes of 27 Nov |
-| UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (`uem-mix-v1`) | 0.265 | 0.079 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs TMR weights | needs TMR weights | notes of 4 Dec |
-| Earlier two-model chain, trained on these data (`ee-v2`) | 0.218 | 0.073 | 0.332 ‡ | 11.28 § | 0.053 § | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); notes of 27 Nov |
-| The same with V-JEPA 2 image features (`ee-v3`) | 0.203 | 0.071 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs TMR weights | needs TMR weights | notes of 2 Dec |
+| UniEgoMotion as released, scored here | 0.225 | 0.070 | 0.319 | 2.87 | 0.025 | 0.817 | 0.044 | stored metric file (read 16 Dec); notes of 27 Nov |
+| UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (`uem-mix-v1`) | 0.265 | 0.079 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | notes of 4 Dec |
+| Earlier two-model chain, trained on these data (`ee-v2`) | 0.218 | 0.073 | 0.332 ‡ | 11.28 § | 0.053 § | 0.812 | 0.079 | stored metric file (read 16 Dec); notes of 27 Nov |
+| The same with V-JEPA 2 image features (`ee-v3`) | 0.203 | 0.071 | in a file on the cluster | in a file on the cluster | in a file on the cluster | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | notes of 2 Dec |
 | `steerv1`, `steerv2` | not run on these clips: trained on Nymeria with a sentence; the image features they read do not exist for Ego-Exo4D |  |  |  |  |  |  |  |
 | Earlier two-model chain trained on Nymeria (`head-v5`, `motion-v1`) | not run on these clips, for the same reason |  |  |  |  |  |  |  |
 | EgoPriMo, our reimplementation | not run on these clips (trained on Nymeria only) |  |  |  |  |  |  |  |
 | **Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data)** | | | | | | | | |
-| `steerv1` | 0.229 | 0.080 | 0.364 ‡ | 4.69 † | 0.137 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
-| `steerv2` (the training in use since 10 Dec) | 0.231 | 0.082 | 0.368 ‡ | 6.79 † | 0.137 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec) only |
-| `steerv2`, first training (9 Dec) | 0.233 | 0.082 | 0.374 ‡ | 6.13 † | 0.145 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec) only |
-| EgoPriMo, our reimplementation | 0.305 | 0.090 | 0.445 ‡ | 4.29 † | 0.134 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); J, J-PA also notes of 10 Dec |
+| `steerv1` | 0.229 | 0.080 | 0.364 ‡ | 4.69 † | 0.137 † | 0.779 | 0.391 | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
+| `steerv2` (the training in use since 10 Dec) | 0.231 | 0.082 | 0.368 ‡ | 6.79 † | 0.137 † | 0.791 | 0.233 | stored metric file (read 16 Dec) only |
+| `steerv2`, first training (9 Dec) | 0.233 | 0.082 | 0.374 ‡ | 6.13 † | 0.145 † | 0.784 | 0.320 | stored metric file (read 16 Dec) only |
+| EgoPriMo, our reimplementation | 0.305 | 0.090 | 0.445 ‡ | 4.29 † | 0.134 † | 0.797 | 0.120 | stored metric file (read 16 Dec); J, J-PA also notes of 10 Dec |
 | EgoPriMo as printed in its paper | not reported in this window; over its own 8 s clips: MPJPE 0.477, PA-MPJPE 0.113 (second table) |  |  |  |  |  |  | paper (read 16 Dec) |
-| UniEgoMotion retrained by us (`uem-mix-v1`) | 0.580 | 0.109 | 0.704 | 1.71 † | 0.164 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
-| Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.373 | 0.107 | 0.536 ‡ | 10.30 † | 0.143 † | needs TMR weights | needs TMR weights | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
+| UniEgoMotion retrained by us (`uem-mix-v1`) | 0.580 | 0.109 | 0.704 | 1.71 † | 0.164 † | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
+| Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.373 | 0.107 | 0.536 ‡ | 10.30 † | 0.143 † | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | stored metric file (read 16 Dec); J, J-PA also notes of 8 Dec |
 | The recorded bodies themselves |  |  |  | 0.86 † | 0.123 † |  |  | stored metric file (read 16 Dec) |
 | UniEgoMotion as released | not run on Nymeria |  |  |  |  |  |  |  |
 | UniEgoMotion with a sentence (`uem-text-v1`) | still training; scored by queued jobs tonight |  |  |  |  |  |  |  |
@@ -169,7 +169,7 @@ Our rows are computed by the paper's definitions on our own held-out clips; the 
 - **The root columns:** Every row of ours is given the recorded head path, which nearly fixes where the body is; the paper's root errors of 0.43 to 1.8 m are of another order, so its methods were either not given the path in this comparison or scored over much longer sequences. The root columns are not comparable. Of our 3,663 clips, 250 end before 8 s (4 to 6 s).
 - **Where the printed rows come from:** arXiv 2606.08495v2 (29 Sep 2026), Tables I, II and IV, read in the paper's text on 16 Dec and checked against the page on arxiv.org. No code, weights, clip list or scoring script are released.
 - **The measures, as far as the paper defines them:** Metres. Reconstruction: "MPJPE measures mean per-joint position error after a single similarity alignment over the entire sequence, while PA-MPJPE uses per-frame Procrustes alignment. Root Mean and Root Final measure the average and final root-position errors after matching the pelvis positions at the first valid frame with a single translation." Generation and forecasting: M-FID is the Fréchet distance between generated and recorded motions in the feature space of TMR, SemSim the similarity of paired features, (1 + cosine) / 2; "Air ratio and foot sliding quantify contact-related artifacts", with no formula. Whether MPJPE is fitted in generation and forecasting, which seconds are scored, how much is shown before a forecast and how many samples are drawn is not stated.
-- **What we computed for our rows:** Reconstruction: the four measures by the paper's definitions, from our stored prediction files (`egoprimo_table1.py`, 16 Dec, CPU; the unfitted and the per-frame-fitted error of the same run reproduce the stored ones to 1e-7). Generation and forecasting: MPJPE without any fit over the whole 8 s clip (forecasting: over the 6 s not given, and in brackets over all 8 s), PA-MPJPE with a fit per frame, Air as UniEgoMotion's script defines it (share of frames with every point of the body more than 4 cm above the floor) and Slide as its Foot Slide at 10 frames a second. That Air and Slide are the paper's is our assumption: UniEgoMotion as released scores Air 0.129 and Slide 2.87 on Ego-Exo4D here where the paper prints 0.055 and 1.84 for its retrained UniEgoMotion.
+- **What we computed for our rows:** Reconstruction: the four measures by the paper's definitions, from our stored prediction files (`egoprimo_table1.py`, 16 Dec, CPU; the unfitted and the per-frame-fitted error of the same run reproduce the stored ones to 1e-7). Generation and forecasting: MPJPE without any fit over the whole 8 s clip (forecasting: over the 6 s not given, and in brackets over all 8 s), PA-MPJPE with a fit per frame, Air as UniEgoMotion's script defines it (share of frames with every point of the body more than 4 cm above the floor) and Slide as its Foot Slide at 10 frames a second. M-FID and SemSim as UniEgoMotion's script computes FID and Semantic Sim. with the published TMR model (`semantic.py`, 16 Dec); that these are the paper's, too, is our assumption. That Air and Slide are the paper's is our assumption: UniEgoMotion as released scores Air 0.129 and Slide 2.87 on Ego-Exo4D here where the paper prints 0.055 and 1.84 for its retrained UniEgoMotion.
 - **Clips:** The paper: 3,000 Nymeria sequences at 15 frames a second with 21 joints for reconstruction; for generation and forecasting "the same evaluation clips" for both methods, not described; its split is not published. Ours on Nymeria: 3,663 clips of 8 s at 10 frames a second, 22 joints, from 109 recordings in homes held out from training (the clips with a narration sentence). Ours on Ego-Exo4D: UniEgoMotion's 4,405 validation clips. So no row of ours is on the paper's clips.
 - **What each method is given:** The paper's EgoPriMo: images, text when there is any, and for reconstruction the head path of the whole sequence (its Table I adds that EgoPriMo and UniEgoMotion are evaluated "without external conditioning", which we cannot interpret). `steerv1`, `steerv2`: one sentence, the one begun last before the clip; 5 s per window, two windows for 8 s. Our EgoPriMo: every sentence that overlaps the 8 s. UniEgoMotion and the Ego-Exo4D chain: no text.
 - **Number of samples:** One sample per clip in every row of ours; the paper does not say.
@@ -191,21 +191,21 @@ Our MPJPE is without a fit over the whole clip of up to 8 s; the paper does not 
 | UniEgoMotion | 0.488 | 0.116 | 0.055 | 0.041 | 0.836 | 1.84 | paper (read 16 Dec) |
 | EgoPriMo | 0.452 | 0.106 | 0.041 | 0.035 | 0.852 | 1.42 | paper (read 16 Dec) |
 | **EgoExo4D, ours: UniEgoMotion's 4,405 validation clips** | | | | | | | |
-| UniEgoMotion as released, scored here | 0.376 | 0.074 | 0.129 | needs TMR weights | needs TMR weights | 2.87 | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 2 and 4 Dec |
-| UniEgoMotion retrained by us (`uem-mix-v1`) | 0.467 | 0.084 | in a file on the cluster | needs TMR weights | needs TMR weights | in a file on the cluster | notes of 4 Dec |
-| Earlier two-model chain, trained on Ego-Exo4D (`ee-v2`) | 0.351 | 0.076 | 0.092 | needs TMR weights | needs TMR weights | 11.28 § | stored metric file (read 16 Dec); MPJPE also notes of 2 Dec |
+| UniEgoMotion as released, scored here | 0.376 | 0.074 | 0.129 | 0.044 | 0.817 | 2.87 | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 2 and 4 Dec |
+| UniEgoMotion retrained by us (`uem-mix-v1`) | 0.467 | 0.084 | in a file on the cluster | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | in a file on the cluster | notes of 4 Dec |
+| Earlier two-model chain, trained on Ego-Exo4D (`ee-v2`) | 0.351 | 0.076 | 0.092 | 0.079 | 0.812 | 11.28 § | stored metric file (read 16 Dec); MPJPE also notes of 2 Dec |
 | `steerv1`, `steerv2`, the chain trained on Nymeria | not run on these clips: trained on Nymeria; the image features they read do not exist for Ego-Exo4D |  |  |  |  |  |  |
 | EgoPriMo, our reimplementation (the paper's row: 0.452 / 0.106 / 0.041 / 0.035 / 0.852 / 1.42) | not run on these clips: the reimplementation in use saw Nymeria only |  |  |  |  |  |  |
 | **Nymeria, printed in the paper** | | | | | | | |
 | UniEgoMotion | 1.168 | 0.127 | 0.091 | 0.086 | 0.689 | 4.37 | paper (read 16 Dec) |
 | EgoPriMo | 0.477 | 0.113 | 0.024 | 0.032 | 0.855 | 1.26 | paper (read 16 Dec) |
 | **Nymeria, ours: 3,663 held-out clips of 8 s** | | | | | | | |
-| `steerv1` (two windows chained) | 0.506 | 0.083 | 0.306 † | needs TMR weights | needs TMR weights | 4.69 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 8 Dec |
-| `steerv2` (the training in use since 10 Dec) | 0.514 | 0.087 | 0.360 † | needs TMR weights | needs TMR weights | 6.79 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 10 Dec |
-| `steerv2`, first training (9 Dec) | 0.519 | 0.086 | 0.358 † | needs TMR weights | needs TMR weights | 6.13 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 9 Dec |
-| EgoPriMo, our reimplementation (the paper's row: 0.477 / 0.113 / 0.024 / 0.032 / 0.855 / 1.26) | 0.614 | 0.092 | 0.343 † | needs TMR weights | needs TMR weights | 4.29 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 10 Dec |
-| UniEgoMotion retrained by us (`uem-mix-v1`) | 1.060 | 0.110 | 0.350 † | needs TMR weights | needs TMR weights | 1.71 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 8 Dec |
-| Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.772 | 0.109 | 0.381 † | needs TMR weights | needs TMR weights | 10.30 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 8 Dec |
+| `steerv1` (two windows chained) | 0.506 | 0.083 | 0.306 † | 0.391 | 0.779 | 4.69 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 8 Dec |
+| `steerv2` (the training in use since 10 Dec) | 0.514 | 0.087 | 0.360 † | 0.233 | 0.791 | 6.79 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 10 Dec |
+| `steerv2`, first training (9 Dec) | 0.519 | 0.086 | 0.358 † | 0.320 | 0.784 | 6.13 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 9 Dec |
+| EgoPriMo, our reimplementation (the paper's row: 0.477 / 0.113 / 0.024 / 0.032 / 0.855 / 1.26) | 0.614 | 0.092 | 0.343 † | 0.120 | 0.797 | 4.29 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 10 Dec |
+| UniEgoMotion retrained by us (`uem-mix-v1`) | 1.060 | 0.110 | 0.350 † | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | 1.71 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 8 Dec |
+| Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.772 | 0.109 | 0.381 † | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | 10.30 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 8 Dec |
 | The recorded bodies themselves |  |  | 0.378 † |  |  | 0.86 † | stored metric file (read 16 Dec) |
 | UniEgoMotion as released | not run on Nymeria |  |  |  |  |  |  |
 | UniEgoMotion with a sentence (`uem-text-v1`) | still training; scored by queued jobs tonight |  |  |  |  |  |  |
@@ -227,12 +227,12 @@ Ours: the first 2 s of images and head path are given; MPJPE and PA-MPJPE over t
 | UniEgoMotion | 0.888 | 0.124 | 0.079 | 0.066 | 0.801 | 2.72 | paper (read 16 Dec) |
 | EgoPriMo | 0.456 | 0.111 | 0.026 | 0.029 | 0.860 | 1.24 | paper (read 16 Dec) |
 | **Ours: 3,663 held-out Nymeria clips of 8 s** | | | | | | | |
-| `steerv1` (two windows chained) | 0.415 (0.337) | 0.082 (0.079) | 0.320 † | needs TMR weights | needs TMR weights | 5.21 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 8 Dec |
-| `steerv2` (the training in use since 10 Dec) | 0.424 (0.345) | 0.086 (0.082) | 0.367 † | needs TMR weights | needs TMR weights | 6.96 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 10 Dec |
-| `steerv2`, first training (9 Dec) | 0.426 (0.346) | 0.085 (0.081) | 0.363 † | needs TMR weights | needs TMR weights | 6.59 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 9 Dec |
-| EgoPriMo, our reimplementation (the paper's row: 0.456 / 0.111 / 0.026 / 0.029 / 0.860 / 1.24) | 0.464 (0.373) | 0.090 (0.085) | 0.397 † | needs TMR weights | needs TMR weights | 4.57 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 10 Dec |
-| UniEgoMotion retrained by us (`uem-mix-v1`) | 0.727 (0.583) | 0.108 (0.103) | 0.420 † | needs TMR weights | needs TMR weights | 1.62 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 10 Dec |
-| Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.653 (0.531) | 0.109 (0.107) | 0.405 † | needs TMR weights | needs TMR weights | 9.39 † | stored metric file (read 16 Dec); the notes have 0.656 from an earlier way of counting clips that end early |
+| `steerv1` (two windows chained) | 0.415 (0.337) | 0.082 (0.079) | 0.320 † | 0.310 | 0.810 | 5.21 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 8 Dec |
+| `steerv2` (the training in use since 10 Dec) | 0.424 (0.345) | 0.086 (0.082) | 0.367 † | 0.196 | 0.819 | 6.96 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 10 Dec |
+| `steerv2`, first training (9 Dec) | 0.426 (0.346) | 0.085 (0.081) | 0.363 † | 0.271 | 0.813 | 6.59 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 9 Dec |
+| EgoPriMo, our reimplementation (the paper's row: 0.456 / 0.111 / 0.026 / 0.029 / 0.860 / 1.24) | 0.464 (0.373) | 0.090 (0.085) | 0.397 † | 0.114 | 0.832 | 4.57 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 10 Dec |
+| UniEgoMotion retrained by us (`uem-mix-v1`) | 0.727 (0.583) | 0.108 (0.103) | 0.420 † | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | 1.62 † | stored metric file (read 16 Dec); MPJPE, PA-MPJPE also notes of 10 Dec |
+| Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.653 (0.531) | 0.109 (0.107) | 0.405 † | needs its prediction file (on the cluster) | needs its prediction file (on the cluster) | 9.39 † | stored metric file (read 16 Dec); the notes have 0.656 from an earlier way of counting clips that end early |
 | The recorded bodies themselves |  |  | 0.378 † |  |  | 0.86 † | stored metric file (read 16 Dec) |
 | UniEgoMotion as released | not run on Nymeria |  |  |  |  |  |  |
 | UniEgoMotion with a sentence (`uem-text-v1`) | still training; scored by queued jobs tonight |  |  |  |  |  |  |
