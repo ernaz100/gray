@@ -3707,6 +3707,21 @@ Nymeria's maps and the 9 other Replica scenes.
    human by a penalty on the distance to the frozen model, Nymeria batches mixed in, and a fixed panel of checks.
 3. Whole walks with the renderer, only if staying and searching remain open.
 
+**Step 0, run 16 Dec** (workstation, `blind_steer.py --run steerv2-expect80 --every 15 --seen 30 --choose 8 --by ...`; the
+216 Replica starts, one draw; scored with `prompt_score.measures`):
+
+| of 8 plans drawn each second, walked is | into something | within 1 m | still there at the end | object behind (107) | object ahead (109) |
+|---|---:|---:|---:|---:|---:|
+| the first | 36 | 58 | 50 | 5 | 53 |
+| the one with the fewest forbidden frames in 3 s, by the map | 19 | 60 | 53 | 4 | 56 |
+| among those, the one nearest to the object after 2 s (by walking distance) | 26 | 78 | 72 | 8 | 70 |
+| for reference: steerv1, one plan | 33 | 44 | 41 | 3 | 41 |
+
+So re-weighting the model's own plans by a reward has room for arrivals when the object is ahead (53 to 70 of 109) and
+almost none when it is behind (5 to 8 of 107): plans that turn round and search are not among the eight. That part needs
+other proposals (the sentence "turns around", more noise) or a reward on whole walks, as milestone 1 foresaw; its mark of
+80 arrivals is just missed (78). Choosing for the object costs some of the map's gain on collisions (26 for 19).
+
 **The reward**, from code that exists: progress (the drop of the walking distance to the object over the walked second);
 arrival (within 1 m at the end, standing, object in view); collision (frames of the first 3 s outside the free map, per
 metre walked so that standing wins nothing); search (floor newly in view until the object has been seen); a small cost

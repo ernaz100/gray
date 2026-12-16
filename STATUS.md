@@ -202,6 +202,10 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   on Nymeria) but does not see the plan fail (AUC 0.53 to 0.59 for the seconds held at an obstacle), and taking another
   plan does not help even when a bumper triggers it (31.0 % against 31.0 %; surprise 31.5 %, random 33.3 %). The lack is
   the other plan, not the noticing.
+- **Room for a reward** (16 Dec, `blind_steer.py --choose 8 --by reward`, steerv2-expect80, 216 Replica starts, no training): of
+  8 plans drawn each second, walking the one the map and the object's place favour gives 78 arrivals (first drawn 58; by
+  the map alone 60) and 26 walks into something (36; 19). With the object behind: 8 of 107 (5). The model's own plans
+  hold a way to an object ahead much more often than a turn towards one behind.
 - **Our office as a scene** (16 Dec; iReplica's scan TUB_2OG and its three recordings, on the workstation, `data/ireplica/`):
   downloaded and understood so far that Habitat draws the scan from the recorded camera poses and shows what the video
   shows. The scan has no ceiling and no glass (21 to 42 % of a view black in four of six views). The map of where one can

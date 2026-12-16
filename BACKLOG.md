@@ -22,8 +22,9 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       glasses data with the scene reconstructed; ADT seems to be used for evaluation only. "Could we also run our method on
       this dataset and compare?" Research started 16 Dec: what the data holds, how to get it, which comparison is possible.
 - [ ] **Reward fine-tuning (RL) for reaching objects** (the list's "RL for image generation", VGGRPO, and the owner's wish for
-      ObjectNav): which scenes, what is trained, the reward. Design started 16 Dec; nothing is trained before the owner has
-      answered the assumptions.
+      ObjectNav): which scenes, what is trained, the reward. Designed 16 Dec (DESIGN.md); nothing is trained before the owner
+      has answered the assumptions. A check without training: of 8 plans drawn each second, the one the map and the
+      object's place favour arrives in 78 of 216 (the first drawn: 58), but in 8 of 107 with the object behind (5).
 - [ ] **HumanML3D for turning around** (the list of 14 Dec): first test done ("turns around" is followed in 37 of 107 walks,
       7 arrive). Analysis started 16 Dec: how much turning HumanML3D has, and whether data is what is missing.
 - [ ] **UniEgoMotion with a sentence** (supervisor's list, 14 Dec; `gray/uem_text.py`, `jobs/uem_text.patch`): Nymeria only, the
