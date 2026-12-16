@@ -208,7 +208,9 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   walk is built (290 m2; the recorded cameras are over scanned floor in 97 to 100 % of the frames, over blocked cells only
   where the person sits or bends over a table; glass walls are missing from it). Not yet: named places, starts, runs. Licence: research only, not to be passed on; the files stay out of the repository.
 - **UniEgoMotion with a sentence** (`uem-text-v1`, Viper): the 30 one-hour jobs (14151233 to 14151262) are used up at about
-  743,000 of 785,400 steps (epoch 116 of about 123); two more one-hour jobs finish it. Not scored yet.
+  743,000 of 785,400 steps (epoch 116 of about 123). Submitted 16 Dec: two more one-hour jobs (14193334, 14193335) and,
+  to start only if the second ends with the training complete, the scoring on the held-out Nymeria clips with the sentence
+  and with it hidden (sampling 14193336 to 14193338 and 14193340 to 14193342, tables in the logs of 14193339 and 14193343).
 - **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
   stored Replica walks, with an inside-test built for scans): steerv1 5.6 % of the body's vertices (4.4 % 0.10 m or deeper),
   steerv2 5.4 %, our EgoPriMo 23.9 % (paper: no such number; its joint errors 17.60 / 47.7 / 45.6 cm, ours 10.4 / 66.1 /

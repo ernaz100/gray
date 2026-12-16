@@ -14,8 +14,9 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 - [ ] **UniEgoMotion with a sentence** (supervisor's list, 14 Dec; `gray/uem_text.py`, `jobs/uem_text.patch`): Nymeria only, the
       sentence under way at the window's first frame, one training for the rows with and without text. Written and checked on
       the workstation. On Viper: data and test done; training `uem-text-v1` ran 14 to 16 Dec (jobs 14151233 to 14151262) and stopped at
-      about 743,000 of 785,400 steps when the 30 jobs were used up: two more one-hour jobs are needed. When it
-      ends: `UEM_CODE=/ptmp/enazaren/uem/code-text jobs/uem_score.sh uem-text-v1 nymeria nymeria-notext`, then Replica.
+      about 743,000 of 785,400 steps when the 30 jobs were used up. Submitted 16 Dec: two more one-hour jobs (14193334,
+      14193335) and the scoring after them (14193336 to 14193343; it starts only if 14193335 ends with the training
+      complete; if that job runs out of time, one more training job and the scoring have to be submitted again). The scoring is: `UEM_CODE=/ptmp/enazaren/uem/code-text jobs/uem_score.sh uem-text-v1 nymeria nymeria-notext`, then Replica.
 - [x] **Cheaper scans and a box that is suddenly there** (supervisor's list, 14 Dec; `replica/scan.py`, `scan_score.py`,
       `scan_after.py`): the 20 full runs done 15 Dec. Blur: more collisions (46 to 60 for 33). Holes: walks less, arrives less
       (19 to 25 for 44). Colours per vertex: little. The box: walked through, appearing or not (136 and 116 of 142; a changed
