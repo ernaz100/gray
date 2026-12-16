@@ -76,7 +76,8 @@ class Deep:
 class Flat:
     """The scan with colours per vertex only, drawn by Habitat in its own environment (flat_server.py)."""
 
-    def __init__(self, scene: str) -> None:
+    def __init__(self, scene: str, lit: bool = False) -> None:
+        self.lit = lit  # the brightness is set over the pixels that show something: for a scan with large holes (the office)
         self.pipe = Path(tempfile.mkdtemp(prefix="gray-habitat-")) / "frames"
         os.mkfifo(self.pipe)
         self.process = subprocess.Popen([str(L / "env-habitat/bin/python"), str(Path(__file__).with_name("flat_server.py")), scene, str(self.pipe), str(SIZE), str(VIEW)],
@@ -90,7 +91,8 @@ class Flat:
         if len(raw) != SIZE * SIZE * 3:
             raise RuntimeError("Habitat stopped")
         picture = np.frombuffer(raw, np.uint8).reshape(SIZE, SIZE, 3).astype(np.float32)
-        return np.clip(picture * BRIGHT / max(float(picture.mean()), 1.0), 0, 255).astype(np.uint8)
+        shown = picture[picture.sum(-1) > 0] if self.lit else picture
+        return np.clip(picture * BRIGHT / max(float(shown.mean()) if shown.size else 1.0, 1.0), 0, 255).astype(np.uint8)
 
     def close(self) -> None:
         self.process.stdin.close()

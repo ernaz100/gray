@@ -206,7 +206,12 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   downloaded and understood so far that Habitat draws the scan from the recorded camera poses and shows what the video
   shows. The scan has no ceiling and no glass (21 to 42 % of a view black in four of six views). The map of where one can
   walk is built (290 m2; the recorded cameras are over scanned floor in 97 to 100 % of the frames, over blocked cells only
-  where the person sits or bends over a table; glass walls are missing from it). Not yet: named places, starts, runs. Licence: research only, not to be passed on; the files stay out of the repository.
+  where the person sits or bends over a table; glass walls are missing from it). First runs of steerv1
+  in it (`office/starts.py`, `office/score.py`; starts taken from the recorded walks, one a second; named things are the
+  dataset's doors, chairs, tables and sofa): of 102 starts with a named thing, 7 go into something (16 by the whole body;
+  1.9 % of the body inside) and 10 come within 1 m of the thing, all with it ahead (10 of 53; 0 of 49 behind); it goes the
+  recorded person's way in 46 of 69, where walking straight ahead would in 41. With "C walks forward." on 181 starts: 12 into
+  something, the person's way in 66 of 127 (64 straight ahead). Licence: research only, not to be passed on; the files stay out of the repository.
 - **UniEgoMotion with a sentence** (`uem-text-v1`, Viper): the 30 one-hour jobs (14151233 to 14151262) are used up at about
   743,000 of 785,400 steps (epoch 116 of about 123). Submitted 16 Dec: two more one-hour jobs (14193334, 14193335) and,
   to start only if the second ends with the training complete, the scoring on the held-out Nymeria clips with the sentence

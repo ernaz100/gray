@@ -34,6 +34,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from PIL import Image
+from scipy import ndimage
 
 from blind_starts import Wide
 from loop import RATE, Scene, camera_of, heading, place
@@ -66,8 +67,9 @@ def main() -> None:
                         "this many frames into a plan (from the record of --mismatch inf); divided by the error the model expects there (gray/steer2_error.py); the free distance ahead read off the "
                         "expected view minus that read off the real one, metres (free_probe.py); minus the free distance read off the real view (no expectation: a control)")
     parser.add_argument("--choose", type=int, default=1, help="steerv2: draw this many plans each time and walk one of them")
-    parser.add_argument("--by", choices=("first", "free", "oracle"), default="first", help="with --choose: the first drawn; the one whose expected views show the most free distance ahead "
-                        "(the smallest value of its first 2 s); the one with the fewest of its first 3 s where a head may not be, by the map")
+    parser.add_argument("--by", choices=("first", "free", "oracle", "reward"), default="first", help="with --choose: the first drawn; the one whose expected views show the most free distance ahead "
+                        "(the smallest value of its first 2 s); the one with the fewest of its first 3 s where a head may not be, by the map; reward: among those, the one "
+                        "nearest to the named object by walking distance after 2 s (map and object place: what a reward would favour, not available to a robot)")
     parser.add_argument("--least", type=int, default=5, help="with --mismatch: frames walked of a plan before a mismatch can end it")
     parser.add_argument("--plans", type=int, nargs="+", default=None, help="only these starts, and only their plans: every plan's head path, for blind_render.py (steer_<label>_plans.npz)")
     parser.add_argument("--scan", default=None, help="the views as a cheaper scan shows them: texel:<cm>, vertex, holes:<percent>, debris:<per cubic metre> (scan.py)")
@@ -165,6 +167,7 @@ def main() -> None:
     record = {}  # steerv2 watched: start -> (plans made, per walked frame: see ``differs`` below)
     drawn = []  # per plan: start, the frame it was made at, its place among those drawn, per drawn plan the score and the frames where a head may not be, the plan seen from above
     kept = {}  # start -> (the frame each plan was made at, the plans (P, 75, 9) in the track's frame, NaN where a plan has ended, the walked track)
+    fields = {}  # --by reward: (scene, object class) -> metres of walking to the object from every cell
     looked = []  # --views, per walked frame: start, frame, frames into its plan, the plan's number, picture, its class token, the token expected, the token drawn
     for i in range(count) if args.plans is None else args.plans:
         name, pose0 = str(starts["scene"][i]), starts["pose"][i].astype(np.float64)
@@ -217,7 +220,12 @@ def main() -> None:
         if scene is None or scene.name != name:
             if renderer:
                 renderer.close()
-            scene, renderer = Scene(name), Wide(name)
+            if (D / "replica" / name / "mesh.ply").exists():
+                scene, renderer = Scene(name), Wide(name)
+            else:  # a scene that only Habitat draws, with colours per vertex (the office scan, office/)
+                from scan import Flat
+
+                scene, renderer = Scene(name), Flat(name, lit=True)
         draw = (lambda camera, frame: renderer(camera, frame)) if changed else (lambda camera, frame: renderer(camera))  # noqa: E731
         track, tokens, grids = [pose0], [token[0]], [grid[0]]
         made_at, made, differs = [], [], []
@@ -237,7 +245,18 @@ def main() -> None:
                 free_expected = readout(expected[:, k:])  # (drawn, frames of the plan) metres
                 score = free_expected[:, :30].min(1).values.cpu().numpy()
                 bad = np.array([sum(not scene.at(scene.free, np.array([q[0], -q[2]])) for q in one[:45]) for one in plans])
-                pick = {"first": 0, "free": int(score.argmax()), "oracle": int(bad.argmin())}[args.by]
+                pick = {"first": 0, "free": int(score.argmax()), "oracle": int(bad.argmin()), "reward": 0}[args.by]
+                if args.by == "reward":  # by the map and the object's place: of the plans with the fewest forbidden frames, the one nearest to the object after 2 s
+                    key = (name, str(starts["object"][i]))
+                    if key not in fields:
+                        far = scene.walking_distance(scene.near(key[1]))
+                        rows_near, cols_near = ndimage.distance_transform_edt(~np.isfinite(far), return_indices=True)[1]
+                        fields[key] = far[rows_near, cols_near]  # off the floor: the value of the nearest floor cell
+                    reach = []
+                    for one in plans:
+                        row, col = scene.cell_of(np.array([one[min(29, len(one) - 1)][0], -one[min(29, len(one) - 1)][2]]))
+                        reach.append(fields[key][np.clip(row, 0, fields[key].shape[0] - 1), np.clip(col, 0, fields[key].shape[1] - 1)])
+                    pick = int(np.where(bad == bad.min(), np.array(reach), np.inf).argmin())
                 plan, free_expected = plans[pick], free_expected[pick].cpu().numpy()
                 error_expected = error_head(ended[pick, k:])[:, 0].detach().exp().cpu().numpy() if error_head is not None else np.full(len(plan), np.nan)
                 told = (expected[pick, k:].cpu().numpy(), sampled[pick, k:].cpu().numpy())  # class tokens as DINOv3 gives them

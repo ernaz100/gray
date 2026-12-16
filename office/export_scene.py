@@ -2,7 +2,8 @@
 
 On a 5 cm grid, z up: blocked (scan vertices between 0.3 and 1.5 m above the floor, the rule used for Replica), walkable
 (floor seen there, and 0.15 m or more from anything blocked; Replica's came from Habitat's navigation mesh), the floor height.
-No labelled objects. Then the check: where the three recorded head cameras were, against these maps.
+No labelled objects (office/objects.py adds them: run it after this). Also keeps every vertex of the full mesh for the
+whole-body measure (replica/penetration.py). Then the check: where the three recorded head cameras were, against these maps.
 """
 import json
 import numpy as np
@@ -41,6 +42,7 @@ for r in range(0, shape[1], 200):
         part = level[r:r + 200, c:c + 200]
         if np.isfinite(part).sum() > 2000: tiles[(r, c)] = float(np.nanmedian(part))
 print("floor height per 10 m tile: min %.3f max %.3f over %d tiles" % (min(tiles.values()), max(tiles.values()), len(tiles)))
+np.save(f"{D}/replica_hab/TUB_2OG.vertices.npy", np.asarray(v["p"], dtype=np.float32))  # for replica/penetration.py: every vertex of the full mesh
 empty = np.zeros((0, 3))
 np.savez_compressed(f"{D}/replica_hab/TUB_2OG.npz", origin=origin, cell=CELL, floor=floor, walkable=walkable, blocked=blocked,
                     names=np.array([], dtype="<U1"), centres=empty, sizes=empty, turns=np.zeros((0, 4)))

@@ -3484,6 +3484,271 @@ What was checked:
   Camera height 1.69 to 1.76 m in the median. A limit that matters: glass is not in the scan, so the glass wall of the
   conference room is neither seen nor blocked; walking through it cannot be judged.
 
-Not done: named places for sentences (the scan has no labels; the dataset names 14 things, doors, chairs, tables, windows
-and a drawer, whose position files are not yet understood), starts, and the runs. Scripts: `office/` (paths are the
-workstation's).
+Named places, starts and the first runs: the next section. Scripts: `office/` (paths are the workstation's).
+
+## The motion model in our office: first runs (16 Dec 2026, `office/starts.py`, `office/score.py`, workstation)
+
+steerv1 in the scan of our office, as in the Replica apartments: 8 s, a new plan every second from the 2 s just walked,
+every view drawn from the scan by Habitat (colours per vertex; brightness set over the pixels that show something, since
+a fifth to a half of a view is black). `replica/blind_steer.py` draws such a scene through `scan.Flat`.
+
+**Starts.** Moments of the three recordings, one a second, kept when the person stands or walks there (camera 1.4 m or
+more above the floor, over the main walkable floor, 0.3 m or more from anything blocked): 181 of 333. From the recording:
+the place and the direction the camera looks in. Not from it: the camera's height and tilt, which are those of a
+recorded Nymeria head pose as in Replica, because the recording's action camera looks about 30 degrees down and the
+model knows the glasses' camera. Starts a second apart see nearly the same place: these are not 181 independent samples.
+
+**Named things.** The dataset's own object models lie in the scan where they were scanned: 6 doors, 5 chairs, 4 tables
+(two of them the same table), 1 sofa; the large conference table was added by hand from the map
+(`office/objects.py`). 102 of the 181 starts have a thing of some class 2 to 6 m of walking away (door 43, chair 33,
+table 21, sofa 5), and in 49 of them it is behind the camera. Two runs: "C walks towards the <thing>." on the 102, and
+"C walks forward." on all 181.
+
+**Results** (rules as in Replica; Replica's base on its 216 starts for comparison):
+
+| | starts | into something (pelvis rule) | by the whole body | within 1 m of the thing | walked | body inside the scan |
+|---|---:|---:|---:|---:|---:|---:|
+| office, named thing | 102 | 7 | 16 | 10 (10 of 53 with it ahead, 0 of 49 behind) | 4.23 m | 1.93 % |
+| office, "walks forward" | 181 | 12 | 25 | | 4.02 m | 1.85 % |
+| Replica apartments, named thing | 216 | 33 | 56 | 44 (3 of 107 behind) | 3.46 m | 5.55 % |
+
+**Against the person** (the recorded head camera over the same 8 s):
+
+| | both go 1 m or further | the model goes the person's way (within 45 degrees) | the person went where the camera looked at the start | the opposite way | end apart, median | standing still would end apart |
+|---|---:|---:|---:|---:|---:|---:|
+| named thing | 69 | 46 | 41 | 10 | 3.66 m | 2.63 m |
+| "walks forward" | 127 | 66 | 64 | 20 | 3.54 m | 2.47 m |
+| "walks forward", the 102 starts of the first row | 69 | 42 | 41 | 10 | 3.37 m | 2.63 m |
+
+**By how much of the first view is black** (named thing): up to a third black, 62 starts: walks 4.57 m, 8 arrive, the person's way in 36 of 49; over a third black, 40 starts: 3.71 m, 2 arrive, 10 of 20.
+
+Reading:
+
+- It walks the corridors and rooms and goes into things less often than in the apartments (7 % of starts for 15 %; 1.9 %
+  of the body inside for 5.6 %). The office is mostly corridor, and what a walker would hit most, glass, is in neither the
+  views nor the map: this number flatters the office.
+- A named thing ahead is reached about as often as in Replica (10 of 53, 19 %; Replica 41 of 109, 38 %, is higher), a thing behind never
+  (0 of 49; Replica 3 of 107).
+- It does not go where the person went more often than walking straight ahead would: 46 of 69 against 41
+  with a named thing, 66 of 127 against 64 with "walks forward". The sentence was not the person's aim, so this was to be
+  expected; it says the comparison with the person needs the person's own goal as the sentence to mean more.
+- With more of the view black it walks less, arrives less and agrees less with the person, as holes did in Replica; here
+  the black views are also particular places (next to glass), so this is not a clean effect of the holes.
+- The collision rule calls the recorded person "into something" in 35 of the 102 moments: the person sits down, bends
+  over tables and opens doors that are closed in the scan. For a walker that uses furniture the rule is not a collision
+  count.
+
+Limits: one draw per start; starts a second apart; three recordings of one person; the camera's height and tilt are not
+the recording's; no glass; the first views are renders, not the video's frames.
+
+## Research for the next items: what was found, and what each plan assumes (16 Dec 2026)
+
+The owner asked on 16 Dec to start on every open item at once, with the assumptions of each stated for feedback. Five
+research agents read papers, project pages and our own notes; none of them trained, downloaded or changed anything. What
+follows is their reports as checked and shortened by the assistant; numbers from papers are quoted from their tables as
+the agents read them. The decisions that are the owner's are listed in the page's Backlog view and in BACKLOG.md.
+
+### EgoForce as a comparison on reconstruction (research, 16 Dec 2026; a research agent's report)
+
+Supervisor, 15 Dec: "reuse the EgoForce setup and try to get numbers to compare with them on reconstruction".
+
+**What it is.** "EgoForce: Robust Online Egocentric Motion Reconstruction via Diffusion Forcing", arXiv 2605.13041, NeurIPS
+2026. "Force" is diffusion forcing (a noise level per frame), not physical force. Given per frame: the image (DINOv2), the
+head pose, and both wrist poses with visibility flags. Out: 22 body joints and foot contacts, causally, at 10 frames a
+second (0.08 s a frame). No text. Data: EE4D-Motion, UniEgoMotion's set from Ego-Exo4D, at 10 fps; scores "over the full
+motion sequence", not UniEgoMotion's 8 s clips; the split is not in the main text. The baselines (AvatarJLM, RPM, HMD2,
+EgoAllo, UniEgoMotion) were retrained by the authors. No code, weights or scoring script were found.
+
+**Its Table 1** (EE4D-Motion; MPJPE in metres, world space, no alignment): UniEgoMotion 0.091, EgoAllo 0.168, EgoForce
+online 0.073, EgoForce offline 0.042; wrist error 0.089 / 0.079 / 0.076 / 0.044; rotation error (Frobenius) 0.497 / 0.612 /
+0.138 / 0.059. UniEgoMotion's own paper gives itself 0.100, so the row in EgoForce's table is another model or protocol.
+
+**What we have on that data** (UniEgoMotion's protocol, 4,405 validation clips of 8 s, its own scorer): UniEgoMotion as
+released 10.02 cm, our chain trained on EE4D-Motion 10.42 cm (`ee-v2`) and 9.88 cm (`ee-v3`), the recorded body through
+our decoder alone 3.68 cm. steerv1 and steerv2 have no number there: they are trained on Nymeria only.
+
+**What stands in the way of a fair row.** EgoForce is given the wrists, ours is not (a robot knows its own wrists, so
+whether the rule "robot inputs only" allows them is the owner's call); ours sees the head path of the whole window, theirs
+is causal; ours has an average body shape and no hands (3.7 cm by itself); their scores are over whole sequences.
+
+**Step 1, done 16 Dec** (the agent, workstation CPU; from the two stored prediction files on the 4,405 validation clips,
+bodies and averaging as UniEgoMotion's scorer; the stored joint errors are reproduced to 1e-6). Upper half computed, in
+UniEgoMotion's protocol; lower half quoted from EgoForce's Table 1, in its protocol. Rotation: per joint the Frobenius
+norm of the difference of the rotation matrices in the clip's frame, mean over 22 joints. Jerk: third difference of the
+joint positions at 10 fps, as a multiple of the recorded motion's (11.6 m/s3); EgoForce's two jerk measures are not
+defined in what could be read, so only their ratio to real motion is given.
+
+| | joint error (m) | head (m) | wrists (m) | rotation | jerk, times real |
+|---|---:|---:|---:|---:|---:|
+| UniEgoMotion as released (ours to run) | 0.100 | 0.058 | 0.153 | 0.499 | 0.58 |
+| our chain `ee-v2` | 0.104 | 0.062 | 0.171 | 0.573 | 1.53 |
+| the recorded body through our decoder | 0.037 | 0.048 | 0.039 | 0.226 | 1.23 |
+| UniEgoMotion in EgoForce's table | 0.091 | 0.034 | 0.089 | 0.497 | 2.2 and 1.2 |
+| EgoForce online | 0.073 | 0.072 | 0.076 | 0.138 | 1.0 and 1.0 |
+| EgoForce offline | 0.042 | 0.036 | 0.044 | 0.059 | 1.0 and 1.0 |
+
+What it says: in UniEgoMotion's protocol our earlier chain is slightly behind UniEgoMotion in every column, and its
+motion is rougher than recorded motion. It does not rank us against EgoForce: the row both halves share differs between
+them (0.100 and 0.091 for the joints, 0.153 and 0.089 for the wrists), and how much of EgoForce's lead comes from being
+given the wrists cannot be told. One limit of ours shows already: the recorded body through our decoder scores 0.226 on
+rotation, above EgoForce's 0.138, so our body representation caps that column whatever the model does. Script and
+result: `local/office/egoforce/` on the workstation.
+
+**Plan, in order:** (1) the missing columns from the two stored prediction files: done, above; (2) their appendix (split, definitions), which
+needs a person to fetch it from OpenReview; (3) scoring over whole sequences as they do, with UniEgoMotion as released as
+the check against their 0.091; (4) a steer model trained on EE4D-Motion without text; (5) a causal variant of ours; (6)
+their "semantic" and FID measures, which need the TMR model.
+
+### "Let Astra drive the character", and agentic use (research, 16 Dec 2026; a research agent's report, pages read through a fetch tool that returns summaries)
+
+Supervisor, 15 Dec: "try the same task with the new Astra ... the navigation task. Let Astra drive the character. Given the
+room and walk to kitchen counter." With it the older item "agentic usage (for data generation?)".
+
+**Which Astra.** Most likely OpenAI's GPT-6.3 Astra, released 11 Dec 2026, four days before the chat, the first of that
+line to take video and audio directly (GPT-6 Astra: 3 Sep 2026). No weights; API `gpt-6.3-astra`, 8 / 40 dollars per
+million tokens in / out. Reports since September use it untrained as a navigator: on R2R-CE (100 episodes, one 512 px
+view per look, no map; steps of 0.25 m, turns of 15 degrees, stop) 76 to 81 % success (arXiv 2609.29861); object search
+in HM3D 41 of 50 with long detours, and for a humanoid it chooses walking velocity and turn rate for a frozen controller,
+while writing joint motion itself reached the goal in 0 of 5 (arXiv 2609.38537). Other things called Astra (a navigation
+system of June 2025 that needs a map, an interactive world model of Dec 2025 that draws views, Google's assistant) fit
+less. Not confirmed with the supervisor. All of this is later than what the assistant writing these notes knows by
+itself; it rests on the pages the agent read.
+
+**How it would be put on our test** (nothing built yet):
+
+1. Astra gives the sentences: every 2 s it gets the task, the current view and its earlier choices, and returns one
+   sentence from those steerv1 follows (turns left, turns right, turns around, walks towards the X, stops); steerv1 walks
+   2 s on it. First on 20 Replica starts with the object behind the camera, 8 and 16 s. steerv1 alone arrives in 3 of 107
+   such starts. To build: a sentence per plan in `blind_steer.py`, an API client, a log of views and choices.
+2. Astra alone as a baseline: it outputs steps (0.25 m, 30 degrees, stop), these become a head path, steerv1 adds the body.
+3. All 216 starts if either is clearly better. The agent's estimate, not measured: 0.05 to 0.25 dollars and about 15 s a
+   call; 10 to 40 dollars for the 20 starts, 100 to 400 for all.
+
+**Agentic use for data, three readings:** the logs of step 1 as examples of "turn and look for something not in view";
+an agent rewriting Nymeria's sentences (a test on 200 clips; all 39,130 would be about 1,000 to 4,000 dollars and a
+retraining); an agent producing new episodes in scans from shortest ways on the map (50 episodes with template sentences
+need no API).
+
+**Assumed, to be confirmed by the owner:** Astra is OpenAI's model; it sees camera views only (no map); the simulation
+may wait while it thinks; rendered Replica views may be sent to an outside API (Replica's licence does not speak of
+that; no Nymeria frames without reading its licence); an API key and a budget are provided; steerv1 is not retrained.
+
+### EgoAllo and Aria Digital Twin (research, 16 Dec 2026; a research agent's report, pages read as text, nothing downloaded)
+
+Supervisor, 15 Dec: another line of work on glasses data with the scene reconstructed, http://egoallo.github.io/, "Aria
+Digital Twins (ADT) maybe this? But it seems like they only use this for eval"; "could we also run our method on this
+dataset and compare with this paper".
+
+**EgoAllo** (CVPR 2025, arXiv 2410.03665). In: the head pose per frame from the glasses' SLAM over a flat floor; the body
+model sees no images (they serve the hands only). Out: SMPL-H body and hands, body height. A diffusion model over
+windows up to 128 frames at 30 a second, trained on AMASS only; ADT, RICH and AMASS's test part are evaluation only, as
+the supervisor guessed. Code (MIT) and a checkpoint (552 MB) are released; it needs SMPL-H (registration at the MANO
+site); the evaluation script covers AMASS only. Its numbers on ADT (Table 2; MPJPE / with a similarity fit per frame, mm):
+173.5 / 146.1 on windows of 32 frames and 155.1 / 129.3 on 128; which sequences, windows and joints is not stated.
+The "coffee machine" is the authors' own example recording shown with a splat, not ADT.
+
+**ADT** (Meta, ICCV 2023, arXiv 2306.06362). Aria glasses in two digitised spaces, an apartment (four rooms, 324 fixed
+objects) and a one-room office; 200 sequences, about 400 minutes. Per sequence: video, device pose, the pose, box and
+name of every object, depth and segmentation per frame, and Meta's photoreal render of the same frames. A body only in
+part of them (74 recordings, 118 minutes; 35 single-person), as 51 joint positions and 57 markers, no SMPL. Access by an
+email on the project's site and its downloader; 3 to 6 GB a sequence, a 10 s sample with body 500 MB. Licence:
+non-commercial research, no passing on or public display of data or derived works; the person who accepts it binds the
+employer. No successor with a body and exact geometry was found.
+
+**Others on ADT** (zero-shot, 34 single-person recordings, 15 joints; arXiv 2512.19283, Table 9; MPJPE mm): EgoAllo
+without its optimiser 159.1, UniEgoMotion as released 142.0, EgoPoser 127.5 and OmniEgoCap 127.1 (the last two given
+the wrists). Three papers use three joint sets.
+
+**EgoAllo on Nymeria is already in print**: 18.85 / 12.32 cm (arXiv 2606.08495; one similarity fit per sequence) and
+14.9 / 10.8 cm (arXiv 2611.01627; true head path, 828 clips of 8 s). steerv1: 13.1 / 6.9 cm on 3,663 held-out clips with
+UniEgoMotion's script. Different clips and fits: an anchor, not a row.
+
+**Two uses.** (i) A reconstruction comparison on ADT, as our own run of steerv1, EgoAllo and UniEgoMotion on the same
+windows, zero-shot: realistic; what each is given differs (EgoAllo: head only; ours: head and images; no sentences on
+ADT). (ii) ADT's apartment as a closed-loop test bed with exact geometry: possible, days of work, one home; its best
+part needs no loop: real frames and Meta's render from the same poses with exact depth, as a measure of what a render
+costs the model.
+
+**Plan, in order** (all on the workstation): (1) the printed rows next to ours, no download; (2) ADT's 10 s sample (500
+MB): steerv1 on it, a picture, a first number; (3) EgoAllo as released on that sample and on our Nymeria clips; (4) the
+34 single-person recordings (100 to 200 GB): the three models on the same windows; (5) optional, real frames against
+Meta's render; (6) optional, the apartment as a scene.
+
+### Reward fine-tuning (RL) for reaching named objects: a design to decide on (16 Dec 2026; a research agent's report, nothing trained)
+
+The owner's wish (ObjectNav by reward fine-tuning) and the list's "RL for image generation" (VGGRPO, arXiv 2603.26599:
+per prompt a group of samples, each scored against the group's mean, a penalty for leaving the pretrained model).
+
+**Scenes** (facts from the datasets' pages, read through a fetch tool):
+
+| set | what | labels | licence and size | drawn by our Habitat |
+|---|---|---|---|---|
+| HM3D with HM3D-Semantics v0.2 | 1,000 textured scans of real homes; 216 with object labels (145 train, 36 val, 35 test not public) | 142,646 objects; the standard ObjectNav episodes exist | academic use, access by a request to Matterport; train 27 + 8 GB, val 3.3 + 2 GB, a 10-scene part 0.6 GB | yes, not yet run here |
+| Matterport3D, Gibson | 90 and 572 buildings, more scan defects | partly | signed forms | yes |
+| ReplicaCAD | 84 artist-made variants of one flat | yes | CC BY, 123 MB | yes, but it is one of our test flats: kept out |
+| ProcTHOR, HSSD | 12,000 generated and 211 designed homes, synthetic, no holes | yes | gated; 18 and 12 GB | yes |
+| ScanNet++ v2 | 1,006 laser scans, mostly single rooms | per vertex | application, 132 GB | colours per vertex, like the office |
+
+Proposed: train on HM3D-Semantics train (125 scenes, 20 held back for tuning); never trained on: the 9 Replica test
+apartments (the headline test), HM3D-Semantics val (a second test) and the office scan. Until access is granted:
+Nymeria's maps and the 9 other Replica scenes.
+
+**What is trained, in order.**
+
+0. No training: of 8 drawn plans the one the map and the object's place favour. How many of 216 arrive is the ceiling
+   for re-weighting the model's own plans. (`blind_steer.py --choose 8 --by reward`, added 16 Dec.)
+1. A plan critic, no new data: a small head on the frozen model that reads a finished head path and predicts "a head
+   cannot be here" and the gain towards the object; labels from Nymeria's maps and the 9 non-test Replica scenes; test:
+   its pick among 8 in the test apartments.
+2. Reward fine-tuning per plan, no renderer in the loop: from a stored state draw 16 plans, score them on the map,
+   normalise each term within the group. Update, cheapest first: the ordinary loss weighted by advantage; the paper's
+   clipped ratio; gradients through the 4 sampling steps. Weights: low-rank adapters on a copy that draws only the head
+   path, the frozen original draws the body (they share one trunk, so training in place would change the body). Kept
+   human by a penalty on the distance to the frozen model, Nymeria batches mixed in, and a fixed panel of checks.
+3. Whole walks with the renderer, only if staying and searching remain open.
+
+**The reward**, from code that exists: progress (the drop of the walking distance to the object over the walked second);
+arrival (within 1 m at the end, standing, object in view); collision (frames of the first 3 s outside the free map, per
+metre walked so that standing wins nothing); search (floor newly in view until the object has been seen); a small cost
+per second. The whole-body measure is for scoring only.
+
+**Compute.** Measured: 216 walks of 8 s in 9 minutes on the workstation, one at a time. Per-plan training without a
+renderer: an estimated 30,000 to 70,000 groups of 16 per GPU hour, so it fits Viper's one-hour jobs. Rendering start
+states and all tests stay on the workstation; whether Habitat draws on Viper's AMD GPUs is not known.
+
+**Milestones proposed** (3 seeds; under 10 of 216 is noise): best of 8 by the reward, 80 or more arrive (now 44); the
+critic's pick, 25 or fewer into something (now 33; by the map 19) and 55 or more arrive; the tuned model in one draw, 80
+or more arrive, the box walked through in 70 or fewer of 142; object behind, 25 or more of 107 (now 3).
+
+### HumanML3D for turning around: counts and a reading (analysis, 16 Dec 2026; a research agent on the workstation's files, no model run)
+
+The list's item "maybe add HumanML3D for motions such as turning around". "Turned round": the head turns 120 degrees or
+more within 3 s (`replica/prompt_score.py`).
+
+**HumanML3D** (mirrored copies left out): turning-round wording (turn around, turn back, u-turn, 180, about-face) in 1,451
+of 38,466 captions, 1,027 of 13,340 motions; 986 of them do turn round, and 725 then go 1 m further. Cut into 5 s
+windows as the test counts: 2,810 windows that turn round within 3 s and then walk 1 m, 852 of them captioned so. No
+picture, no named place.
+
+**Nymeria** (the 39,130 training sentences with their head tracks): turning-round wording in 1,634 sentences (4 %); the head
+does turn round within 3 s in 932 of them (57 %), and in 599 it then goes 1 m further. Whatever the sentence says, 7,332
+windows (19 %) turn round within 3 s and 4,462 then walk on; 3,572 of the 7,332 say "turns left" or "right". So the
+motion is in Nymeria, with pictures; what is rare is the wording.
+
+**The first test, read again** (the stored walks of 15 Dec; 107 starts with X behind): 37 turn round within 3 s, but the
+other 70 turn 72 degrees in the median, and X comes within 40 degrees of the view direction in 62 of the 107 walks
+(base sentence: 21). Seven arrive mostly for lack of time: the turn is done at 2.1 s in the median, X is then 4.4 m away,
+and a walk covers 3.5 m in 8 s; of the 37, 28 end 0.5 m or more nearer to X. Yardstick: with the base sentence and X in
+the first view, 30 of 67 arrive in 8 s but 13 by 5 s. What does fall short is the turn rate, 35 % for the 57 % of
+Nymeria's own such sentences; and the view matters: 24 of 48 turn with X at 135 to 180 degrees, 13 of 59 at 90 to 135.
+
+**Why the three earlier attempts gave no gain** (from the notes above): HumanML3D without a picture and with the head path
+hidden made the pelvis slightly worse; with the head path given it was level; motions placed into recorded frames brought
+no gain. All three were with the earlier two-model chain, and none was scored on turning.
+
+**Reading.** Turning data is probably not what is missing. Cheapest first: (A) no training: "C turns around." alone; the
+sentence switched to "C walks towards the X." once the walker has turned 120 degrees; walks of 10 s; two more seeds.
+(B) Nymeria's own turn sentences shown five times as often, steerv1 continued for 20,000 steps, with a control. (C)
+HumanML3D turning motions without a picture, which needs a "no picture" input in `gray/steer.py` that does not exist:
+only if (B) shows a gain.
+

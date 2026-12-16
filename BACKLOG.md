@@ -53,10 +53,11 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       Open if wanted: all 216 starts with the question whether the expectation error marks the walks that end at a wall
       (the one case seen says yes), Nymeria with guidance (a 15-minute job on Viper), a library of real views as the
       sharper way to show a token.
-- [ ] **Our office as a scene** (supervisor's list, item 8; iReplica TUB_2OG, `data/ireplica/` on the workstation): scan and
-      three recordings downloaded 16 Dec; Habitat draws the scan from the recorded camera poses; the map of where one can
-      walk is built and agrees with the recorded paths (`office/`). Next: starts on the recorded walks, sentences for named places, steerv1 in
-      it with the same measures as in Replica, and the model's walk next to what the person did.
+- [x] **Our office as a scene** (supervisor's list, item 8; iReplica TUB_2OG, `office/`): scan and three recordings on the
+      workstation; map, named things (the dataset's 16 objects and the conference table) and 181 starts on the recorded
+      walks; steerv1 run with "walks towards the <thing>" (102 starts: 7 into something, 10 arrive, 0 of 49 with the thing
+      behind) and with "walks forward" (181: 12 into something). Open: the person's own goal as the sentence (needs their
+      moments labelled), the recording's real frames as first views, videos of the body in the scan, glass.
 - [x] **Text as one CLIP vector** (`head-v10`, 7 Dec): worse on the named object (46 against 61 %); the word pieces stay.
 - [x] **T5 word pieces** (`head-v11`, 7 Dec; features of all 169,561 sentences in Viper `t5/`): level with CLIP's, no gain.
 - [x] **steerv1 trained** (`gray/steer.py`, 8 Dec): head path from one frame level with head-v5 from one frame. DESIGN.md.

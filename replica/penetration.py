@@ -44,7 +44,11 @@ LOW, HIGH, DEEP = 0.15, 2.2, 0.10
 
 
 def vertices(name: str) -> np.ndarray:
-    """The scan's vertices (N, 3) in its own frame, z up (as render_set.vertices, which needs the Habitat environment to import)."""
+    """The scan's vertices (N, 3) in its own frame, z up (as render_set.vertices, which needs the Habitat environment to import).
+    A scene that is not Replica's keeps them as data/replica_hab/<name>.vertices.npy (the office: office/export_scene.py)."""
+    stored = DATA / "replica_hab" / f"{name}.vertices.npy"
+    if stored.exists():
+        return np.load(stored).astype(np.float64)
     with open(DATA / "replica" / name / "mesh.ply", "rb") as handle:
         count = 0
         while True:
