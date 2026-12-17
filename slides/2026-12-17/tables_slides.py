@@ -76,14 +76,14 @@ name = lambda ours: (lambda label, kind, tag: ours if kind else label)  # noqa: 
 t = T["recon"]
 a, force, primo = shown(t["blocks"][0], t["cols"]), shown(t["blocks"][1], t["cols"], drop=("EgoAllo",)), shown(t["blocks"][2], t["cols"])
 slide("t-recon", "Tables · reconstruction", "Reconstruction: the head path is given",
-      [table("Ego-Exo4D · UniEgoMotion paper’s clips", name("Ours, trained on Ego-Exo4D"), [("", a)], t["cols"], True, 1664, 380),
-       '<div class="pair">',
+      ['<div class="pair">',
        table("Ego-Exo4D · EgoForce paper", name("Ours, trained on Ego-Exo4D"), [("", force)], t["cols"], False, 960, 340),
        table("Nymeria · EgoPriMo paper", name("Ours"), [("", primo)], t["cols"], False, 664, 190),
        "</div>"],
-      LEGEND + " EgoForce’s table: whole sequences, head and wrist poses given; ours there is the row above, 8 s clips without wrists. EgoPriMo: MPJPE after one fit per sequence, on its own clips.",
-      "Metres; foot slide in mm per frame. Upper table: the UniEgoMotion paper’s Table 1 on its 4,405 Ego-Exo4D validation clips; ours is the same network trained on that data for two hours, no text, "
-      "scored by the paper’s script on the same clips. Lower left: the EgoForce paper’s Table 1 (EE4D-Motion at 10 fps), with its own UniEgoMotion row; it reconstructs only, so it is in this table alone. Lower right: the EgoPriMo paper’s Table I on its own "
+      "Pale green: the best number of a table; clips or rules are not the same as the paper’s. * retrained by that paper’s authors. EgoForce’s table: whole sequences, head and wrist poses given; "
+      "ours on UniEgoMotion’s 8 s clips, without wrists. EgoPriMo: MPJPE after one fit per sequence, on its own clips.",
+      "Metres. Not on the slide: the UniEgoMotion paper’s Table 1 on its 4,405 Ego-Exo4D validation clips (it is on the page); there ours, the same network trained on that data for two hours, no text, "
+      "scores MPJPE 0.093 for the paper’s 0.100 and FID 0.103 for 0.027. Left: the EgoForce paper’s Table 1 (EE4D-Motion at 10 fps), with its own UniEgoMotion row; it reconstructs only, so it is in this table alone. Right: the EgoPriMo paper’s Table I on its own "
       "Nymeria sequences; ours on our 3,663 held-out clips of 8 s. " + " ".join(t["notes"][1:]))
 
 # forecasting
