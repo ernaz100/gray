@@ -93,7 +93,7 @@ The paper scores the joint errors over the first 2 s that are predicted (2 to 4 
 | The same with V-JEPA 2 image features (`ee-v3`) | 0.193 | 0.069 | 0.294 ‡ | 11.48 § | 0.052 § | 0.851 | 0.074 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steerv1`'s model trained on these data, no text (`steer-ee-v1`), 20 steps and full noise | 0.184 | 0.069 | 0.297 ‡ | 9.01 | 0.035 | 0.858 | 0.057 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steer-ee-v1`, drawn as the planner draws | 0.154 | 0.060 | 0.242 ‡ | 5.25 | 0.040 | 0.868 | 0.176 | metric files, read 17 Dec (`uem_columns.py`) |
-| The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.196 | 0.076 | 0.323 ‡ | 9.13 | 0.038 | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
+| The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.196 | 0.076 | 0.323 ‡ | 9.13 | 0.038 | 0.830 | 0.063 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steer-ee-dino3`, drawn as the planner draws | 0.165 | 0.064 | 0.264 ‡ | 5.05 | 0.046 | 0.848 | 0.237 | metric files, read 17 Dec (`uem_columns.py`) |
 | A body that holds the pose it starts from (the recorded one) | 0.142 | 0.040 | 0.213 | 1.26 | 0.031 | 0.928 | 0.056 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steerv1`, `steerv2`, our EgoPriMo, as trained on Nymeria | not run on these clips: trained with sentences, which these clips do not have |  |  |  |  |  |  |  |
@@ -147,7 +147,7 @@ The paper scores the joint errors over the first 2 s and the other measures over
 | The same with V-JEPA 2 image features (`ee-v3`) | 0.203 | 0.071 | 0.305 ‡ | 11.45 § | 0.053 § | 0.817 | 0.076 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steerv1`'s model trained on these data, no text (`steer-ee-v1`), 20 steps and full noise | 0.216 | 0.072 | 0.328 ‡ | 9.03 | 0.037 | 0.822 | 0.061 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steer-ee-v1`, drawn as the planner draws | 0.179 | 0.062 | 0.268 ‡ | 3.39 | 0.042 | 0.824 | 0.326 | metric files, read 17 Dec (`uem_columns.py`) |
-| The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.250 | 0.079 | 0.368 ‡ | 8.91 | 0.041 | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
+| The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.250 | 0.079 | 0.368 ‡ | 8.91 | 0.041 | 0.781 | 0.071 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steer-ee-dino3`, drawn as the planner draws | 0.196 | 0.067 | 0.290 ‡ | 2.37 | 0.051 | 0.800 | 0.502 | metric files, read 17 Dec (`uem_columns.py`) |
 | A body that holds the pose it starts from (the recorded one) | 0.132 | 0.039 | 0.202 | 0.00 | 0.031 | 0.859 | 0.212 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steerv1`, `steerv2`, our EgoPriMo, as trained on Nymeria | not run on these clips: trained with sentences, which these clips do not have |  |  |  |  |  |  |  |
@@ -241,7 +241,7 @@ Our MPJPE is without a fit over the whole clip of up to 8 s; the paper does not 
 | The same with V-JEPA 2 image features (`ee-v3`) | 0.337 | 0.075 | 0.100 | 0.076 | 0.817 | 11.45 § | metric files, read 17 Dec (`uem_columns.py`) |
 | `steerv1`'s model trained on these data, no text (`steer-ee-v1`), 20 steps and full noise | 0.352 | 0.074 | 0.073 | 0.061 | 0.822 | 9.03 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steer-ee-v1`, drawn as the planner draws | 0.281 | 0.063 | 0.029 | 0.326 | 0.824 | 3.39 | metric files, read 17 Dec (`uem_columns.py`) |
-| The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.396 | 0.081 | 0.079 | being computed | being computed | 8.91 | metric files, read 17 Dec (`uem_columns.py`) |
+| The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.396 | 0.081 | 0.079 | 0.071 | 0.781 | 8.91 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steer-ee-dino3`, drawn as the planner draws | 0.299 | 0.068 | 0.017 | 0.502 | 0.800 | 2.37 | metric files, read 17 Dec (`uem_columns.py`) |
 | A body that holds the pose it starts from (the recorded one) | 0.249 | 0.054 | 0.133 | 0.212 | 0.859 | 0.00 |  |
 | `steerv1`, `steerv2`, the chain trained on Nymeria | not run on these clips: trained with sentences, which these clips do not have |  |  |  |  |  |  |

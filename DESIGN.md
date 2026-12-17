@@ -3937,10 +3937,16 @@ unless said, one sample per clip, one training per model.
   14205373, done 02:02): the public checkpoint, our Nymeria clips in its format, its own Ego-Exo4D statistics
   (`/ptmp/enazaren/uem/nymeria-ee4dstats`). The prediction files were copied to the workstation for the measures the
   cluster does not have.
-- Workstation, 02:07 to about 04:00: similarity, FID and the floor measures of those three folders on the GPU; on the CPU
-  the EgoPriMo paper's reconstruction measures for ten folders (`tables/egoprimo_table1.py`, which now takes a separate
-  file of recorded bodies and a clip list) and a reference row of a body that holds its starting pose
-  (`tables/stand_still.py`).
+- Workstation, 02:07 to 06:36: similarity, FID and the floor measures of those three folders; on the CPU the EgoPriMo
+  paper's reconstruction measures for ten folders (`tables/egoprimo_table1.py`, which now takes a separate file of
+  recorded bodies and a clip list) and a reference row of a body that holds its starting pose (`tables/stand_still.py`),
+  on Nymeria and on Ego-Exo4D.
+- What went wrong in the running, for the record: the similarity scorer and UniEgoMotion's metric script are bound by the
+  processor even on the GPU, and each takes every core unless told otherwise. My scoring batch held the shared GPU lock
+  from 02:15 to 03:30 where 40 minutes were planned, and four CPU runs started side by side between 03:20 and 04:27
+  slowed each other tenfold and the agents' GPU walks with them. From 04:27 they ran as two queues with 6 threads each.
+  The cost: of the held items' runs, four variant walks of the sentence chooser and five of the six box walks did not
+  get their turn before 06:30.
 - `tables/uem_columns.py` now gathers every number of our rows into `uem_columns.json` (metric files, forecasting over the
   seconds not given, similarity and FID, floor per clip, the EgoPriMo paper's measures); `tables/build_tables.py` reads the
   rows from it and no longer has them typed in. The rows as first written, with the average body shape, are kept in a group
@@ -4022,7 +4028,8 @@ by which definition ours scores 8.9 (table 4).
 - *The body shape* is worth half a centimetre: steerv1 13.1 → 12.6 cm (6.9 → 6.5 after the fit, head 7.1 → 6.4), steerv2
   13.4 → 13.2, our EgoPriMo 13.1 → 12.9.
 - *The sentence* is worth 17 cm to UniEgoMotion in generation (57.7 → 40.6, the same model with the sentence withheld and
-  given), 8 cm in forecasting (39.0 → 31.3) and 1.4 cm in reconstruction. Without it the model is where the retrained one
+  given), 8 cm in forecasting (39.0 → 31.3) and 1.4 cm in reconstruction; in similarity 0.674 → 0.787 in generation
+  and 0.739 → 0.809 in forecasting, with the FID nearly unchanged (0.046 → 0.034, 0.071 → 0.046). Without it the model is where the retrained one
   without text is (`uem-mix-v1`: 39.3 and 58.0), except in reconstruction, where the Nymeria-only model keeps the given
   head path (6.2 cm) and the mixed one does not (12.7 cm).
 - *The released model*, never trained on Nymeria: 23.4 cm in reconstruction (10.0 on its own Ego-Exo4D clips), and 46.5 cm
@@ -4135,13 +4142,11 @@ Joint error in cm, plain / after a fit per frame; FID and similarity as reconstr
 | `steer-ee-v1`, as the planner draws | 9.3 / 5.3 | 15.4 / 6.0 | 17.9 / 6.2 | 28.1 / 6.3 | 4.7 | 7.57 / 3.7 | 0.103 / 0.176 / 0.326 | 0.907 / 0.868 / 0.824 |
 | `steer-ee-v1`, 20 steps, full noise | 10.1 / 6.1 | 18.4 / 6.9 | 21.6 / 7.2 | 35.2 / 7.4 | 5.1 | 9.17 / 3.5 | 0.050 / 0.057 / 0.061 | 0.898 / 0.858 / 0.822 |
 | `steer-ee-dino3`, as the planner draws | 10.3 / 5.9 | 16.5 / 6.4 | 19.6 / 6.7 | 29.9 / 6.8 | 4.9 | 7.46 / 4.2 | 0.158 / 0.237 / 0.502 | 0.887 / 0.848 / 0.800 |
-| `steer-ee-dino3`, 20 steps, full noise | 11.2 / 6.9 | 19.6 / 7.6 | 25.0 / 7.9 | 39.6 / 8.1 | 5.2 | 9.17 / 3.6 | 0.056 / – / – | 0.873 / – / – |
+| `steer-ee-dino3`, 20 steps, full noise | 11.2 / 6.9 | 19.6 / 7.6 | 25.0 / 7.9 | 39.6 / 8.1 | 5.2 | 9.17 / 3.6 | 0.056 / 0.063 / 0.071 | 0.873 / 0.830 / 0.781 |
 | our earlier chain `ee-v2` | 10.4 / 6.1 | 19.6 / 7.1 | 21.8 / 7.3 | 35.1 / 7.6 | 6.2 | 11.72 / 5.2 | 0.070 / 0.075 / 0.079 | 0.889 / 0.847 / 0.812 |
 | our earlier chain `ee-v3` | 9.9 / 5.7 | 19.3 / 6.9 | 20.3 / 7.1 | 33.7 / 7.5 | 6.2 | 12.14 / 5.3 | 0.069 / 0.074 / 0.076 | 0.899 / 0.851 / 0.817 |
 | UniEgoMotion retrained (`uem-mix-v1`) | 17.2 / 6.4 | 26.0 / 8.0 | 26.5 / 7.9 | 46.7 / 8.4 | 14.6 | 5.34 / 5.7 | 0.049 / 0.083 / 0.080 | 0.886 / 0.818 / 0.787 |
 | a body that holds its starting pose (recorded; no model) |  | 14.2 / 4.0 | 13.2 / 3.9 | 24.9 / 5.4 |  |  | n/a / 0.056 / 0.212 | n/a / 0.928 / 0.859 |
-
-– : being computed when this was written.
 <!-- /ee17 -->
 
 **What it says.**
@@ -4155,8 +4160,8 @@ Joint error in cm, plain / after a fit per frame; FID and similarity as reconstr
   0.260. The earlier chains were at 11.7 and 5.2 cm (they stood 2 cm low with the average shape); the person's shape
   repairs the height, not the sliding.
 - DINOv3 of the pinhole view with its grid is no better here than UniEgoMotion's DINOv2 token: 10.3 for 9.3 in
-  reconstruction, 16.5 for 15.4, 19.6 for 17.9. One training each, so the difference of 1 cm is at the edge of what one
-  run shows; it is at least no gain.
+  reconstruction, 16.5 for 15.4, 19.6 for 17.9; FID with full noise 0.056 / 0.063 / 0.071 for 0.050 / 0.057 / 0.061. One training
+  each, so the difference of 1 cm is at the edge of what one run shows; it is at least no gain.
 - FID and similarity (reconstruction / forecasting / generation). With full noise: FID 0.050 / 0.057 / 0.061
   where UniEgoMotion prints 0.027 / 0.047 / 0.043, similarity 0.898 / 0.858 / 0.822 for its 0.918 / 0.849 / 0.817: behind on FID,
   behind on similarity in reconstruction and level in the other two. As the planner draws the FID is 0.103 / 0.176 /
