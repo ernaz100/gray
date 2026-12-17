@@ -232,7 +232,7 @@ p { margin:0; }
 <tr><th class="m" style="width:470px">Nymeria · EgoPriMo paper</th><th>MPJPE ↓</th><th>MPJPE-PA ↓</th><th>Foot slide ↓</th><th>Air ↓</th><th>Sem. sim. ↑</th><th>FID ↓</th></tr>
 <tr><td class="m">UniEgoMotion*</td><td>0.888</td><td>0.124</td><td>2.72</td><td>0.079</td><td>0.801</td><td>0.066</td></tr>
 <tr><td class="m">EgoPriMo</td><td>0.456</td><td>0.111</td><td class="top">1.24</td><td class="top">0.026</td><td class="top">0.860</td><td class="top">0.029</td></tr>
-<tr class="ours"><td class="m">Ours</td><td class="top">0.413</td><td class="top">0.078</td><td>2.46 †</td><td>0.109 †</td><td>0.819</td><td>0.278</td></tr>
+<tr class="ours"><td class="m">Ours</td><td class="top">0.413</td><td class="top">0.078</td><td>2.46</td><td>0.109</td><td>0.819</td><td>0.278</td></tr>
 </table>
 <p class="note">Green: the best of the rows shown, all on the same clips. Pale green: the best number where clips or rules are not the same. ‡ flat hands, not ranked. * retrained by that paper’s authors. For scale: a body that holds its pose scores MPJPE 0.142 in the upper table.</p>
 <aside>Metres. Upper table: the UniEgoMotion paper’s Table 2, errors over 2 to 4 s. Lower table: the EgoPriMo paper’s Table IV; ours over the 6 s that are not given. † floor per clip. EgoForce does not forecast. The EgoPriMo paper does not say how much it gives or which seconds it scores. Ours is drawn as the planner draws; with 20 steps and full noise its FID is 0.057 on Ego-Exo4D and 0.106 on Nymeria, its MPJPE 0.184 and 0.502. For scale: a body that holds the pose it has at 2 s scores MPJPE 0.142 on Ego-Exo4D and 0.442 on Nymeria.</aside>

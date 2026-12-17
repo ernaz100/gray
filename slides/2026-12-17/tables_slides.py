@@ -96,6 +96,9 @@ slide("t-fore", "Tables · forecasting", "Forecasting: the first 2 s are given",
       "Metres. Upper table: the UniEgoMotion paper’s Table 2, errors over 2 to 4 s. Lower table: the EgoPriMo paper’s Table IV; ours over the 6 s that are not given. † floor per clip. EgoForce does not forecast. "
       + " ".join(t["notes"][2:]))
 
+fore = OUT / "t-fore.html"  # the marks on foot slide and air are not explained on this slide: without them (the notes say what they were)
+fore.write_text(fore.read_text().replace(" †</td>", "</td>"))
+
 # generation: the EgoPriMo paper's table, errors over the whole clip (the UniEgoMotion paper's first-2-s table is on the page, not on the slide)
 t = T["gen"]
 b1, b2 = shown(t["blocks"][1], t["cols"]), shown(t["blocks"][2], t["cols"])
