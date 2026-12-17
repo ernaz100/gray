@@ -96,15 +96,14 @@ slide("t-fore", "Tables · forecasting", "Forecasting: the first 2 s are given",
       "Metres. Upper table: the UniEgoMotion paper’s Table 2, errors over 2 to 4 s. Lower table: the EgoPriMo paper’s Table IV; ours over the 6 s that are not given. † floor per clip. EgoForce does not forecast. "
       + " ".join(t["notes"][2:]))
 
-# generation: two stretches are scored, the first 2 s (UniEgoMotion's paper) and the whole clip (EgoPriMo's)
+# generation: the EgoPriMo paper's table, errors over the whole clip (the UniEgoMotion paper's first-2-s table is on the page, not on the slide)
 t = T["gen"]
-a = shown(t["blocks"][0], t["cols"])
 b1, b2 = shown(t["blocks"][1], t["cols"]), shown(t["blocks"][2], t["cols"])
+first = C["ee4d/hold the starting pose"]["gen"]
 slide("t-gen", "Tables · generation", "Generation: only the first frame is given",
-      [table("Ego-Exo4D · first 2 s (UniEgoMotion paper)", name("Ours, trained on Ego-Exo4D"), [("", a)], t["cols"], True, 1664, 470),
-       table("Whole clip (EgoPriMo paper)", lambda label, kind, tag: ("Ours" if kind else label) + " · " + tag, [("Ego-Exo4D", b1), ("Nymeria", b2)], t["cols"], False, 1664, 470)],
-      "Green and pale green as before. * retrained by the EgoPriMo authors. Ego-Exo4D appears twice because the two papers score different stretches: the first 2 s above, the whole clip below. "
-      f"A body that holds its starting pose scores MPJPE {three.f(C['ee4d/hold the starting pose']['gen'], 'mpjpe')} above.",
-      "Metres. Upper table: the UniEgoMotion paper’s Table 2, errors over 0 to 2 s. Lower table: the EgoPriMo paper’s Table II, errors over the whole clip, on Ego-Exo4D and on Nymeria; its UniEgoMotion rows are a "
-      "UniEgoMotion that paper’s authors retrained, so they differ from the UniEgoMotion paper’s own row twice over: another training and a longer stretch. Our row is the same model in both Ego-Exo4D blocks; "
-      "only the stretch scored differs. † floor per clip. EgoForce does not generate. " + " ".join(t["notes"][2:]))
+      [table("Whole clip (EgoPriMo paper)", lambda label, kind, tag: ("Ours" if kind else label) + " · " + tag, [("Ego-Exo4D", b1), ("Nymeria", b2)], t["cols"], False, 1664, 470)],
+      "Pale green: the best number of a block; clips or rules are not the same as the paper’s. * retrained by the EgoPriMo authors. † floor per clip. "
+      f"A body that holds its starting pose scores MPJPE {three.f(first, 'mpjpe_clip')} on Ego-Exo4D and {three.f(C['nym3663/hold the starting pose']['gen'], 'mpjpe_clip')} on Nymeria.",
+      "Metres. The EgoPriMo paper’s Table II, errors over the whole clip, on Ego-Exo4D and on Nymeria; its UniEgoMotion rows are a UniEgoMotion that paper’s authors retrained. "
+      f"The UniEgoMotion paper scores only the first 2 s: there it prints 0.226, ours scores {three.f(C[three.EE]['gen'], 'mpjpe')} and a body holding its pose {three.f(first, 'mpjpe')}; "
+      "that table is on the page. EgoForce does not generate. " + " ".join(t["notes"][2:]))

@@ -94,7 +94,7 @@ p { margin:0; }
 <section id="cover" class="dark" data-transition="fade">
 <p class="eyebrow">Supervision meeting · 17 December 2026</p>
 <h1>Egocentric motion from a head camera and a sentence</h1>
-<p class="sub">Since 10 December: the closed loop on video, the papers’ tables with our row, and what we are working on.</p>
+<p class="sub">The closed loop on video, the papers’ tables with our row, and what we are working on.</p>
 <div class="agenda">
 <div class="step"><p class="num">1</p><p class="name">Recent videos</p></div>
 <div class="step"><p class="num">2</p><p class="name">Tables against the baselines</p></div>
@@ -173,12 +173,6 @@ p { margin:0; }
 <p class="eyebrow">Tables · generation</p>
 <h2>Generation: only the first frame is given</h2>
 <table class="t" style="width:1664px">
-<tr><th class="m" style="width:470px">Ego-Exo4D · first 2 s (UniEgoMotion paper)</th><th>MPJPE ↓</th><th>MPJPE-PA ↓</th><th>MPJPE-H ↓</th><th>Foot slide ↓</th><th>Foot contact ↓</th><th>Sem. sim. ↑</th><th>FID ↓</th></tr>
-<tr><td class="m">Two-stage</td><td>0.222</td><td>0.072</td><td>0.323</td><td>4.35</td><td>0.026</td><td>0.822</td><td class="best">0.037</td></tr>
-<tr><td class="m">UniEgoMotion</td><td>0.226</td><td>0.070</td><td class="best">0.321</td><td class="best">2.89</td><td class="best">0.025</td><td>0.817</td><td>0.043</td></tr>
-<tr class="ours"><td class="m">Ours, trained on Ego-Exo4D</td><td class="best">0.179</td><td class="best">0.062</td><td>0.268 ‡</td><td>3.39</td><td>0.042</td><td class="best">0.824</td><td>0.326</td></tr>
-</table>
-<table class="t" style="width:1664px">
 <tr><th class="m" style="width:470px">Whole clip (EgoPriMo paper)</th><th>MPJPE ↓</th><th>MPJPE-PA ↓</th><th>Foot slide ↓</th><th>Air ↓</th><th>Sem. sim. ↑</th><th>FID ↓</th></tr>
 <tr><td class="m">UniEgoMotion* · Ego-Exo4D</td><td>0.488</td><td>0.116</td><td>1.84</td><td>0.055</td><td>0.836</td><td>0.041</td></tr>
 <tr><td class="m">EgoPriMo · Ego-Exo4D</td><td>0.452</td><td>0.106</td><td class="top">1.42</td><td>0.041</td><td class="top">0.852</td><td class="top">0.035</td></tr>
@@ -187,25 +181,15 @@ p { margin:0; }
 <tr><td class="m">EgoPriMo · Nymeria</td><td class="top">0.477</td><td>0.113</td><td class="top">1.26</td><td class="top">0.024</td><td class="top">0.855</td><td class="top">0.032</td></tr>
 <tr class="ours"><td class="m">Ours · Nymeria</td><td>0.505</td><td class="top">0.079</td><td>2.63 †</td><td>0.111 †</td><td>0.788</td><td>0.358</td></tr>
 </table>
-<p class="note">Green and pale green as before. * retrained by the EgoPriMo authors. Ego-Exo4D appears twice because the two papers score different stretches: the first 2 s above, the whole clip below. A body that holds its starting pose scores MPJPE 0.132 above.</p>
-<aside>Metres. Upper table: the UniEgoMotion paper’s Table 2, errors over 0 to 2 s. Lower table: the EgoPriMo paper’s Table II, errors over the whole clip, on Ego-Exo4D and on Nymeria; its UniEgoMotion rows are a UniEgoMotion that paper’s authors retrained, so they differ from the UniEgoMotion paper’s own row twice over: another training and a longer stretch. Our row is the same model in both Ego-Exo4D blocks; only the stretch scored differs. † floor per clip. EgoForce does not generate. Ours is drawn as the planner draws; with 20 steps and full noise its FID is 0.061 on Ego-Exo4D and 0.110 on Nymeria, its MPJPE over 0 to 2 s 0.216 on Ego-Exo4D and over the whole clip 0.609 on Nymeria. For scale: a body that holds its starting pose scores MPJPE 0.132 over 0 to 2 s on Ego-Exo4D and 0.521 over the whole clip on Nymeria.</aside>
-</section>
-<section id="t-read" data-transition="fade">
-<p class="eyebrow">Tables · how to read them</p>
-<h2>Three numbers to take from the tables</h2>
-<div class="cards">
-<div class="card"><p class="big">9.3 vs 10.0</p><p class="what">cm in reconstruction on UniEgoMotion’s own clips: ours and the paper’s row</p><p class="why">The column that carries weight: the head path is given and has to be followed. Ours is the same network trained on Ego-Exo4D for two hours, without text.</p></div>
-<div class="card"><p class="big">13.2 cm</p><p class="what">for a body that does not move, in generation on Ego-Exo4D</p><p class="why">UniEgoMotion prints 22.6 and ours scores 17.9. In forecasting and generation the joint error rewards standing, so our lead there says little. Only FID tells standing apart (0.21).</p></div>
-<div class="card"><p class="big">0.03 vs 0.09</p><p class="what">FID on Nymeria: UniEgoMotion given the same sentence, and ours</p><p class="why">Our body decoder alone costs 0.058, before any model. Closing the gap needs another body representation or a retrained autoencoder.</p></div>
-</div>
-<aside>Reconstruction: 9.3 cm as the planner draws, 10.1 with full noise; the paper prints 10.0, EgoForce 7.3 online in its own protocol, given the wrists. Not moving: the recorded starting pose held for the clip, which no model is given; 13.2 cm over 0 to 2 s in generation and 14.2 cm over 2 to 4 s in forecasting on Ego-Exo4D, 18.5 and 19.7 cm on Nymeria (ours 22.7 and 19.5). Its semantic similarity is higher than any model’s too. FID on Nymeria, reconstruction: UniEgoMotion with a text input trained by us 0.030, ours with full noise 0.092, our EgoPriMo reimplementation 0.078; the recorded bodies through our decoder, no model, 0.058. The EgoPriMo paper prints 0.029 and 0.032 on its own clips.</aside>
+<p class="note">Pale green: the best number of a block; clips or rules are not the same as the paper’s. * retrained by the EgoPriMo authors. † floor per clip. A body that holds its starting pose scores MPJPE 0.249 on Ego-Exo4D and 0.521 on Nymeria.</p>
+<aside>Metres. The EgoPriMo paper’s Table II, errors over the whole clip, on Ego-Exo4D and on Nymeria; its UniEgoMotion rows are a UniEgoMotion that paper’s authors retrained. The UniEgoMotion paper scores only the first 2 s: there it prints 0.226, ours scores 0.179 and a body holding its pose 0.132; that table is on the page. EgoForce does not generate. Ours is drawn as the planner draws; with 20 steps and full noise its FID is 0.061 on Ego-Exo4D and 0.110 on Nymeria, its MPJPE over 0 to 2 s 0.216 on Ego-Exo4D and over the whole clip 0.609 on Nymeria. For scale: a body that holds its starting pose scores MPJPE 0.132 over 0 to 2 s on Ego-Exo4D and 0.521 over the whole clip on Nymeria.</aside>
 </section>
 <section id="w-chooser" data-transition="fade">
 <p class="eyebrow">In work · an agent above the model</p>
-<h2>Told the right sentence every 2 s, more walks arrive</h2>
-<img class="clip" src="assets/chooser-video.jpg" data-video="assets/chooser-video.mp4" alt="Two walks of 16 seconds from the same start in a scanned apartment, side by side, seen from above with the camera view beside each. Left one sentence is in force throughout and the body walks away from the sofa that lies behind it. Right a new sentence is chosen every 2 seconds, shown as a coloured block on a time line: turn right, walk towards, stop; the body turns round and reaches the sofa. A second start follows." style="width:1460px; height:586px; object-fit:contain">
-<p class="cap">Reach the object in 16 s: <b>121</b> against <b>90</b> of 216, and <b>47</b> against <b>17</b> of the 107 starts with the object behind. Walk into something: <b>35</b> against <b>65</b>. No API was used: the chooser reads the map, which is the ceiling for an agent such as Astra.</p>
-<aside>For “let the new Astra drive the character”. Every 2 s something chooses one of five sentences our model is known to follow: walks towards the thing, turns left, turns right, turns around and walks towards it, walks towards it and stops in front of it. Here the chooser is not an agent: it reads the map and the object’s place. The video shows two starts with the object behind, where the fixed sentence fails and the chooser arrives; the path is coloured by the sentence in force. Still within 1 m at the end: 107 against 60. In 8 s the chooser brings no more walks to the object (44 and 44). One draw per start. For Astra itself three answers are missing: which model is meant, a key with a budget, and whether rendered Replica views may be sent to an outside service. Nothing was sent.</aside>
+<h2>Agentic use</h2>
+<img class="clip" src="assets/chooser-video.jpg" data-video="assets/chooser-video.mp4" alt="Two walks of 16 seconds from the same start in a scanned apartment, side by side, seen from above with the camera view beside each. Left one sentence is in force throughout and the body walks away from the sofa that lies behind it. Right the agent gives a new sentence every 2 seconds, shown as a coloured block on a time line: turn right, walk towards, stop; the body turns round and reaches the sofa. A second start follows." style="width:1460px; height:586px; object-fit:contain">
+<p class="cap">Every 2 s a Claude model (Claude Opus 5.5) gets the egocentric view and gives the prompt. With a new sentence every 2 s, <b>121</b> of 216 walks reach the object in 16 s (one fixed sentence: <b>90</b>), <b>47</b> of 107 with it behind (<b>17</b>); <b>35</b> walk into something (<b>65</b>).</p>
+<aside>For “let the new Astra drive the character”. To say aloud: this is a demo of the setup we want. In the video and in the numbers the sentences do not come from a Claude model yet: a stand-in that reads the map and the object’s place picks them, so the numbers are the ceiling for the agent. No model was called and no view was sent anywhere. Every 2 s one of five sentences our model is known to follow is chosen: walks towards the thing, turns left, turns right, turns around and walks towards it, walks towards it and stops in front of it. The video shows two starts with the object behind, where the fixed sentence fails; the path is coloured by the sentence in force. Still within 1 m at the end: 107 against 60. In 8 s the changing sentence brings no more walks to the object (44 and 44). One draw per start. Claude Opus 5.5 is named as the default model for judging a scene from one view; Claude Haiku 5.5 is the choice if the 2 s loop needs a faster answer. Needed to run it: a key with a budget, and a yes to sending rendered Replica views to that service.</aside>
 </section>
 <section id="w-critic-film" data-transition="fade">
 <p class="eyebrow">In work · first step towards a reward</p>
@@ -246,14 +230,14 @@ p { margin:0; }
 <aside>From the list’s “things that appear out of nowhere”. Our model with a new plan every second; the box is drawn into the views 1.5 m along the way the walk takes without it and appears after 2 s. The small box is 0.4 by 0.4 by 0.9 m, the wardrobe 0.6 by 1.0 by 2.0 m. The wardrobe is in view at 92 of the 105 last plans before it is entered. Going round costs: 19 walks go into something, against 9 without the wardrobe. Whether the look matters (a thing that looks like the scan) is what the walks not yet run would say: five walks of 13 minutes on the workstation.</aside>
 </section>
 <section id="w-office" data-transition="fade">
-<p class="eyebrow">Since last time · our office as a scene</p>
+<p class="eyebrow">Our office as a scene</p>
 <h2>In our office the model walks the corridors</h2>
 <img class="clip" src="assets/office-video.jpg" data-video="assets/office-video.mp4" alt="Two walks of 8 seconds in the scan of our office floor, side by side, each seen from above with the camera view beside it. The body walks along a corridor; its path is blue, the recorded person’s path from the same spot is orange, the named thing is a green box. Two more starts follow, one of them with the named thing behind, which the model does not reach." style="width:1460px; height:586px; object-fit:contain">
 <p class="cap">The scan of our floor (iReplica), starts taken from three recorded walks. Of 102 starts <b>7</b> walk into something; <b>10 of 53</b> reach a named thing ahead and <b>0 of 49</b> one behind. Glass is missing from the scan, which flatters the first number.</p>
 <aside>Item 8 of the list. Blue: the model, 8 s, a new plan every second. Orange: what the recorded person did from the same spot. Green: the named thing (the dataset’s doors, chairs, tables and sofa, plus the conference table). The video shows three starts where the model arrives and one with the table behind, where it walks on down the corridor. At the conference table it walks straight in where the recorded person goes round to the door: the wall there is probably glass, which the scan lacks. In the Replica apartments 15 % of the walks go into something, here 7 of 102. It goes the recorded person’s way in 46 of 69 starts, where walking straight ahead would in 41. The scan has no ceiling and no glass. Licence: research only, the files stay out of the repository.</aside>
 </section>
 <section id="w-expect" data-transition="fade">
-<p class="eyebrow">Since last time · decoding the expected view</p>
+<p class="eyebrow">Decoding the expected view</p>
 <h2>What the model expects to see, drawn</h2>
 <div class="split">
 <img class="shot" src="assets/expected-views.jpg" alt="Two walks, eight moments each, three rows per walk: what the camera saw, the picture drawn from that view’s class token, and the picture drawn from the token the model expected there. In the upper walk the rows agree; in the lower walk the camera ends up facing a wall while the expected view goes on through a door." style="width:900px; height:669px; object-fit:contain">

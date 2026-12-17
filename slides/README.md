@@ -4,9 +4,9 @@ One folder per meeting.
 
 | | |
 |---|---|
-| `2026-12-17/index.html` | the supervision meeting of 17 Dec 2026, 15 slides, in a browser: open the file. Right or space: next; left: back; `n`: speaker notes; `f`: full screen. The clips play while their slide is shown. Fonts load from Google Fonts when online. |
+| `2026-12-17/index.html` | the supervision meeting of 17 Dec 2026, 14 slides, in a browser: open the file. Right or space: next; left: back; `n`: speaker notes; `f`: full screen. The clips play while their slide is shown. Fonts load from Google Fonts when online. |
 | `2026-12-17/slides.pdf` | the same slides as pictures, one per page, without the clips |
-| `2026-12-17/assets/` | the clips (the closed loop in the Replica apartments, 11 Dec; the critic, the sentence chooser and the office, 17 Dec, by `replica/critic_film.py` and `replica/walk_film.py`) and the pictures. The office clip `office-video.mp4` is not in the repository (the scan's licence); its still is |
+| `2026-12-17/assets/` | the clips (the closed loop in the Replica apartments, 11 Dec; the critic, the sentence chooser and the office, 17 Dec, by `replica/critic_film.py` and `replica/walk_film.py`) and the pictures |
 | `2026-12-17/project/` | the deck's source as the slide editor keeps it: `deck.json` (title, order), `deck.css`, one `<section>` per slide in `slides/` |
 | `2026-12-17/tables_slides.py` | writes the three table slides from `tables/three.py` and `tables/uem_columns.json` |
 | `build.py` | makes `index.html` from a deck folder: `python3 slides/build.py slides/2026-12-17` |
