@@ -74,6 +74,18 @@ th { font: 500 11.5px var(--display); letter-spacing: 0.05em; text-transform: up
 td.n, th.n { text-align: right; white-space: nowrap; }
 tr.pick td { background: var(--mark); }
 tr.ref td { color: var(--ink-2); }
+table.cmp td, table.cmp th { padding: 8px 12px; }
+table.cmp td small { display: block; color: var(--ink-2); font-size: 12px; font-weight: 400; }
+table.cmp td:first-child, table.cmp th:first-child { position: sticky; left: 0; background: var(--surface); }
+table.cmp tr.ours td { background: color-mix(in srgb, var(--bar) 10%, var(--surface)); }
+table.cmp tr.ours td:first-child { font-weight: 600; box-shadow: inset 3px 0 0 var(--bar); }
+table.cmp tr.grp th { font: 500 11.5px var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); background: var(--bg); white-space: normal; position: static; }
+table.cmp b { font-weight: 700; }
+table.cmp th.c { text-align: center; border-left: 1px solid var(--line); } table.cmp .l { border-left: 1px solid var(--line); }
+table.cmp:not(.glance) th:first-child { width: 44%; }
+@media (max-width: 640px) { .scroll table.cmp { min-width: 0; } table.cmp td, table.cmp th { padding: 7px 4px; font-size: 12px; } table.cmp td:first-child, table.cmp th:first-child { padding-left: 10px; } table.cmp td small { display: none; } table.cmp td.n { white-space: nowrap; } .fold > summary { grid-template-columns: 1fr 16px; } .fold > summary span + span { display: none; } table.glance th.c { font-size: 10px; letter-spacing: 0; padding-inline: 2px; } table.glance th .w { display: none; } table.glance td.n, table.glance th.n { padding-inline: 3px; } table.glance td:first-child { padding-right: 2px; } table.glance col:first-child { width: 25% !important; } table.glance col + col { width: 12.5% !important; } }
+.chip { font: 500 11px var(--display); color: var(--surface); background: var(--accent); border-radius: 3px; padding: 1px 5px; margin-left: 6px; vertical-align: 1px; }
+.tray { display: flex; flex-direction: column; gap: 14px; padding: 14px; background: var(--bg); border-radius: 0 0 8px 8px; }
 .tag { font: 500 12px var(--display); white-space: nowrap; }
 .tag.good { color: var(--good); } .tag.flat { color: var(--flat); } .tag.run { color: var(--run); }
 .tag::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; }
@@ -469,8 +481,113 @@ table.tight td[colspan] { white-space: normal; color: var(--ink-2); }
 
 <section class="view" id="tables">
   <div><h1>Tables</h1>
-    <p class="sub">The result tables of the UniEgoMotion paper and of the EgoPriMo paper, with our rows under theirs. Our Nymeria rows are written with the recorded person's body shape since 17 Dec; the earlier rows are in the repository's <code>tables/tables.md</code>.</p></div>
+    <p class="sub">Ours against the baselines. The first table has the three tasks side by side; open a task for its own table. Blue rows are ours.</p></div>
 
+  <div class="panel">
+    <header><h2>At a glance: ours against the baselines in the three tasks</h2><span>joint error in cm and FID · lower is better</span></header>
+    <div class="scroll"><table class="cmp glance">
+      <colgroup><col style="width:31%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"><col style="width:11.5%"></colgroup>
+      <tr><th rowspan="2">Method</th><th class="c" colspan="2">Reconstruction</th><th class="c" colspan="2">Forecasting</th><th class="c" colspan="2">Generation</th></tr>
+      <tr><th class="n l"><span class="w">Error, </span>cm</th><th class="n">FID</th><th class="n l"><span class="w">Error, </span>cm</th><th class="n">FID</th><th class="n l"><span class="w">Error, </span>cm</th><th class="n">FID</th></tr>
+      <tr class="grp"><th colspan="7">Held-out Nymeria · 3,663 clips with a sentence, homes never seen</th></tr>
+      <tr class="ours"><td><code>steerv1</code> <span class="chip">ours</span></td><td class="n l"><b>12.6</b></td><td class="n">0.193</td><td class="n l"><b>19.5</b></td><td class="n">0.278</td><td class="n l"><b>22.7</b></td><td class="n">0.358</td></tr>
+      <tr class="ours"><td><code>steerv1</code>, full noise <span class="chip">ours</span></td><td class="n l">13.5</td><td class="n">0.092</td><td class="n l">23.2</td><td class="n">0.106</td><td class="n l">26.6</td><td class="n">0.110</td></tr>
+      <tr><td>EgoPriMo, our reimplementation</td><td class="n l">12.9</td><td class="n">0.078</td><td class="n l">23.1</td><td class="n">0.081</td><td class="n l">30.4</td><td class="n">0.087</td></tr>
+      <tr class="ref"><td>EgoPriMo, as its paper prints</td><td class="n l">17.6 a</td><td class="n"></td><td class="n l">45.6 b</td><td class="n">0.029</td><td class="n l">47.7 b</td><td class="n">0.032</td></tr>
+      <tr><td>UniEgoMotion given the same sentence</td><td class="n l">13.5</td><td class="n"><b>0.030</b></td><td class="n l">31.3</td><td class="n"><b>0.046</b></td><td class="n l">40.6</td><td class="n"><b>0.034</b></td></tr>
+      <tr><td>UniEgoMotion, no text</td><td class="n l">18.9</td><td class="n">0.057</td><td class="n l">39.3</td><td class="n">0.108</td><td class="n l">58.0</td><td class="n">0.089</td></tr>
+      <tr><td>UniEgoMotion as released</td><td class="n l">23.4</td><td class="n">0.345</td><td class="n l">43.2</td><td class="n">0.398</td><td class="n l">46.5</td><td class="n">0.441</td></tr>
+      <tr class="ref"><td>A body that holds its starting pose</td><td class="n l"></td><td class="n"></td><td class="n l">19.7</td><td class="n">0.090</td><td class="n l">18.5</td><td class="n">0.290</td></tr>
+      <tr class="grp"><th colspan="7">Ego-Exo4D · the UniEgoMotion paper's own 4,405 validation clips, no text</th></tr>
+      <tr class="ours"><td><code>steerv1</code>'s network trained on Ego-Exo4D <span class="chip">ours</span></td><td class="n l"><b>9.3</b></td><td class="n">0.103</td><td class="n l"><b>15.4</b></td><td class="n">0.176</td><td class="n l"><b>17.9</b></td><td class="n">0.326</td></tr>
+      <tr class="ours"><td>the same, full noise <span class="chip">ours</span></td><td class="n l">10.1</td><td class="n">0.050</td><td class="n l">18.4</td><td class="n">0.057</td><td class="n l">21.6</td><td class="n">0.061</td></tr>
+      <tr><td>UniEgoMotion, as its paper prints</td><td class="n l">10.0</td><td class="n"><b>0.027</b></td><td class="n l">20.6</td><td class="n"><b>0.047</b></td><td class="n l">22.6</td><td class="n"><b>0.043</b></td></tr>
+      <tr class="ref"><td>EgoForce, as its paper prints</td><td class="n l">7.3</td><td class="n"></td><td class="n l"></td><td class="n"></td><td class="n l"></td><td class="n"></td></tr>
+      <tr class="ref"><td>A body that holds its starting pose</td><td class="n l"></td><td class="n"></td><td class="n l">14.2</td><td class="n">0.056</td><td class="n l">13.2</td><td class="n">0.212</td></tr>
+    </table></div>
+    <p class="note">Error: mean joint error without any fit, over the whole clip (reconstruction), over 2 to 4 s (forecasting, the first 2 s given) and over 0 to 2 s (generation, the first frame given). Bold: the best of the rows scored on these clips. Grey rows are not to be ranked: printed for other clips or under other rules, or a reference. a: after one fit over the whole sequence. b: over that paper's own, longer stretch. EgoForce is given the wrists as well. Open a task below for the error after a fit, the similarity and the other baselines.</p>
+  </div>
+
+  <details class="panel fold">
+    <summary><span><h2>Reconstruction: every image and the whole head path are given</h2></span><span>joint error over the whole clip · lower is better, except similarity</span></summary>
+    <div class="pad"><p>Ours is ahead on joint error on both datasets. UniEgoMotion trained on the same data has the lower FID.</p></div>
+    <div class="scroll" style="border-top:1px solid var(--line)"><table class="cmp">
+      <tr><th>Method</th><th class="n">Joint error, cm</th><th class="n">After a fit, cm</th><th class="n">FID</th><th class="n">Similarity ↑</th></tr>
+      <tr class="grp"><th colspan="5">Held-out Nymeria · 3,663 clips with a sentence, homes never seen</th></tr>
+      <tr class="ours"><td><code>steerv1</code> <span class="chip">ours</span><small>as the planner draws: 4 steps, reduced noise</small></td><td class="n"><b>12.6</b></td><td class="n"><b>6.5</b></td><td class="n">0.193</td><td class="n">0.870</td></tr>
+      <tr class="ours"><td><code>steerv1</code>, full noise <span class="chip">ours</span><small>20 steps</small></td><td class="n">13.5</td><td class="n">7.1</td><td class="n">0.092</td><td class="n">0.876</td></tr>
+      <tr><td>EgoPriMo, our reimplementation<small>no code is released; the paper's own numbers are the next row</small></td><td class="n">12.9</td><td class="n">6.7</td><td class="n">0.078</td><td class="n">0.889</td></tr>
+      <tr class="ref"><td>EgoPriMo, as its paper prints<small>its own Nymeria clips, which are not published</small></td><td class="n">17.6 a</td><td class="n">7.5</td><td class="n"></td><td class="n"></td></tr>
+      <tr><td>UniEgoMotion given the same sentence<small>its code with a text input, trained by us on Nymeria</small></td><td class="n">13.5</td><td class="n">6.8</td><td class="n"><b>0.030</b></td><td class="n"><b>0.892</b></td></tr>
+      <tr><td>UniEgoMotion, no text<small>retrained by us on Nymeria and Ego-Exo4D</small></td><td class="n">18.9</td><td class="n">7.9</td><td class="n">0.057</td><td class="n">0.847</td></tr>
+      <tr><td>UniEgoMotion as released<small>never trained on Nymeria</small></td><td class="n">23.4</td><td class="n">9.6</td><td class="n">0.345</td><td class="n">0.753</td></tr>
+      <tr class="ref"><td>EgoAllo, as the EgoPriMo paper prints<small>that paper's clips; head path only</small></td><td class="n">18.9 a</td><td class="n">12.3</td><td class="n"></td><td class="n"></td></tr>
+      <tr class="grp"><th colspan="5">Ego-Exo4D · the UniEgoMotion paper's own 4,405 validation clips, no text</th></tr>
+      <tr class="ours"><td><code>steerv1</code>'s network trained on Ego-Exo4D <span class="chip">ours</span><small>as the planner draws; trained 17 Dec, no text</small></td><td class="n"><b>9.3</b></td><td class="n"><b>5.3</b></td><td class="n">0.103</td><td class="n">0.907</td></tr>
+      <tr class="ours"><td>the same, full noise <span class="chip">ours</span><small>20 steps</small></td><td class="n">10.1</td><td class="n">6.1</td><td class="n">0.050</td><td class="n">0.898</td></tr>
+      <tr><td>UniEgoMotion, as its paper prints<small>the released model scored here gives the same within 0.2 cm</small></td><td class="n">10.0</td><td class="n"><b>5.3</b></td><td class="n"><b>0.027</b></td><td class="n"><b>0.918</b></td></tr>
+      <tr><td>EgoAllo<small>as the UniEgoMotion paper prints</small></td><td class="n">16.3</td><td class="n">7.1</td><td class="n">0.043</td><td class="n">0.885</td></tr>
+      <tr><td>EgoEgo<small>as the UniEgoMotion paper prints</small></td><td class="n">13.0</td><td class="n">7.5</td><td class="n">0.068</td><td class="n">0.858</td></tr>
+      <tr><td>AvatarPoser<small>as the UniEgoMotion paper prints</small></td><td class="n">11.6</td><td class="n">6.8</td><td class="n">0.082</td><td class="n">0.872</td></tr>
+      <tr class="ref"><td>EgoForce, as its paper prints<small>online; given both wrists as well; scored over whole sequences. Offline: 4.2</small></td><td class="n">7.3</td><td class="n"></td><td class="n"></td><td class="n"></td></tr>
+    </table></div>
+    <p class="note">Bold: the best of the rows scored on these clips. Grey rows are printed for other clips or under other rules, or are a reference: not to be ranked. One sample per clip. a: after one fit over the whole sequence, which is how that paper defines the error. By that definition <code>steerv1</code> scores 8.9 cm on our clips.</p>
+  </details>
+
+  <details class="panel fold">
+    <summary><span><h2>Forecasting: the first 2 s are given</h2></span><span>joint error over the next 2 s (2 to 4 s) · lower is better, except similarity</span></summary>
+    <div class="pad"><p>Ours is ahead of every baseline on joint error. A body that does not move scores as well, so read the FID with it: UniEgoMotion's is lower.</p></div>
+    <div class="scroll" style="border-top:1px solid var(--line)"><table class="cmp">
+      <tr><th>Method</th><th class="n">Joint error, cm</th><th class="n">After a fit, cm</th><th class="n">FID</th><th class="n">Similarity ↑</th></tr>
+      <tr class="grp"><th colspan="5">Held-out Nymeria · 3,663 clips with a sentence, homes never seen</th></tr>
+      <tr class="ours"><td><code>steerv1</code> <span class="chip">ours</span><small>as the planner draws: 4 steps, reduced noise</small></td><td class="n"><b>19.5</b></td><td class="n"><b>7.4</b></td><td class="n">0.278</td><td class="n">0.819</td></tr>
+      <tr class="ours"><td><code>steerv1</code>, full noise <span class="chip">ours</span><small>20 steps</small></td><td class="n">23.2</td><td class="n">8.2</td><td class="n">0.106</td><td class="n">0.825</td></tr>
+      <tr><td>EgoPriMo, our reimplementation<small>no code is released; the paper's own numbers are the next row</small></td><td class="n">23.1</td><td class="n">8.1</td><td class="n">0.081</td><td class="n"><b>0.840</b></td></tr>
+      <tr class="ref"><td>EgoPriMo, as its paper prints<small>its own Nymeria clips, which are not published</small></td><td class="n">45.6 b</td><td class="n">11.1</td><td class="n">0.029</td><td class="n">0.860</td></tr>
+      <tr><td>UniEgoMotion given the same sentence<small>its code with a text input, trained by us on Nymeria</small></td><td class="n">31.3</td><td class="n">8.8</td><td class="n"><b>0.046</b></td><td class="n">0.809</td></tr>
+      <tr><td>UniEgoMotion, no text<small>retrained by us on Nymeria and Ego-Exo4D</small></td><td class="n">39.3</td><td class="n">10.6</td><td class="n">0.108</td><td class="n">0.724</td></tr>
+      <tr><td>UniEgoMotion as released<small>never trained on Nymeria</small></td><td class="n">43.2</td><td class="n">11.0</td><td class="n">0.398</td><td class="n">0.680</td></tr>
+      <tr class="ref"><td>A body that holds its starting pose<small>the recorded pose, which no model is given: a reference, not a method</small></td><td class="n">19.7</td><td class="n">4.6</td><td class="n">0.090</td><td class="n">0.899</td></tr>
+      <tr class="grp"><th colspan="5">Ego-Exo4D · the UniEgoMotion paper's own 4,405 validation clips, no text</th></tr>
+      <tr class="ours"><td><code>steerv1</code>'s network trained on Ego-Exo4D <span class="chip">ours</span><small>as the planner draws; trained 17 Dec, no text</small></td><td class="n"><b>15.4</b></td><td class="n"><b>6.0</b></td><td class="n">0.176</td><td class="n"><b>0.868</b></td></tr>
+      <tr class="ours"><td>the same, full noise <span class="chip">ours</span><small>20 steps</small></td><td class="n">18.4</td><td class="n">6.9</td><td class="n">0.057</td><td class="n">0.858</td></tr>
+      <tr><td>UniEgoMotion, as its paper prints<small>the released model scored here gives the same within 0.2 cm</small></td><td class="n">20.6</td><td class="n">7.1</td><td class="n">0.047</td><td class="n">0.849</td></tr>
+      <tr><td>Two-stage baseline<small>as the UniEgoMotion paper prints</small></td><td class="n">25.3</td><td class="n">7.2</td><td class="n"><b>0.038</b></td><td class="n">0.850</td></tr>
+      <tr><td>LSTM<small>as the UniEgoMotion paper prints</small></td><td class="n">23.8</td><td class="n">6.6</td><td class="n">0.058</td><td class="n">0.849</td></tr>
+      <tr class="ref"><td>A body that holds its starting pose<small>the recorded pose, which no model is given: a reference, not a method</small></td><td class="n">14.2</td><td class="n">4.0</td><td class="n">0.056</td><td class="n">0.928</td></tr>
+    </table></div>
+    <p class="note">Bold: the best of the rows scored on these clips. Grey rows are printed for other clips or under other rules, or are a reference: not to be ranked. One sample per clip. b: over the paper's own, longer stretch, which it does not state. Over the 6 s not given <code>steerv1</code> scores 41.3 cm.</p>
+  </details>
+
+  <details class="panel fold">
+    <summary><span><h2>Generation: only the first frame is given</h2></span><span>joint error over the first 2 s · lower is better, except similarity</span></summary>
+    <div class="pad"><p>Ours is ahead of every baseline on joint error. A body that does not move scores lower still, so read the FID with it: UniEgoMotion's is lower.</p></div>
+    <div class="scroll" style="border-top:1px solid var(--line)"><table class="cmp">
+      <tr><th>Method</th><th class="n">Joint error, cm</th><th class="n">After a fit, cm</th><th class="n">FID</th><th class="n">Similarity ↑</th></tr>
+      <tr class="grp"><th colspan="5">Held-out Nymeria · 3,663 clips with a sentence, homes never seen</th></tr>
+      <tr class="ours"><td><code>steerv1</code> <span class="chip">ours</span><small>as the planner draws: 4 steps, reduced noise</small></td><td class="n"><b>22.7</b></td><td class="n"><b>7.6</b></td><td class="n">0.358</td><td class="n">0.788</td></tr>
+      <tr class="ours"><td><code>steerv1</code>, full noise <span class="chip">ours</span><small>20 steps</small></td><td class="n">26.6</td><td class="n">8.5</td><td class="n">0.110</td><td class="n">0.797</td></tr>
+      <tr><td>EgoPriMo, our reimplementation<small>no code is released; the paper's own numbers are the next row</small></td><td class="n">30.4</td><td class="n">8.7</td><td class="n">0.087</td><td class="n"><b>0.805</b></td></tr>
+      <tr class="ref"><td>EgoPriMo, as its paper prints<small>its own Nymeria clips, which are not published</small></td><td class="n">47.7 b</td><td class="n">11.3</td><td class="n">0.032</td><td class="n">0.855</td></tr>
+      <tr><td>UniEgoMotion given the same sentence<small>its code with a text input, trained by us on Nymeria</small></td><td class="n">40.6</td><td class="n">8.9</td><td class="n"><b>0.034</b></td><td class="n">0.787</td></tr>
+      <tr><td>UniEgoMotion, no text<small>retrained by us on Nymeria and Ego-Exo4D</small></td><td class="n">58.0</td><td class="n">10.9</td><td class="n">0.089</td><td class="n">0.667</td></tr>
+      <tr><td>UniEgoMotion as released<small>never trained on Nymeria</small></td><td class="n">46.5</td><td class="n">10.7</td><td class="n">0.441</td><td class="n">0.634</td></tr>
+      <tr class="ref"><td>A body that holds its starting pose<small>the recorded pose, which no model is given: a reference, not a method</small></td><td class="n">18.5</td><td class="n">4.4</td><td class="n">0.290</td><td class="n">0.824</td></tr>
+      <tr class="grp"><th colspan="5">Ego-Exo4D · the UniEgoMotion paper's own 4,405 validation clips, no text</th></tr>
+      <tr class="ours"><td><code>steerv1</code>'s network trained on Ego-Exo4D <span class="chip">ours</span><small>as the planner draws; trained 17 Dec, no text</small></td><td class="n"><b>17.9</b></td><td class="n"><b>6.2</b></td><td class="n">0.326</td><td class="n"><b>0.824</b></td></tr>
+      <tr class="ours"><td>the same, full noise <span class="chip">ours</span><small>20 steps</small></td><td class="n">21.6</td><td class="n">7.2</td><td class="n">0.061</td><td class="n">0.822</td></tr>
+      <tr><td>UniEgoMotion, as its paper prints<small>the released model scored here gives the same within 0.2 cm</small></td><td class="n">22.6</td><td class="n">7.0</td><td class="n">0.043</td><td class="n">0.817</td></tr>
+      <tr><td>Two-stage baseline<small>as the UniEgoMotion paper prints</small></td><td class="n">22.2</td><td class="n">7.2</td><td class="n"><b>0.037</b></td><td class="n">0.822</td></tr>
+      <tr><td>LSTM<small>as the UniEgoMotion paper prints</small></td><td class="n">21.6</td><td class="n">6.7</td><td class="n">0.090</td><td class="n">0.809</td></tr>
+      <tr class="ref"><td>EgoPriMo, as its paper prints</td><td class="n">45.2 b</td><td class="n">10.6</td><td class="n">0.035</td><td class="n">0.852</td></tr>
+      <tr class="ref"><td>A body that holds its starting pose<small>the recorded pose, which no model is given: a reference, not a method</small></td><td class="n">13.2</td><td class="n">3.9</td><td class="n">0.212</td><td class="n">0.859</td></tr>
+    </table></div>
+    <p class="note">Bold: the best of the rows scored on these clips. Grey rows are printed for other clips or under other rules, or are a reference: not to be ranked. One sample per clip. b: over the whole clip. Over the whole 8 s <code>steerv1</code> scores 50.5 cm on Nymeria and the network trained on Ego-Exo4D 28.1 cm there.</p>
+  </details>
+
+  <details class="panel fold">
+    <summary><span><h2>Every row and column, in the two papers' layouts</h2></span><span>8 tables: head and hand errors, foot measures, the EgoPriMo paper's own measures, the closed loop</span></summary>
+    <div class="tray">
 <!-- Comparison tables in the layout of the two papers; built 16 Dec 2026. Markup as in the view "Results" of the page: panel, header, pad, scroll table, details.more.foot with .in spans. -->
   <div class="panel">
     <header><h2>Reconstruction, in the layout of the UniEgoMotion paper (its Table 1)</h2><span>given every image and the whole head path · metres · lower is better, except Semantic Sim.</span></header>
@@ -778,6 +895,8 @@ table.tight td[colspan] { white-space: normal; color: var(--ink-2); }
       <span><b>Not comparable:</b> UniEgoMotion is never told the object and hardly moves, so its low count is not safety. Views are renders, which every model reads worse than real frames. One draw per start: differences under about 5 to 10 starts are not findings.</span>
     </div></details>
   </div>
+    </div>
+  </details>
 </section>
 
 <section class="view" id="data">

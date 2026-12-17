@@ -556,4 +556,7 @@ def to_html() -> str:
 if __name__ == "__main__":
     (OUT / "tables.md").write_text(to_md())
     (OUT / "tables_full.html").write_text(to_html())  # with the source of every row; for_page.py makes the page's shorter tables.html
+    import compact  # ours against the baselines, one short table per task
+
+    (OUT / "summary.md").write_text(compact.to_md(C))
     print("wrote", OUT / "tables.md", "and", OUT / "tables_full.html")

@@ -2,10 +2,11 @@
 
 Assembled 16 and 17 Dec 2026 for the project meeting of 17 Dec: the tables of the UniEgoMotion paper (arXiv 2508.01126, Tables 1
 and 2) and of the EgoPriMo paper (arXiv 2606.08495, Tables I, II and IV), their printed rows, and our rows with the same
-measures. `tables.md` has every number with its source; `tables.html` is the page's version.
+measures. `summary.md` is the short version, one table per task; `tables.md` has every number with its source; `tables.html` is the page's version of those.
 
 | file | what it does |
 |---|---|
+| `compact.py` | the short tables, ours against the baselines, one per task and four numbers a row (`summary.md`; the page's view "Tables" shows them first) |
 | `build_tables.py` | writes `tables.md` and `tables.html` from the numbers below and from the notes |
 | `read_metrics.py` | reads the stored metric files of UniEgoMotion's scorer |
 | `uem_columns.py` | gathers every number of our rows into `uem_columns.json`, which `build_tables.py` reads: the stored metric files of UniEgoMotion's scorer, forecasting over the seconds not given, and the results of `semantic.py`, `foot_floor.py` and `egoprimo_table1.py` (17 Dec) |

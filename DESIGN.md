@@ -4093,6 +4093,11 @@ body from the camera instead (the head joint where the camera pose puts it, one 
 help: joint error 5.3 → 5.6 cm on 400 clips, pelvis still 3.6 cm off. So it is the decoder's own height error, part of the
 0.058, not an offset of the export.
 
+**The short form** (asked by the owner on 17 Dec: "way too much; our numbers clearly against the baselines for different
+tasks"). `tables/compact.py` writes `tables/summary.md` and the top of the page's view "Tables": one table with joint error
+and FID of the three tasks side by side, ours marked, for Nymeria and for Ego-Exo4D; then one table per task with the
+error after a fit, the similarity and the other printed baselines; the papers' full layouts are folded under them.
+
 **What the tables now hold, and what they do not.** Every measure of both papers for our rows on Nymeria, in both
 samplings, with the person's shape; UniEgoMotion as released, retrained without text and with a sentence (given and
 withheld) on the same clips; the earlier chain. On Ego-Exo4D: UniEgoMotion as released, `uem-mix-v1`, `ee-v2`, `ee-v3`
