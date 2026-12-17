@@ -229,37 +229,12 @@ p { margin:0; }
 <p class="cap">The picture shows, per start: no box, the small box, the wardrobe, a box in the scan’s own look, a box beside the way. The last two are built and placed but not walked yet.</p>
 <aside>From the list’s “things that appear out of nowhere”. Our model with a new plan every second; the box is drawn into the views 1.5 m along the way the walk takes without it and appears after 2 s. The small box is 0.4 by 0.4 by 0.9 m, the wardrobe 0.6 by 1.0 by 2.0 m. The wardrobe is in view at 92 of the 105 last plans before it is entered. Going round costs: 19 walks go into something, against 9 without the wardrobe. Whether the look matters (a thing that looks like the scan) is what the walks not yet run would say: five walks of 13 minutes on the workstation.</aside>
 </section>
-<section id="w-office" data-transition="fade">
-<p class="eyebrow">Our office as a scene</p>
-<h2>In our office the model walks the corridors</h2>
-<img class="clip" src="assets/office-video.jpg" data-video="assets/office-video.mp4" alt="Two walks of 8 seconds in the scan of our office floor, side by side, each seen from above with the camera view beside it. The body walks along a corridor; its path is blue, the recorded person’s path from the same spot is orange, the named thing is a green box. Two more starts follow, one of them with the named thing behind, which the model does not reach." style="width:1460px; height:586px; object-fit:contain">
-<p class="cap">The scan of our floor (iReplica), starts taken from three recorded walks. Of 102 starts <b>7</b> walk into something; <b>10 of 53</b> reach a named thing ahead and <b>0 of 49</b> one behind. Glass is missing from the scan, which flatters the first number.</p>
-<aside>Item 8 of the list. Blue: the model, 8 s, a new plan every second. Orange: what the recorded person did from the same spot. Green: the named thing (the dataset’s doors, chairs, tables and sofa, plus the conference table). The video shows three starts where the model arrives and one with the table behind, where it walks on down the corridor. At the conference table it walks straight in where the recorded person goes round to the door: the wall there is probably glass, which the scan lacks. In the Replica apartments 15 % of the walks go into something, here 7 of 102. It goes the recorded person’s way in 46 of 69 starts, where walking straight ahead would in 41. The scan has no ceiling and no glass. Licence: research only, the files stay out of the repository.</aside>
-</section>
 <section id="w-expect" data-transition="fade">
 <p class="eyebrow">Decoding the expected view</p>
 <h2>What the model expects to see, drawn</h2>
-<div class="split">
-<img class="shot" src="assets/expected-views.jpg" alt="Two walks, eight moments each, three rows per walk: what the camera saw, the picture drawn from that view’s class token, and the picture drawn from the token the model expected there. In the upper walk the rows agree; in the lower walk the camera ends up facing a wall while the expected view goes on through a door." style="width:900px; height:669px; object-fit:contain">
-<div class="facts">
-<div class="fact"><p class="big">59 %</p><p class="why">of 512 unseen Replica views are picked out by the picture drawn from their class token: the room and the big things, not the particular objects</p></div>
-<div class="fact"><p class="big">4 of 6</p><p class="why">walks: the expected views show the camera’s kind of room</p></div>
-<div class="fact"><p class="big">0.8 to 1.4</p><p class="why">mismatch where the camera ends up at a wall and the expectation walks on; 0.2 to 0.6 in a walk that goes well</p></div>
-</div>
-</div>
-<aside>The supervisor’s “DINO decoding”. A generator of the 224 px view given only DINOv3’s class token (after RCDM; 59 million weights, flow matching, 300,000 steps, 17 hours on Viper), trained on Nymeria and Replica views with the nine test apartments kept out. Per walk, top to bottom: the camera’s view, the picture drawn from its token, the picture drawn from the token the model expected. From the third second of a plan the expected token no longer tells its frame from the one a second away (48 %, chance 50).</aside>
-</section>
-<section id="open">
-<p class="eyebrow">Next · what needs a decision</p>
-<h2>Four answers would unblock the next steps</h2>
-<div class="asks">
-<div class="ask"><p class="topic">Astra</p><p class="q">Which model is meant? A key with a budget cap. May rendered Replica views be sent to that API?</p></div>
-<div class="ask"><p class="topic">EgoForce</p><p class="q">Wrists as an input, or stay without? Its clips or UniEgoMotion’s? Ask the authors for split and scoring script?</p></div>
-<div class="ask"><p class="topic">Reward tuning</p><p class="q">Training scenes: Habitat-Matterport (access request, academic licence) or only what we have? Is that licence fine for the weights?</p></div>
-<div class="ask"><p class="topic">Aria Digital Twin</p><p class="q">Running EgoAllo and ours there needs the dataset’s licence and the SMPL-H registration accepted.</p></div>
-</div>
-<p class="next"><b>Next on our side:</b> the body decoder, whose FID floor is 0.058; a measure that does not reward standing; the walks that did not get their turn (five box walks, four variants of the sentence chooser); UniEgoMotion with a sentence in the apartments.</p>
-<aside>Astra: the request is built and written to disk; nothing is sent without a flag and a key. EgoForce prints 7.3 cm online in its own protocol, given both wrists; ours scores 9.3 cm without them in UniEgoMotion’s protocol. Reward: the critic is step 1; step 2 is tuning the head path against it on Viper. Aria Digital Twin: only printed numbers so far (EgoAllo 15.5 to 17.4 cm, UniEgoMotion as released 14.2 cm).</aside>
+<img class="clip" src="assets/expected-video.jpg" data-video="assets/expected-video.mp4" alt="Two walks of 8 seconds, one after the other. Three pictures side by side, frame by frame: what the camera saw, the picture drawn from that view’s class token, and the picture drawn from the token the model expected there. Below them a line of the mismatch between expected and seen view, with the moments a new plan is made. In the first walk the three pictures agree: a living room with a sofa. In the second the camera ends up facing a wall while the expected view shows an open refrigerator, and the mismatch rises above 1." style="width:1460px; height:586px; object-fit:contain">
+<p class="cap">A decoder draws the view the model expects at each frame of its plan. In <b>4 of 6</b> walks it is the camera’s kind of room. In the second walk the camera ends at a wall and the expectation walks on: mismatch <b>0.8 to 1.4</b>, against <b>0.2 to 0.6</b> in the first.</p>
+<aside>The supervisor’s “DINO decoding”. A generator of the 224 px view given only DINOv3’s class token (after RCDM; 59 million weights, flow matching, 300,000 steps, 17 hours on Viper), trained on Nymeria and Replica views with the nine test apartments kept out. Left to right: the camera’s view, the picture drawn from its token (what the decoder can show of a view at all), the picture drawn from the token the model expected. Every picture of a walk is drawn from the same noise, so what changes is the token alone. In these two walks a new plan is made every 3 s; the mismatch grows with the plan’s age. 59 % of 512 unseen Replica views are picked out by the picture drawn from their token: the room and the big things, not the particular objects. From the third second of a plan the expected token no longer tells its frame from the one a second away (48 %, chance 50).</aside>
 </section>
 </div>
 <div id="count"></div>

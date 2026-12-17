@@ -4400,3 +4400,10 @@ conference table where the person goes round to the door; the wall there is prob
 
 Files: `local/data/tables-egoforce/result.json`; `local/replica_env/runs/critic_film/`, `runs/agent/videos/`,
 `runs/office/videos/`; the clips on the slides are in `slides/2026-12-17/assets/`.
+
+**The expected view as a video** (17 Dec, `replica/view_film.py`, on the stored views of 16 Dec's `blind_steer.py --views`
+run; no new walk). Per walked frame: the camera's picture, the picture drawn from its token, the picture drawn from the
+token the plan expected, all of a walk from one noise (view_show.py drew each frame from its own), and the mismatch
+under them. Starts 0 and 1: by second 0.33 0.44 0.56 0.28 0.32 0.36 0.21 0.31 and 0.29 0.48 0.61 0.37 0.90 1.37 0.81
+1.16, the numbers of 16 Dec. In start 1 the camera faces a wall from second 4 on while the drawn expectation is an open
+refrigerator, the thing the sentence names. Videos: `local/replica_env/runs/views/videos/expected-<start>.mp4`.
