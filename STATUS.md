@@ -286,6 +286,9 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   up at a wall and the expectation walks on through the door (error 0.8 to 1.4 there, 0.2 to 0.4 in a walk that goes well;
   one walk, not a count). From the third second of a plan the expected token no longer tells its frame from the one a
   second away (48 %, chance 50; 79 % in the first second).
+- **A wardrobe in the way** (17 Dec, `replica/box_kind.py`; one of six queued walks ran): a thing of 0.6 x 1.0 x 2.0 m
+  appearing 1.5 m ahead, 37 % of the view, is walked through in 105 of 142 starts (the small box: 136); 21 walks go round
+  it. A box in the scan's own look and one beside the way are built and placed, not walked yet.
 - **Cheaper scans and a box in the way** (15 Dec, `replica/scan.py`, 216 starts, steerv1 looking again every second): blurred
   textures give more collisions (46 to 60 for 33) at the same arrivals; holes in the scan make it walk less and arrive less
   (19 to 25 for 44); colours per vertex cost little. A cardboard box drawn into the way is walked through whether it appears

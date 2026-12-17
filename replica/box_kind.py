@@ -4,6 +4,7 @@
     env/bin/python box_kind.py --out runs/boxkind --views      # GPU: the box in the picture and the free distance read off the view, where plans are made
     env/bin/python box_kind.py --out runs/boxkind --picture    # GPU: per kind one start: the view with the box, and the walks seen from above
     env/bin/python box_kind.py --out runs/boxkind --sheet      # GPU, before any run: a few starts, the view at 2 s with each kind of box, to look at
+    env/bin/python box_kind.py --out runs/boxkind --picture --from-sheet    # CPU: the pictures from that sheet's views and the walks that were run
 
 The walks are blind_steer.py's with --box 1.5:30 [--box-always] and one of
 
@@ -243,8 +244,109 @@ def views(args) -> None:
     (args.out / "box_kind_views.json").write_text(json.dumps({"runs": result, "rows": rows}, indent=1))
 
 
-def picture(args) -> None:
+def from_above(scene: Scene, box: Box, paths: list[np.ndarray], names: tuple, mark: np.ndarray, note: str = ""):
+    """The walks seen from above on the map of where a head may be: a window of 448 pixels around them, the box's footprint, a ring where the view is from."""
     from PIL import Image, ImageDraw
+
+    every = np.concatenate(paths + [box.corners()])
+    low, high = every.min(0), every.max(0)
+    side = max(float((high - low).max()) + 1.6, 4.0)
+    corner = (low + high) / 2 - side / 2
+    cols, rows = np.meshgrid(np.arange(448), np.arange(448))
+    where = corner + np.stack([cols + 0.5, 447.5 - rows], axis=-1) * side / 448  # the scan's y upwards
+    cell = np.floor((where - scene.origin) / scene.cell).astype(int)
+    inside = (cell[..., 1] >= 0) & (cell[..., 1] < scene.free.shape[0]) & (cell[..., 0] >= 0) & (cell[..., 0] < scene.free.shape[1])
+    free = np.zeros((448, 448), dtype=bool)
+    free[inside] = scene.free[cell[..., 1][inside], cell[..., 0][inside]]
+    above = Image.fromarray(np.where(free[..., None], np.array([244, 243, 239], np.uint8), np.array([150, 148, 142], np.uint8)).astype(np.uint8))
+    draw = ImageDraw.Draw(above)
+    to_px = lambda q: [tuple(((p - corner) * 448 / side * np.array([1, -1]) + np.array([0, 448])).tolist()) for p in np.atleast_2d(q)]  # noqa: E731
+    c, s = math.cos(box.yaw), math.sin(box.yaw)
+    outline = [box.centre + np.array([c * a - s * b, s * a + c * b]) for a, b in ((-box.size[0] / 2, -box.size[1] / 2), (box.size[0] / 2, -box.size[1] / 2), (box.size[0] / 2, box.size[1] / 2), (-box.size[0] / 2, box.size[1] / 2))]
+    draw.polygon(to_px(np.array(outline)), fill=(176, 120, 60), outline=(90, 60, 30))
+    colours = [(40, 90, 170), (200, 40, 40), (230, 140, 20)]
+    for path, colour in zip(paths, colours):
+        draw.line(to_px(path), fill=colour, width=3)
+    x0, y0 = to_px(paths[0][0])[0]
+    draw.ellipse([x0 - 5, y0 - 5, x0 + 5, y0 + 5], fill=(20, 20, 20))
+    x1, y1 = to_px(mark)[0]
+    draw.ellipse([x1 - 4, y1 - 4, x1 + 4, y1 + 4], outline=(200, 40, 40), width=2)
+    lines = list(zip(names, colours[: len(paths)])) + ([(note, None)] if note else [])
+    for n, (text, colour) in enumerate(lines):
+        if colour is not None:
+            draw.rectangle([8, 8 + 16 * n, 20, 18 + 16 * n], fill=colour)
+        draw.text((26 if colour is not None else 8, 6 + 16 * n), text, fill=(20, 20, 20))
+    draw.line([(448 - 20 - 448 / side, 436), (448 - 20, 436)], fill=(20, 20, 20), width=2)
+    draw.text((448 - 20 - 448 / side, 420), "1 m", fill=(20, 20, 20))
+    return above
+
+
+def save_small(sheet, name: str, folders: list) -> None:
+    """A JPEG under 190 kB into each folder."""
+    for folder in folders:
+        quality = 86
+        while True:
+            sheet.save(folder / name, quality=quality)
+            if (folder / name).stat().st_size < 190_000 or quality <= 50:
+                break
+            quality -= 6
+
+
+def placed(args, i: int, scene: Scene, stored, clean: np.ndarray) -> dict:
+    """The kinds of box at start ``i``, placed as blind_steer.py places them (seed 0): kind -> (box, why it does not count or '')."""
+    from scan import other_box
+
+    since, ref = 30, xy(clean[i])
+    gone = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(ref[since:], axis=0), axis=1))])
+    j = since + int(np.flatnonzero(gone >= float(args.lead))[0])
+    way = ref[j] - ref[max(j - 5, since)]
+    standard = Box(stored["centre"][i], stored["size"][i], float(stored["yaw"][i]))
+    return {"standard": (standard, ""), "wardrobe": other_box(standard, scene, ref[since:], way, "0.6:1:2", 0.0, np.random.default_rng(104729 * 0 + i)),
+            "scan look": (Box(standard.centre, standard.size, standard.yaw), ""), "beside the way": other_box(standard, scene, ref[since:], way, None, 1.0, np.random.default_rng(104729 * 0 + i))}
+
+
+def sheet_starts(args, stored) -> list[int]:
+    return args.which or [int(i) for i in np.flatnonzero(stored["valid"])[:: max(int(stored["valid"].sum()) // 5, 1)][:5]]
+
+
+def picture_from_sheet(args) -> None:
+    """Without the renderer: the views are the tiles of box-kind-sheet.jpg (the frame the box appears, where the walk with a box is still the walk without
+    it), the walks are those that were run; a kind whose walk was not run is shown where it would stand. Also the sheet itself, small."""
+    from PIL import Image
+
+    starts = np.load(args.stored / "starts.npz")
+    clean = np.load(args.stored / f"{BASE}.npz")["track"].astype(np.float64)
+    stored = np.load(args.stored / f"{BASE}_box{args.lead}at30_boxes.npz", allow_pickle=True)
+    runs = {(kind_of(f.stem)[0], kind_of(f.stem)[1]): f for _, f in runs_of(args)}
+    whole = Image.open(args.out / "box-kind-sheet.jpg")
+    which = sheet_starts(args, stored)
+    folders = [args.out] + ([args.assets] if args.assets else [])
+    scenes = {}
+    kinds = ("standard", "wardrobe", "scan look", "beside the way")
+    boxes = {i: placed(args, i, scenes.setdefault(str(starts["scene"][i]), Scene(str(starts["scene"][i]))), stored, clean) for i in which}
+    start = args.start if args.start is not None else next(i for i in which if not any(why for _, why in boxes[i].values()))
+    row, scene = which.index(start), scenes[str(starts["scene"][start])]
+    for column, kind in enumerate(kinds, start=1):
+        box, why = boxes[start][kind]
+        view = whole.crop((448 * column, 448 * row, 448 * (column + 1), 448 * (row + 1)))
+        ran = [np.load(runs[(kind, always)])["track"].astype(np.float64)[start] for always in (False, True) if (kind, always) in runs]
+        names = ["without the box"] + [n for n, always in (("the box appears at 2 s", False), ("the box there from the start", True)) if (kind, always) in runs]
+        above = from_above(scene, box, [xy(clean[start])] + [xy(t) for t in ran], tuple(names), xy(clean[start])[30], "" if ran else "the walk with this box was not run")
+        both = Image.new("RGB", (896 + 8, 448), (255, 255, 255))
+        both.paste(view, (0, 0))
+        both.paste(above, (456, 0))
+        save_small(both, f"box-kind-{kind.replace(' ', '-')}.jpg", folders)
+        print(f"wrote box-kind-{kind.replace(' ', '-')}.jpg: start {start} ({scene.name}), the view at frame 30 from the sheet; walks drawn: {', '.join(names)}", flush=True)
+    rows = [r for r, i in enumerate(which) if not any(why for _, why in boxes[i].values())][:3]
+    small = Image.new("RGB", (5 * 224, len(rows) * 224))
+    for n, r in enumerate(rows):
+        small.paste(whole.crop((0, 448 * r, 2240, 448 * (r + 1))).resize((1120, 224), Image.LANCZOS), (0, 224 * n))
+    save_small(small, "box-kind-kinds.jpg", folders)
+    print(f"wrote box-kind-kinds.jpg: starts {[which[r] for r in rows]}; columns: no box, standard, wardrobe, scan look, beside the way")
+
+
+def picture(args) -> None:
+    from PIL import Image
 
     from scan import Scan
 
@@ -272,47 +374,13 @@ def picture(args) -> None:
         frame = 30 + int(close[0]) if len(close) and kind != "beside the way" else 30
         scan.boxes = [box]
         view = Image.fromarray(scan(camera_of(track[frame], scene.floor), 10**6)).resize((448, 448), Image.LANCZOS)
-        # the walks seen from above: a window of the map around them, 448 pixels
         paths = [xy(clean[start]), xy(track)] + ([xy(always)] if always is not None else [])
-        every = np.concatenate(paths + [box.corners()])
-        low, high = every.min(0), every.max(0)
-        side = max(float((high - low).max()) + 1.6, 4.0)
-        corner = (low + high) / 2 - side / 2
-        cols, rows = np.meshgrid(np.arange(448), np.arange(448))
-        where = corner + np.stack([cols + 0.5, 447.5 - rows], axis=-1) * side / 448  # the scan's y upwards
-        cell = np.floor((where - scene.origin) / scene.cell).astype(int)
-        inside = (cell[..., 1] >= 0) & (cell[..., 1] < scene.free.shape[0]) & (cell[..., 0] >= 0) & (cell[..., 0] < scene.free.shape[1])
-        free = np.zeros((448, 448), dtype=bool)
-        free[inside] = scene.free[cell[..., 1][inside], cell[..., 0][inside]]
-        above = Image.fromarray(np.where(free[..., None], np.array([244, 243, 239], np.uint8), np.array([150, 148, 142], np.uint8)).astype(np.uint8))
-        draw = ImageDraw.Draw(above)
-        to_px = lambda q: [tuple(((p - corner) * 448 / side * np.array([1, -1]) + np.array([0, 448])).tolist()) for p in np.atleast_2d(q)]  # noqa: E731
-        c, s = math.cos(box.yaw), math.sin(box.yaw)
-        outline = [box.centre + np.array([c * a - s * b, s * a + c * b]) for a, b in ((-box.size[0] / 2, -box.size[1] / 2), (box.size[0] / 2, -box.size[1] / 2), (box.size[0] / 2, box.size[1] / 2), (-box.size[0] / 2, box.size[1] / 2))]
-        draw.polygon(to_px(np.array(outline)), fill=(176, 120, 60), outline=(90, 60, 30))
-        colours = [(40, 90, 170), (200, 40, 40), (230, 140, 20)]
-        for path, colour in zip(paths, colours):
-            draw.line(to_px(path), fill=colour, width=3)
-        x0, y0 = to_px(paths[0][0])[0]
-        draw.ellipse([x0 - 5, y0 - 5, x0 + 5, y0 + 5], fill=(20, 20, 20))
-        x1, y1 = to_px(xy(track)[frame])[0]
-        draw.ellipse([x1 - 4, y1 - 4, x1 + 4, y1 + 4], outline=(200, 40, 40), width=2)
-        for n, (text, colour) in enumerate(zip(("without the box", "the box appears at 2 s", "the box there from the start"), colours[: len(paths)])):
-            draw.rectangle([8, 8 + 16 * n, 20, 18 + 16 * n], fill=colour)
-            draw.text((26, 6 + 16 * n), text, fill=(20, 20, 20))
-        draw.line([(448 - 20 - 448 / side, 436), (448 - 20, 436)], fill=(20, 20, 20), width=2)
-        draw.text((448 - 20 - 448 / side, 420), "1 m", fill=(20, 20, 20))
+        above = from_above(scene, box, paths, ("without the box", "the box appears at 2 s", "the box there from the start"), xy(track)[frame])
         sheet = Image.new("RGB", (896 + 8, 448), (255, 255, 255))
         sheet.paste(view, (0, 0))
         sheet.paste(above, (456, 0))
         slug = kind.replace(" ", "-")
-        for folder in [args.out] + ([args.assets] if args.assets else []):
-            quality = 86
-            while True:
-                sheet.save(folder / f"box-kind-{slug}.jpg", quality=quality)
-                if (folder / f"box-kind-{slug}.jpg").stat().st_size < 190_000 or quality <= 50:
-                    break
-                quality -= 6
+        save_small(sheet, f"box-kind-{slug}.jpg", [args.out] + ([args.assets] if args.assets else []))
         print(f"wrote box-kind-{slug}.jpg: start {start} ({name}), the view at frame {frame} ({gap[frame]:.2f} m from the box), the box takes {box.pixels / SIZE**2:.1%} of it"
               + (f"; painted from the scan at {np.round(box.source, 2).tolist()}, misfit {box.misfit:.3f} m" if kind == "scan look" else ""), flush=True)
     scan.close()
@@ -322,13 +390,13 @@ def sheet(args) -> None:
     """Needs no run: at the frame the box appears in the walk without it, the view without a box and with each kind, placed as blind_steer.py places them."""
     from PIL import Image, ImageDraw
 
-    from scan import Scan, other_box
+    from scan import Scan
 
     starts = np.load(args.stored / "starts.npz")
     clean = np.load(args.stored / f"{BASE}.npz")["track"].astype(np.float64)
     stored = np.load(args.stored / f"{BASE}_box{args.lead}at30_boxes.npz", allow_pickle=True)
-    since, lead = 30, float(args.lead)
-    which = args.which or [int(i) for i in np.flatnonzero(stored["valid"])[:: max(int(stored["valid"].sum()) // 5, 1)][:5]]
+    since = 30
+    which = sheet_starts(args, stored)
     rows, scan = [], None
     for i in which:
         name = str(starts["scene"][i])
@@ -336,15 +404,9 @@ def sheet(args) -> None:
             if scan:
                 scan.close()
             scan = Scan(name)
-        ref = xy(clean[i])
-        gone = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(ref[since:], axis=0), axis=1))])
-        j = since + int(np.flatnonzero(gone >= lead)[0])
-        way = ref[j] - ref[max(j - 5, since)]
-        standard = Box(stored["centre"][i], stored["size"][i], float(stored["yaw"][i]))
-        wardrobe = other_box(standard, scan.scene, ref[since:], way, "0.6:1:2", 0.0, np.random.default_rng(104729 * 0 + i))[0]
-        painted = Box(standard.centre, standard.size, standard.yaw)
+        boxes = placed(args, i, scan.scene, stored, clean)
+        standard, wardrobe, painted, (beside, why) = boxes["standard"][0], boxes["wardrobe"][0], boxes["scan look"][0], boxes["beside the way"]
         scan.own_look(painted)
-        beside, why = other_box(standard, scan.scene, ref[since:], way, None, 1.0, np.random.default_rng(104729 * 0 + i))
         camera = camera_of(clean[i, since], scan.scene.floor)
         tiles = []
         for label, box in (("no box", None), ("standard", standard), ("wardrobe", wardrobe), ("scan look", painted), ("beside" + (": no place" if why else ""), None if why else beside)):
@@ -370,6 +432,7 @@ def main() -> None:
     parser.add_argument("--views", action="store_true")
     parser.add_argument("--picture", action="store_true")
     parser.add_argument("--sheet", action="store_true")
+    parser.add_argument("--from-sheet", action="store_true", help="with --picture, CPU only: the views are tiles of box-kind-sheet.jpg, the walks those that were run")
     parser.add_argument("--which", type=int, nargs="+", default=None, help="with --sheet: these starts")
     parser.add_argument("--start", type=int, default=None, help="with --picture: this start")
     parser.add_argument("--assets", type=Path, default=None, help="with --picture: a second folder for the pictures")
@@ -379,6 +442,8 @@ def main() -> None:
         sheet(args)
     elif args.views:
         views(args)
+    elif args.picture and args.from_sheet:
+        picture_from_sheet(args)
     elif args.picture:
         picture(args)
     else:

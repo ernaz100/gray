@@ -128,7 +128,12 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       (19 to 25 for 44). Colours per vertex: little. The box: walked through, appearing or not (136 and 116 of 142; a changed
       view alone 125 to 133), though it is in view and the features carry it. DESIGN.md.
 - [ ] **What kind of thing is walked round?** Open after the box (15 Dec): a larger box (wardrobe size), a box in the scan's
-      own look, one beside the way as a control. One run is 13 min on the workstation; not started, to be agreed.
+      own look, one beside the way as a control. Built the night of 16 Dec (`replica/box_kind.py`, `scan.py`,
+      `blind_steer.py --box-size / --box-look / --box-side`; DESIGN.md, 17 Dec). One of six walks ran before 06:30: a
+      wardrobe of 0.6 x 1.0 x 2.0 m appearing 1.5 m ahead is walked through in 105 of 142 starts (the standard box: 136),
+      21 walks go round it, 19 walk into something for 9 without it. Left, 5 walks of 13 min on the workstation's GPU
+      (`bash local/box_kind_tests.sh all`; it refuses between 06:30 and 21:00): the wardrobe from the start, the scan's
+      look and beside the way, each appearing and from the start; and the pass that reads the free distance off the views.
 - [x] **Other sentences than "walks towards"** (15 Dec, the list's item 4, `replica/prompt_score.py`): five sentences on the
       216 starts. Left, right and stop are followed, "turns around" in a third, "walks past" is read as "walks towards".
       DESIGN.md.

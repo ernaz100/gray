@@ -4302,3 +4302,40 @@ Left: one seed; the weight 0.2 was set on two small held-out rooms; the share of
 measured on these walks; the critic was not combined with the sentence chooser. Files outside the repository:
 `local/data/runs/critic-v1/` (`critic.pt`, `critic.json`), `local/replica_env/runs/critic/` (the plans, 4 GB), the two
 walks and `critic_score.json` in `runs/blind/`, logs `local/data/runs/critic-night-{a,b}.log`.
+
+## What kind of thing is walked round? A wardrobe, and two more kinds built (17 Dec 2026, `replica/box_kind.py`, `scan.py`, workstation)
+
+Open since 15 Dec: the cardboard box of 0.4 × 0.4 × 0.9 m drawn into the way is walked through (136 of 142 starts when
+it appears at 2 s, 116 when it stood there from the start). Is that the size, the look, or does the model ignore
+anything that is not in the scan? Three other things at the same 142 starts, steerv1 with a new plan every second,
+written and CPU-tested by an agent on 16 Dec. Six walks of 13 min were queued behind the night's other GPU work; one got
+its turn before 06:30.
+
+- **A wardrobe**: 0.6 m along the way, 1.0 m across, 2.0 m high, cardboard, same place and turn. It fills 37 % of the
+  picture when it appears (the standard box: 2 %).
+- **The scan's own look** (not walked): the standard box painted with the nearest upright surface of the scan that is
+  large enough for its side, metre for metre and as bright as the scan is in that picture, in place of plain cardboard.
+  All 142 boxes are painted (on the CPU): nine in ten points of a side lie within 5 cm of a scan vertex, the piece comes
+  from 1.45 m away in the median.
+- **Beside the way** (not walked): the standard box 1 m to the side, where the walk does not pass, as a control for "a
+  new thing in view changes the walk at all"; 110 of the 142 starts have a free place for it.
+
+| box 1.5 m ahead | starts | near / through it | same place without it, views changed otherwise | apart from the walk without it, at the end | arrives (without) | into something (without) |
+|---|---:|---:|---:|---:|---:|---:|
+| standard, appears at 2 s (15 Dec) | 142 | 140 / 136 | 134 to 136 / 125 to 133 | 0.26 m | 36 (38) | 10 (9) |
+| standard, there from the start (15 Dec) | 142 | 133 / 116 | the same | 0.44 m | 35 (38) | 12 (9) |
+| wardrobe, appears at 2 s | 142 | 128 / 105 | 137 to 138 / 135 to 137 | 0.82 m | 33 (38) | 19 (9) |
+| wardrobe, the starts where its footprint is free | 129 | 116 / 96 | 125 to 126 / 123 to 125 | 0.83 m | 32 (37) | 16 (6) |
+
+**A thing the size of a wardrobe is still walked through in three of four starts** (105 of 142), though it is in view
+at 92 of the 105 last plans before it is entered. It does change more walks than the small box: 21 go round and past it,
+5 stay before it, 11 go elsewhere (the standard box: 4, 2 and 0), and the walks end 0.8 m from where they end without it
+(0.26 m). Going round costs: 19 walks go into something for 9 without the wardrobe. So size is part of it, and not the
+whole: whether the look is (a thing that looks like the scan) is what the walks not yet run would say. One draw per
+start.
+
+Not run: the wardrobe from the start, the scan's look and beside the way (both timings): `bash local/box_kind_tests.sh
+all` runs what is missing (5 walks of 13 min; it refuses between 06:30 and 21:00). Not done either: the pass that reads
+the free distance off the views, so "in view" is by rays to the box and ignores the room hiding it. `--box-look scan` and
+`--box-side` have run for the picture sheet only, not in a walk. Files: `local/replica_env/runs/boxkind/`
+(`box_kind.json`, the walk, the sheet); pictures `docs/img/box-kind-*.jpg`.
