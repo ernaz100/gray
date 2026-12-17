@@ -1,0 +1,20 @@
+{
+ "folder": "/home/ericnazarenus/agent-workspace/gray/local/data/ee4d-others/steer-ee-v1-planner",
+ "clips": 4405,
+ "frames_mean": 70.92962542565267,
+ "mean over clips, m": {
+  "mpjpe_raw": 0.0927544989030891,
+  "mpjpe_sequence_fit": 0.06642807481851035,
+  "mpjpe_frame_fit": 0.05303360407007015,
+  "root_mean": 0.08703306090251964,
+  "root_final": 0.09622457484656546
+ },
+ "check": {
+  "mpjpe_raw computed": 0.0927544989030891,
+  "mpjpe_body stored": 0.09275449907722186,
+  "largest difference in a clip": 3.889015465219359e-08,
+  "mpjpe_frame_fit computed": 0.05303360407007015,
+  "mpjpe_body_pa stored": 0.05303360418111052,
+  "largest difference in a clip, frame fit": 2.3788275835268102e-08
+ }
+}

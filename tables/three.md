@@ -16,7 +16,7 @@ every image and the whole head path are given · metres · lower is better, exce
 | EgoEgo | – | – | 0.130 | 0.075 | 0.272 |  |  | 3.90 | 0.033 | 0.858 | 0.068 |
 | EgoAllo | – | – | 0.163 | 0.071 | 0.273 |  |  | 4.10 | 0.056 | 0.885 | 0.043 |
 | UniEgoMotion | **0.260** | 0.058 | 0.100 | **0.053** | **0.180** |  |  | **3.62** | **0.027** | **0.918** | **0.027** |
-| `steerv1`, trained on Ego-Exo4D (ours) | 0.286 | **0.047** | **0.093** | **0.053** | 0.175 ‡ |  |  | 7.57 | 0.037 | 0.907 | 0.103 |
+| `steerv1`, trained on Ego-Exo4D (ours) | 0.286 | **0.047** | **0.093** | **0.053** | 0.175 ‡ | 0.087 | 0.096 | 7.57 | 0.037 | 0.907 | 0.103 |
 | **Nymeria · EgoPriMo paper, Table I · its clips are not published; ours on our 3,663 held-out clips · MPJPE after one fit over the sequence** | | | | | | | | | | | |
 | EgoAllo |  |  | 0.189 | 0.123 |  | 0.535 | 0.944 |  |  |  |  |
 | EgoEgo |  |  | 0.192 | 0.133 |  | 0.504 | 0.886 |  |  |  |  |
