@@ -3977,7 +3977,7 @@ Table 2. FID and semantic similarity (TMR), reconstruction / forecasting / gener
 | UniEgoMotion retrained, no text (`uem-mix-v1`) | 0.057 / 0.108 / 0.089 | 0.847 / 0.724 / 0.667 |
 | UniEgoMotion as released | 0.345 / 0.398 / 0.441 | 0.753 / 0.680 / 0.634 |
 | chain trained on Ego-Exo4D (`ee-v2`) | 0.251 / 0.272 / 0.291 | 0.753 / 0.702 / 0.663 |
-| a body that holds its starting pose (recorded; no model) | – / – / – | – / – / – |
+| a body that holds its starting pose (recorded; no model) | n/a / – / – | n/a / – / – |
 
 Table 3. The foot measures with a floor per clip, and in brackets with the floor as stored: reconstruction / generation.
 
@@ -3994,7 +3994,7 @@ Table 3. The foot measures with a floor per clip, and in brackets with the floor
 | UniEgoMotion retrained, no text (`uem-mix-v1`) | 3.62 (1.01) / 7.00 (1.71) | 8.4 (15.2) / 23.3 (16.4) | 40 (53) / 28 (35) |
 | UniEgoMotion as released | 10.34 (2.55) / 9.05 (2.89) | 9.4 (5.8) / 11.4 (2.1) | 13 (29) / 9 (11) |
 | chain trained on Ego-Exo4D (`ee-v2`) | 14.84 (8.37) / 16.38 (10.30) | 10.3 (14.2) / 10.6 (14.3) | 27 (42) / 25 (38) |
-| a body that holds its starting pose (recorded; no model) | – (0.00) | – (12.2) | – (38) |
+| a body that holds its starting pose (recorded; no model) | 0.00 (0.00) | 4.0 (12.2) | 14 (38) |
 
 Table 4. Reconstruction by the EgoPriMo paper's definitions, cm (the paper, on its own clips: EgoPriMo 17.6 / 7.5 / 42.6 / 81.0, its UniEgoMotion 38.9 / 11.1 / 106.3 / 182.3).
 
@@ -4131,14 +4131,14 @@ Joint error in cm, plain / after a fit per frame; FID and similarity as reconstr
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | UniEgoMotion as its paper prints | 10.0 / 5.3 | 20.6 / 7.1 | 22.6 / 7.0 | | 5.8 | 3.62 / 2.7 | 0.027 / 0.047 / 0.043 | 0.918 / 0.849 / 0.817 |
 | UniEgoMotion as released, scored here | 10.0 / 5.3 | 20.5 / 7.0 | 22.5 / 7.0 | 37.6 / 7.4 | 5.8 | 3.58 / 2.7 | 0.028 / 0.047 / 0.044 | 0.918 / 0.849 / 0.817 |
-| `steer-ee-v1`, as the planner draws | 9.3 / 5.3 | 15.4 / 6.0 | 17.9 / 6.2 | 28.1 / 6.3 | 4.7 | 7.57 / 3.7 | – / – / – | – / – / – |
-| `steer-ee-v1`, 20 steps, full noise | 10.1 / 6.1 | 18.4 / 6.9 | 21.6 / 7.2 | 35.2 / 7.4 | 5.1 | 9.17 / 3.5 | – / – / – | – / – / – |
+| `steer-ee-v1`, as the planner draws | 9.3 / 5.3 | 15.4 / 6.0 | 17.9 / 6.2 | 28.1 / 6.3 | 4.7 | 7.57 / 3.7 | 0.103 / 0.176 / 0.326 | 0.907 / 0.868 / 0.824 |
+| `steer-ee-v1`, 20 steps, full noise | 10.1 / 6.1 | 18.4 / 6.9 | 21.6 / 7.2 | 35.2 / 7.4 | 5.1 | 9.17 / 3.5 | 0.050 / 0.057 / 0.061 | 0.898 / 0.858 / 0.822 |
 | `steer-ee-dino3`, as the planner draws | 10.3 / 5.9 | 16.5 / 6.4 | 19.6 / 6.7 | 29.9 / 6.8 | 4.9 | 7.46 / 4.2 | – / – / – | – / – / – |
 | `steer-ee-dino3`, 20 steps, full noise | 11.2 / 6.9 | 19.6 / 7.6 | 25.0 / 7.9 | 39.6 / 8.1 | 5.2 | 9.17 / 3.6 | – / – / – | – / – / – |
 | our earlier chain `ee-v2` | 10.4 / 6.1 | 19.6 / 7.1 | 21.8 / 7.3 | 35.1 / 7.6 | 6.2 | 11.72 / 5.2 | 0.070 / 0.075 / 0.079 | 0.889 / 0.847 / 0.812 |
 | our earlier chain `ee-v3` | 9.9 / 5.7 | 19.3 / 6.9 | 20.3 / 7.1 | 33.7 / 7.5 | 6.2 | 12.14 / 5.3 | 0.069 / 0.074 / 0.076 | 0.899 / 0.851 / 0.817 |
 | UniEgoMotion retrained (`uem-mix-v1`) | 17.2 / 6.4 | 26.0 / 8.0 | 26.5 / 7.9 | 46.7 / 8.4 | 14.6 | 5.34 / 5.7 | 0.049 / 0.083 / 0.080 | 0.886 / 0.818 / 0.787 |
-| a body that holds its starting pose (recorded; no model) |  | – / – | – / – | – / – |  |  | – / – | – / – |
+| a body that holds its starting pose (recorded; no model) |  | 14.2 / 4.0 | 13.2 / 3.9 | 24.9 / 5.4 |  |  | n/a / 0.056 / 0.212 | n/a / 0.928 / 0.859 |
 
 – : being computed when this was written.
 <!-- /ee17 -->
@@ -4156,9 +4156,20 @@ Joint error in cm, plain / after a fit per frame; FID and similarity as reconstr
 - DINOv3 of the pinhole view with its grid is no better here than UniEgoMotion's DINOv2 token: 10.3 for 9.3 in
   reconstruction, 16.5 for 15.4, 19.6 for 17.9. One training each, so the difference of 1 cm is at the edge of what one
   run shows; it is at least no gain.
-- The caution of the Nymeria rows holds here more: in this data people mostly stay in place, joint error rewards not
-  moving, and the planner's reduced noise moves less. The row of a body that holds its starting pose says how much of the
-  lead is that (last row). FID and similarity say whether the motion is like the recorded one.
+- FID and similarity (reconstruction / forecasting / generation). With full noise: FID 0.050 / 0.057 / 0.061
+  where UniEgoMotion prints 0.027 / 0.047 / 0.043, similarity 0.898 / 0.858 / 0.822 for its 0.918 / 0.849 / 0.817: behind on FID,
+  behind on similarity in reconstruction and level in the other two. As the planner draws the FID is 0.103 / 0.176 /
+  0.326: the same trade as on Nymeria, lower joint error for motion that is less like the recorded one. The earlier
+  chains: 0.069 to 0.079.
+- **Not moving beats every model on the paper's own columns in forecasting and generation.** A body that holds the
+  recorded starting pose scores 13.2 cm in generation over 0 to 2 s (UniEgoMotion 22.6, ours 17.9) and 14.2 cm in
+  forecasting over 2 to 4 s with the pose at 2 s held (20.6 and 15.4); over the whole 8 s of generation 24.9 cm (37.6 and
+  28.1). Its similarity is higher too: 0.859 in generation and 0.928 in forecasting. Only FID tells it apart
+  in generation (0.212); in forecasting not even that (0.056). The held pose is the recorded one, which no model is
+  given, so the row is not a method; it says that in this data, where people mostly stay in place, the joint-error and
+  similarity columns of forecasting and generation cannot tell a good model from none. Our lead there, and the planner
+  setting's over full noise, is therefore mostly "moves less". The reconstruction number (9.3 for 10.0) does not have
+  this problem: the head path is given and has to be followed.
 - Against EgoForce's own table (reconstruction, MPJPE in its protocol: whole sequences, causal, given both wrists):
   EgoForce online 7.3 cm, offline 4.2, UniEgoMotion as it retrained it 9.1. Ours is 9.3 without wrists on 8 s clips with
   the whole head path. That is an anchor, not a ranking; a fair row needs the owner's answers (wrists as input or not,

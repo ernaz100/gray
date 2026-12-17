@@ -20,11 +20,15 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       UniEgoMotion with the sentence has the lower FID (0.03 for our 0.09 to 0.11).
       Not in the tables: anything on the EgoPriMo paper's own clips (not published), a second sample or seed, `uem-text-v1`
       in the Replica apartments.
-- [ ] **Joint error in generation rewards not moving** (found 17 Dec with the reference row): a body that holds the recorded
-      starting pose scores 18.5 cm over 0 to 2 s, below every model (ours 22.7), and 52.1 over 8 s (ours 50.5). So the
-      generation and forecasting columns of both papers do not show that a model does better than standing. Open: which
-      measure to lead with (FID and similarity do not reward standing; distance travelled; reaching the named thing, which
-      the closed loop measures).
+- [ ] **Joint error in generation and forecasting rewards not moving** (found 17 Dec with the reference row,
+      `tables/stand_still.py`): a body that holds the recorded starting pose scores 18.5 cm over 0 to 2 s on Nymeria, below
+      every model (ours 22.7), and 52.1 over 8 s (ours 50.5). On UniEgoMotion's own Ego-Exo4D clips it scores 13.2 cm in
+      generation and 14.2 in forecasting, where the paper prints 22.6 and 20.6 and our model trained there scores 17.9 and
+      15.4; its similarity is higher than any model's too (0.859 in generation), and only FID tells it apart (0.212). So
+      those columns of both papers do not show that a model does better than standing, and the planner's reduced noise
+      wins on them partly by moving less. Open, the owner's call: which measure to lead with (FID; distance travelled
+      beside the error; reaching the named thing, which the closed loop measures), and whether the hold-the-pose row goes
+      into every table we show.
 - [ ] **steerv1's pelvis in reconstruction** (found 17 Dec with the EgoPriMo paper's root measures): 12.7 cm from the
       recorded pelvis after matching the first frame (15.2 at the clip's end); UniEgoMotion with the sentence 8.4 (12.3), our
       EgoPriMo with the same decoder about 8.5. Both follow the given head equally (6.3 and 6.4 cm). First thing to look at:
@@ -73,8 +77,9 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       14206144, 14206149 to 14206152). Tests 14205797, 14205798: 300 steps in 33 s, loss 2.5 to 1.0.
       Result, 17 Dec (DESIGN.md): on UniEgoMotion's 4,405 validation clips `steer-ee-v1`, as the planner draws, scores 9.3 /
       15.4 / 17.9 cm (reconstruction / forecasting 2 to 4 s / generation 0 to 2 s) where UniEgoMotion prints 10.0 / 20.6 /
-      22.6; with full noise 10.1 / 18.4 / 21.6. Behind in foot slide (7.6 for 3.6). DINOv3 of the pinhole view: no better
-      (10.3). EgoForce prints 7.3 (online) and 4.2 (offline) in its own protocol, given the wrists. Open, the owner's
+      22.6; with full noise 10.1 / 18.4 / 21.6, FID 0.050 / 0.057 / 0.061 for the paper's 0.027 / 0.047 / 0.043. Behind in
+      foot slide (7.6 for 3.6). DINOv3 of the pinhole view: no better (10.3). Only the reconstruction number carries weight:
+      in forecasting and generation a body that does not move beats both (item above). EgoForce prints 7.3 (online) and 4.2 (offline) in its own protocol, given the wrists. Open, the owner's
       answers: wrists as input or not; EgoForce's whole sequences or UniEgoMotion's clips; whether to ask its authors for
       the split and the scorer.
 - [ ] **Let "the new Astra" drive the character** (supervisor, chat of 15 Dec): the navigation task, "given the room and walk

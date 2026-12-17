@@ -247,8 +247,11 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
 - **steerv1's model trained on Ego-Exo4D** (night of 16 to 17 Dec, `gray/steer_ee.py`, two hours on Viper, no text): on the
   UniEgoMotion paper's own 4,405 validation clips, by its scorer, it scores 9.3 / 15.4 / 17.9 cm (reconstruction /
   forecasting over 2 to 4 s / generation over 0 to 2 s) as the planner draws, where UniEgoMotion prints 10.0 / 20.6 / 22.6
-  and our earlier chain `ee-v3` scored 9.9 / 19.3 / 20.3; with full noise 10.1 / 18.4 / 21.6. Behind in foot slide (7.6 for
-  3.6). EgoForce, the supervisor's comparison, prints 7.3 cm online in its own protocol, given the wrists.
+  and our earlier chain `ee-v3` scored 9.9 / 19.3 / 20.3; with full noise 10.1 / 18.4 / 21.6 and FID 0.050 / 0.057 / 0.061
+  (the paper: 0.027 / 0.047 / 0.043). Behind in foot slide (7.6 for 3.6). EgoForce, the supervisor's comparison, prints
+  7.3 cm online in its own protocol, given the wrists. A body that holds the recorded starting pose scores 14.2 and 13.2 cm
+  in forecasting and generation there, ahead of the paper's row and of ours, so only the reconstruction number carries
+  weight.
 - **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
   stored Replica walks, with an inside-test built for scans): steerv1 5.6 % of the body's vertices (4.4 % 0.10 m or deeper),
   steerv2 5.4 %, our EgoPriMo 23.9 % (paper: no such number; its joint errors 17.60 / 47.7 / 45.6 cm, ours 10.4 / 66.1 /

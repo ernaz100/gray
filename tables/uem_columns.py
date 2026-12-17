@@ -129,8 +129,8 @@ ROWS = {
     "ee4d/ee-v3": dict(folder=D / "ee4d-others/ee-v3", sem=(E, "ee-v3")),
     "ee4d/steer-ee-v1": dict(folder=D / "ee4d-others/steer-ee-v1", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-v1")),
     "ee4d/steer-ee-v1 planner": dict(folder=D / "ee4d-others/steer-ee-v1-planner", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-v1-planner")),
-    "ee4d/steer-ee-dino3": dict(folder=D / "ee4d-others/steer-ee-dino3", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-dino3")),
-    "ee4d/steer-ee-dino3 planner": dict(folder=D / "ee4d-others/steer-ee-dino3-planner", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-dino3-planner")),
+    "ee4d/steer-ee-dino3": dict(folder=D / "ee4d-others/steer-ee-dino3", sem=(SEM / "ee4d-steer-dino3/semantic.json", "steer-ee-dino3")),
+    "ee4d/steer-ee-dino3 planner": dict(folder=D / "ee4d-others/steer-ee-dino3-planner", sem=(SEM / "ee4d-steer-dino3/semantic.json", "steer-ee-dino3-planner")),
     "ee4d/hold the starting pose": dict(folder=D / "runs/stand-still/as_uem_ee4d", sem=(SEM / "ee4d-still/semantic.json", "stand-still")),
     # as first written: the average body shape
     "nym3663/steerv1 planner (one window)": dict(folder=D / "runs/steerv1/as_uem_nymeria_planner", foot="steerv1-planner", nymeria=True),
