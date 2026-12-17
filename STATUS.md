@@ -230,16 +230,25 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   1.9 % of the body inside) and 10 come within 1 m of the thing, all with it ahead (10 of 53; 0 of 49 behind); it goes the
   recorded person's way in 46 of 69, where walking straight ahead would in 41. With "C walks forward." on 181 starts: 12 into
   something, the person's way in 66 of 127 (64 straight ahead). Licence: research only, not to be passed on; the files stay out of the repository.
-- **UniEgoMotion with a sentence** (`uem-text-v1`, Viper): the 30 one-hour jobs (14151233 to 14151262) are used up at about
-  743,000 of 785,400 steps (epoch 116 of about 123). Submitted 16 Dec: two more one-hour jobs (14193334, 14193335) and,
-  to start only if the second ends with the training complete, the scoring on the held-out Nymeria clips with the sentence
-  and with it hidden (sampling 14193336 to 14193338 and 14193340 to 14193342, tables in the logs of 14193339 and 14193343).
-  State 16 Dec 18:50: the first job ran its hour; the second failed at its start on the cluster's side, was requeued and
-  was held. Released 16 Dec 22:08 with the owner's yes, running since 22:09; the scoring jobs follow it.
-- **Running the night of 16 to 17 Dec on the workstation** (`local/night_shape.sh`, log `local/data/runs/night-shape.log`):
-  steerv1, steerv2, steerv2-expect80 and our EgoPriMo written again on the 3,663 Nymeria clips with the recorded person's
-  shape, the steer models with both samplings and all three tasks over 8 s; UniEgoMotion's metric script and
-  `tables/semantic.py` on each; semantic similarity and FID of `uem-mix-v1` on Nymeria.
+- **The tables filled, and what the rows say** (night of 16 to 17 Dec; DESIGN.md, section of 17 Dec; `tables/tables.md`): our
+  Nymeria rows were written again with the recorded person's shape, as UniEgoMotion's code writes its own, the steer models
+  as the planner draws and with 20 steps and full noise; UniEgoMotion with a sentence (`uem-text-v1`, trained to its end
+  on Viper the same night) and the released model were scored on the same 3,663 held-out clips. Joint error in cm,
+  reconstruction / forecasting over 2 to 4 s / generation over 0 to 2 s: steerv1 12.6 / 19.5 / 22.7; our EgoPriMo 12.9 /
+  23.1 / 30.4 (the paper: 17.6 after one fit per sequence on its own clips, by which definition steerv1 scores 8.9);
+  UniEgoMotion with the sentence 13.5 / 31.3 / 40.6, with it withheld 14.9 / 39.0 / 57.7; retrained without text 18.9 / 39.3
+  / 58.0; as released 23.4 / 43.2 / 46.5. FID: UniEgoMotion with the sentence 0.030 / 0.046 / 0.034, steerv1 with full noise
+  0.092 / 0.106 / 0.110 (0.193 / 0.278 / 0.358 as the planner draws), our EgoPriMo 0.078 / 0.081 / 0.087; our decoder alone
+  costs 0.058, which is now what keeps ours above. Two cautions found the same night: a body that holds the recorded
+  starting pose scores 18.5 cm in generation over 2 s, below every model, so that column does not show that a model
+  beats standing; and steerv1's pelvis is 12.7 cm off after matching the first frame where UniEgoMotion's is 8.4.
+  The foot measures on Nymeria now use a floor per clip (`tables/foot_floor.py`): recorded bodies 3.8 cm from it, ours
+  4.0 to 4.3 cm.
+- **steerv1's model trained on Ego-Exo4D** (night of 16 to 17 Dec, `gray/steer_ee.py`, two hours on Viper, no text): on the
+  UniEgoMotion paper's own 4,405 validation clips, by its scorer, it scores 9.3 / 15.4 / 17.9 cm (reconstruction /
+  forecasting over 2 to 4 s / generation over 0 to 2 s) as the planner draws, where UniEgoMotion prints 10.0 / 20.6 / 22.6
+  and our earlier chain `ee-v3` scored 9.9 / 19.3 / 20.3; with full noise 10.1 / 18.4 / 21.6. Behind in foot slide (7.6 for
+  3.6). EgoForce, the supervisor's comparison, prints 7.3 cm online in its own protocol, given the wrists.
 - **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
   stored Replica walks, with an inside-test built for scans): steerv1 5.6 % of the body's vertices (4.4 % 0.10 m or deeper),
   steerv2 5.4 %, our EgoPriMo 23.9 % (paper: no such number; its joint errors 17.60 / 47.7 / 45.6 cm, ours 10.4 / 66.1 /

@@ -1,0 +1,20 @@
+{
+ "folder": "/home/ericnazarenus/agent-workspace/gray/local/data/runs/steerv1/as_uem_nymeria_shape_planner",
+ "clips": 3663,
+ "frames_mean": 77.94157794157795,
+ "mean over clips, m": {
+  "mpjpe_raw": 0.1260238582136093,
+  "mpjpe_sequence_fit": 0.08857244588317895,
+  "mpjpe_frame_fit": 0.0649271626134083,
+  "root_mean": 0.12665421831926163,
+  "root_final": 0.15174250590575952
+ },
+ "check": {
+  "mpjpe_raw computed": 0.1260238582136093,
+  "mpjpe_body stored": 0.1260238581347459,
+  "largest difference in a clip": 1.164879304127453e-07,
+  "mpjpe_frame_fit computed": 0.0649271626134083,
+  "mpjpe_body_pa stored": 0.06492716245660357,
+  "largest difference in a clip, frame fit": 3.01343338615645e-08
+ }
+}

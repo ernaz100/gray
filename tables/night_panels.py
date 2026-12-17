@@ -51,17 +51,17 @@ def panels(C: dict) -> tuple[str, str]:
     behind = {task: (get(TEXT, task, "mpjpe") or 0) - (get(OURS, task, "mpjpe") or 0) for task in ("recon", "fore", "gen")}
     joined = "\n      ".join(rows)
     first = f"""  <div class="panel"><!--NIGHT17-->
-    <header><h2>Given the same sentence, UniEgoMotion comes within {behind["recon"]:.0f} cm of ours in reconstruction and stays {behind["fore"]:.0f} and {behind["gen"]:.0f} cm behind in forecasting and generation</h2><span>joint error, cm, lower is better · 3,663 held-out Nymeria clips · one sample per clip · every column under <a href="#tables">Tables</a></span></header>
+    <header><h2>Given the same sentence, ours is {behind["fore"]:.0f} and {behind["gen"]:.0f} cm ahead of UniEgoMotion in forecasting and generation; UniEgoMotion has the lower FID, {say(fid(TEXT), 2)} for our {say(fid(FULL), 2)}</h2><span>joint error, cm, lower is better · 3,663 held-out Nymeria clips · one sample per clip · every column under <a href="#tables">Tables</a></span></header>
     <div class="bars" role="img" aria-label="Joint error in the three tasks of the UniEgoMotion paper on held-out Nymeria: ours, our EgoPriMo reimplementation, and UniEgoMotion with and without text">
       {joined}
     </div>
   <dl class="facts" style="margin:0;border-top:1px solid var(--line)">
     <div><dt>What the sentence is worth</dt><dd><b>{say(get(NOTEXT, "gen", "mpjpe"))} → {say(get(TEXT, "gen", "mpjpe"))} cm</b>UniEgoMotion's generation over 2 s, the same model with the sentence withheld and given</dd></div>
+    <div><dt>FID, the three tasks</dt><dd><b>{three(TEXT)}</b>UniEgoMotion with the sentence; <code>steerv1</code> with full noise {three(FULL)}; our decoder alone costs 0.058</dd></div>
+    <div><dt>Not moving</dt><dd><b>{say(get(STILL, "gen", "mpjpe"))} cm</b>generation over 2 s for a body that holds the recorded starting pose: below every model. Over 8 s: {say(get(STILL, "gen", "mpjpe_clip"))}, ours {say(get(OURS, "gen", "mpjpe_clip"))}</dd></div>
     <div><dt>After a fit per frame</dt><dd><b>{say(get(OURS, "recon", "mpjpe_pa"))} / {say(get(TEXT, "recon", "mpjpe_pa"))} cm</b>reconstruction, ours / UniEgoMotion with the sentence; our EgoPriMo {say(get(PRIMO, "recon", "mpjpe_pa"))}, the paper's 7.5</dd></div>
-    <div><dt>FID, generation</dt><dd><b>{say(fid(FULL, "gen"), 3)} / {say(fid(TEXT, "gen"), 3)}</b><code>steerv1</code> with full noise / UniEgoMotion with the sentence; our EgoPriMo {say(fid(PRIMO, "gen"), 3)}, the paper's 0.032</dd></div>
-    <div><dt>The released model</dt><dd><b>{say(get(RELEASED, "recon", "mpjpe"))} cm</b>reconstruction on Nymeria, which it never saw; 10.0 on its own Ego-Exo4D clips</dd></div>
   </dl>
-    <details class="more foot"><summary>Details</summary><div class="in"><span>The night of 16 Dec. Our rows were written again with the recorded person's body shape, as UniEgoMotion's code writes its own (before: the average shape), each steer model once as the planner draws it (4 steps, reduced starting noise) and once with 20 steps and full noise, all three tasks over 8 s. UniEgoMotion with a sentence (<code>uem-text-v1</code>) is its released code with a text input added by us, trained on Nymeria for 785,400 steps; it is given the sentence under way at the clip's first frame, <code>steerv1</code> the one begun last before the clip. The released model ran on our Nymeria clips with its own statistics. EgoPriMo's numbers are from its paper (its own clips, which are not published); ours is a reimplementation. Foot slide, foot contact, similarity and the EgoPriMo paper's own measures are in the tables. Joint error rewards not moving: see the last row of forecasting and of generation.</span></div>
+    <details class="more foot"><summary>Details</summary><div class="in"><span>The night of 16 Dec. Our rows were written again with the recorded person's body shape, as UniEgoMotion's code writes its own (before: the average shape), each steer model once as the planner draws it (4 steps, reduced starting noise) and once with 20 steps and full noise, all three tasks over 8 s. UniEgoMotion with a sentence (<code>uem-text-v1</code>) is its released code with a text input added by us, trained on Nymeria for 785,400 steps; it is given the sentence under way at the clip's first frame, <code>steerv1</code> the one begun last before the clip. The released model ran on our Nymeria clips with its own statistics. The released model ({say(get(RELEASED, "recon", "mpjpe"))} cm in reconstruction here, 10.0 on its own Ego-Exo4D clips) was never trained on Nymeria. EgoPriMo's numbers are from its paper (its own clips, which are not published); ours is a reimplementation. Foot slide, foot contact, similarity and the EgoPriMo paper's own measures are in the tables. Joint error rewards not moving: the last row of forecasting and of generation is a body that holds the recorded pose it starts from, which no model is given.</span></div>
       </details>
   </div>
 """
@@ -84,7 +84,7 @@ def panels(C: dict) -> tuple[str, str]:
             bar("EgoPriMo, forecasting", "Nymeria; it prints no reconstruction FID", 0.029, 0.25, 3, True)]
     joined = "\n      ".join(bars)
     second = f"""  <div class="panel"><!--FID16-->
-    <header><h2>Written like UniEgoMotion's own files and drawn with full noise, our FID is {say(fid(PRIMO), 3)} to {say(fid(V2FULL), 3)}; our decoder alone costs 0.058</h2><span>FID against the recorded clips, lower is better · 3,663 held-out Nymeria clips, reconstruction · nothing trained</span></header>
+    <header><h2>Written like UniEgoMotion's own files and drawn with full noise, our FID is {say(fid(PRIMO), 3)} to {say(fid(V2FULL), 3)}; our decoder alone costs 0.058, and UniEgoMotion trained on Nymeria scores {say(fid(TEXT), 3)}</h2><span>FID against the recorded clips, lower is better · 3,663 held-out Nymeria clips, reconstruction · nothing trained</span></header>
     <div class="bars" role="img" aria-label="FID against the recorded clips: recorded bodies without a model, our models, UniEgoMotion on the same clips, and the papers' printed values">
       {joined}
     </div>
@@ -99,3 +99,43 @@ def panels(C: dict) -> tuple[str, str]:
   </div>
 """
     return first, second
+
+
+def ee_panel(C: dict) -> str:
+    """steerv1's network trained on Ego-Exo4D, on the UniEgoMotion paper's own clips, beside the paper's printed row."""
+    def get(key, task, name, scale=100.0):
+        r = (C.get("ee4d/" + key) or {}).get(task) or {}
+        return None if r.get(name) is None else scale * r[name]
+
+    def three(key, name="fid", digits=3):
+        return " / ".join(say(get(key, task, name, 1.0), digits) for task in ("recon", "fore", "gen"))
+
+    printed = {"recon": 10.0, "fore": 20.6, "gen": 22.6}
+    rows = []
+    for task, title in (("recon", "Reconstruction: head path given, the whole clip"), ("fore", "Forecasting: the first 2 s given, error over 2 to 4 s"),
+                        ("gen", "Generation: the first frame given, error over 0 to 2 s")):
+        rows.append(f'<div class="gh">{title}</div>')
+        rows.append(bar("<code>steerv1</code>'s model trained on Ego-Exo4D", f"as the planner draws; with full noise {say(get('steer-ee-v1', task, 'mpjpe'))}", get("steer-ee-v1 planner", task, "mpjpe"), 30))
+        rows.append(bar("UniEgoMotion, as its paper prints", f"the released model scored here: {say(get('UniEgoMotion released', task, 'mpjpe'))}", printed[task], 30, ref=True))
+        rows.append(bar("Our earlier two-model chain", "<code>ee-v3</code>, trained on the same data", get("ee-v3", task, "mpjpe"), 30, ref=True))
+        if task == "recon":
+            rows.append(bar("EgoForce, as its paper prints", "online; given both wrists as well; whole sequences. Offline: 4.2", 7.3, 30, ref=True))
+        else:
+            rows.append(bar("A body that holds its starting pose", "the recorded pose, which no model is given", get("hold the starting pose", task, "mpjpe"), 30, ref=True))
+    joined = "\n      ".join(rows)
+    ours = lambda task, name="mpjpe": say(get("steer-ee-v1 planner", task, name))  # noqa: E731
+    return f"""  <div class="panel"><!--EE17-->
+    <header><h2>Trained on Ego-Exo4D, our model is ahead of UniEgoMotion's printed row on its own clips: {ours("recon")} for 10.0 cm in reconstruction, {ours("fore")} for 20.6 in forecasting, {ours("gen")} for 22.6 in generation</h2><span>joint error, cm, lower is better · the UniEgoMotion paper's 4,405 validation clips, its own scorer · no text · one sample per clip</span></header>
+    <div class="bars" role="img" aria-label="Joint error on the UniEgoMotion paper's own validation clips: steerv1's model trained on Ego-Exo4D, UniEgoMotion as printed, our earlier chain, EgoForce as printed">
+      {joined}
+    </div>
+  <dl class="facts" style="margin:0;border-top:1px solid var(--line)">
+    <div><dt>After a fit per frame</dt><dd><b>{ours("recon", "mpjpe_pa")} / 5.3 cm</b>reconstruction, ours / UniEgoMotion as printed; head {ours("recon", "head_trans")} / 5.8 cm</dd></div>
+    <div><dt>Where it is behind</dt><dd><b>{say(get("steer-ee-v1 planner", "recon", "slide", 1.0), 2)} / 3.62</b>foot slide in reconstruction, ours / UniEgoMotion; distance from the floor {ours("recon", "contact")} / 2.7 cm</dd></div>
+    <div><dt>FID, the three tasks</dt><dd><b>{three("steer-ee-v1")}</b>ours with full noise; as the planner draws {three("steer-ee-v1 planner")}; UniEgoMotion prints 0.027 / 0.047 / 0.043</dd></div>
+    <div><dt>DINOv3 of the pinhole view</dt><dd><b>{say(get("steer-ee-dino3 planner", "recon", "mpjpe"))} cm</b>reconstruction with the features <code>steerv1</code> reads on Nymeria: no better than UniEgoMotion's DINOv2 token ({ours("recon")})</dd></div>
+  </dl>
+    <details class="more foot"><summary>Details</summary><div class="in"><span>Item 9 of the list (EgoForce) and the tables' empty rows. <code>steerv1</code>'s network with one window of 8 s, trained in the night of 16 Dec on UniEgoMotion's training data (EE4D-Motion) for 80,000 steps, two hours on Viper; no text, since the data has none; per frame it reads UniEgoMotion's own DINOv2 token. Written out through our body decoder with the recorded person's shape and flat hands, scored by UniEgoMotion's script on its 4,405 validation clips. Reduced noise helps the joint error here as on Nymeria: with 20 steps and full noise it is level in reconstruction and still ahead in the other two tasks. Joint error rewards not moving, and in this data people mostly stay in place; a body that holds its starting pose is the last row of forecasting and generation. EgoForce is given the wrists, which ours is not, runs causally and is scored over whole sequences; its own table has UniEgoMotion at 9.1 cm. So the row is an anchor, not a ranking. Assumed without the owner's answer: no wrists, no text, UniEgoMotion's protocol.</span></div>
+      </details>
+  </div>
+"""

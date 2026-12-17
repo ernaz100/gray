@@ -102,10 +102,11 @@ def main() -> None:
         b = page.index("</section>", a) + len("</section>\n\n")
         view = ('<section class="view" id="tables">\n  <div><h1>Tables</h1>\n    <p class="sub">' + SUB + "</p></div>\n\n" + fragment.rstrip("\n") + "\n</section>\n\n")
         page = page[:a] + view + page[b:]
-        from night_panels import panels  # the two panels of 17 Dec on the view "New"; the first goes above the second when it is new
+        from night_panels import ee_panel, panels  # the panels of 17 Dec on the view "New"; a new one goes above the FID panel
 
-        first, second = panels(json.loads((HERE / "uem_columns.json").read_text()))
-        for mark, panel in (("<!--NIGHT17-->", first), ("<!--FID16-->", second)):
+        columns = json.loads((HERE / "uem_columns.json").read_text())
+        first, second = panels(columns)
+        for mark, panel in (("<!--NIGHT17-->", first), ("<!--EE17-->", ee_panel(columns)), ("<!--FID16-->", second)):
             start = page.find(f'  <div class="panel">{mark}')
             if start < 0:
                 start = page.index('  <div class="panel"><!--FID16-->')

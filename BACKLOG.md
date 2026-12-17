@@ -11,43 +11,55 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
 
 ## Now
 
-- [ ] **The full table against the baselines, for the project meeting of 17 Dec** (supervisor, 16 Dec): the tables of the
-      UniEgoMotion paper and of the EgoPriMo paper with our rows (`tables/tables.md`, page view "Tables"): assembled 16 Dec.
-      Semantic similarity and FID added 16 Dec (TMR). Open cells: `uem-text-v1` (tonight's jobs);
-      columns of `uem-mix-v1` and `ee-v3` (their files copied from Viper 16 Dec, scored the same night); UniEgoMotion as
-      released on Nymeria (submitted 16 Dec 22:28 with the owner's go-ahead: sampling 14205370 to 14205372, scoring 14205373;
-      checkpoint in `/ptmp/enazaren/uem/exp/uem-released/`, data folder `nymeria-ee4dstats` = the Nymeria clips with the
-      released model's statistics); steerv1 on Ego-Exo4D (a steer model trained on that set: prepared the same night).
-      The owner, 16 Dec 22:25: for the held items, go with the assumptions and start (EgoForce, Astra without an API,
-      the plan critic, the box variants: one agent each, the night of 16 Dec).
+- [x] **The full table against the baselines, for the project meeting of 17 Dec** (supervisor, 16 Dec): the tables of the
+      UniEgoMotion paper and of the EgoPriMo paper with our rows (`tables/tables.md`, page view "Tables"). Filled in the night
+      of 16 Dec (DESIGN.md, section of 17 Dec): our rows on Nymeria with the person's shape and both samplings; UniEgoMotion
+      as released, retrained without text and with a sentence (given and withheld) on the same clips; all columns of
+      `uem-mix-v1` and `ee-v3` on Ego-Exo4D; a steer model trained on Ego-Exo4D (next but one item). On held-out Nymeria ours
+      is ahead on joint error in all three tasks (generation over 2 s: 22.7 cm, UniEgoMotion with the same sentence 40.6);
+      UniEgoMotion with the sentence has the lower FID (0.03 for our 0.09 to 0.11).
+      Not in the tables: anything on the EgoPriMo paper's own clips (not published), a second sample or seed, `uem-text-v1`
+      in the Replica apartments.
+- [ ] **Joint error in generation rewards not moving** (found 17 Dec with the reference row): a body that holds the recorded
+      starting pose scores 18.5 cm over 0 to 2 s, below every model (ours 22.7), and 52.1 over 8 s (ours 50.5). So the
+      generation and forecasting columns of both papers do not show that a model does better than standing. Open: which
+      measure to lead with (FID and similarity do not reward standing; distance travelled; reaching the named thing, which
+      the closed loop measures).
+- [ ] **steerv1's pelvis in reconstruction** (found 17 Dec with the EgoPriMo paper's root measures): 12.7 cm from the
+      recorded pelvis after matching the first frame (15.2 at the clip's end); UniEgoMotion with the sentence 8.4 (12.3), our
+      EgoPriMo with the same decoder about 8.5. Both follow the given head equally (6.3 and 6.4 cm). First thing to look at:
+      the join of the two 5 s windows. Not started.
 - [x] **Why is our FID high?** (16 Dec, with the tables; answered the same evening, DESIGN.md): our body decoder path alone
       costs 0.094 on Nymeria (recorded bodies through it, no model): 0.036 because we write the average body shape where
       UniEgoMotion's code writes the recorded person's (0.058 written that way), the rest the frozen autoencoder; not
       jitter. The reduced noise of the steer rows costs another 0.10 (steerv1 with 20 steps and full noise: 0.126 for
       0.227; joint error 13.8 for 13.1 cm). Not the sample size (two halves of the recorded clips: 0.01).
-- [ ] **Our rows written again: the recorded person's shape, and full noise as a second setting** (asked 16 Dec; the owner's yes the
-      same evening, started 22:11 on the workstation, `local/night_shape.sh`): steerv1, steerv2 and our EgoPriMo on the 3,663 Nymeria clips with `--shape recorded`; the steer
-      models also with 20 steps and full noise in all three tasks (two chained windows); then both scorers. No training;
-      one process at a time, memory capped. Also steerv2-expect80, and semantic similarity and FID of `uem-mix-v1` on
-      Nymeria (its prediction files copied from Viper). Results: `local/data/tables-semantic/nymeria-shape/` and the
-      folders `as_uem_nymeria_shape_{full,planner}` of each run; log `local/data/runs/night-shape.log`.
+- [x] **Our rows written again: the recorded person's shape, and full noise as a second setting** (asked 16 Dec; the owner's
+      yes the same evening; ran 22:11 to 02:13 on the workstation, `local/night_shape.sh` and the scripts after it): steerv1,
+      steerv2 (`steerv2-expect80`) and our EgoPriMo on the 3,663 Nymeria clips with `--shape recorded`, the steer models as
+      the planner draws and with 20 steps and full noise, all three tasks over 8 s. Result (DESIGN.md, 17 Dec): the shape is
+      worth half a centimetre of joint error (steerv1 13.1 → 12.6) and 0.03 of FID (0.227 → 0.193); full noise brings
+      steerv1's FID to 0.092 / 0.106 / 0.110 at 1 to 4 cm more joint error; our EgoPriMo 0.078 / 0.081 / 0.087. The first
+      steerv2 training (9 Dec) was left out for time. Folders `as_uem_nymeria_shape_{full,planner}` of each run.
 - [x] **The pelvis is 4 cm off before any model** (found 16 Dec; looked into the same night): the offset is vertical only
       (0.0 cm sideways; |z| 3.8 cm, on average 2.9 cm too high, 3.6 cm of spread within a recording). The pelvis height is
       not in our four root channels: the frozen autoencoder gives it back from the 32 latents. Hanging the body from the
       camera (the head joint where the camera pose puts it, one shift per clip or per frame) does not help: joint error
       5.3 to 5.6 cm on 400 decoder-only clips, pelvis |z| still 3.6 cm. So it is part of the decoder's error (next item),
       not an offset of the export.
-- [ ] **The decoder's floor** (FID 0.058 with the right shape): another body representation or a retrained autoencoder. Not
-      started.
-- [ ] **The floor of the Nymeria conversion is off** (found 16 Dec with the tables; cause found the same night): the
+- [ ] **The decoder's floor** (FID 0.058 with the right shape): another body representation or a retrained autoencoder.
+      Since 17 Dec this is what keeps our FID above a baseline's on the same clips: UniEgoMotion with a sentence scores
+      0.030 / 0.046 / 0.034, ours with full noise 0.08 to 0.13, and no row of ours can go below 0.058. Not started.
+- [x] **The floor of the Nymeria conversion is off** (found 16 Dec with the tables; scored round it the same night): the
       conversion takes one floor per 60 s of recording (5th percentile of the lower toe joint), and the ground under the
-      recorded body changes within that minute: 30 % of the 8 s clips stand more than 4 cm off it (16 cm of spread from
-      clip to clip within a recording, some a storey above). `tables/foot_floor.py` scores foot slide, foot contact and
-      "in the air" with UniEgoMotion's own functions and a floor per clip (the recorded body's lowest vertex, 5th
-      percentile, plus 2.9 cm: where Ego-Exo4D's floor lies by the same rule). Recorded Nymeria bodies then: in the air
-      7 % of frames for 19 %, contact 2.4 cm for 5.5 cm (first 400 clips). Running for every Nymeria row the night of
-      16 Dec (`local/night_after.sh`). Left: clips on stairs have no single floor; the conversion itself still writes the
-      60 s floor into the training data of `uem-mix-v1` and `uem-text-v1`.
+      recorded body changes within that minute: 30 % of the 8 s clips stand more than 4 cm off it. `tables/foot_floor.py`
+      scores foot slide, foot contact and "in the air" with UniEgoMotion's own functions and a floor per clip (the recorded
+      body's lowest vertex, 5th percentile, plus 2.9 cm: where Ego-Exo4D's floor lies by the same rule). Recorded bodies
+      then: slide 2.11, contact 3.8 cm, 14 % off the floor (as stored 0.86, 12.3 cm, 38 %); every Nymeria row of the tables
+      uses it. Ours with the person's shape stand like the recorded bodies (contact 4.0 to 4.3 cm).
+      Left, not planned: clips on stairs have no single floor; the conversion itself still writes the 60 s floor into the
+      training data of `uem-mix-v1` and `uem-text-v1`, which learned it (so their generated bodies stand on the stored floor,
+      and their foot columns in generation are not comparable with ours).
 - [ ] **EgoForce as a comparison on reconstruction** (supervisor, chat of 15 Dec; https://inwoohwang.me/EgoForce/): "reuse
       the EgoForce setup and try to get numbers to compare with them on reconstruction". Thought to be a streaming method
       on UniEgoMotion's subset of Ego-Exo4D, motion reconstruction only. Research started 16 Dec: its task, data, measures
@@ -59,7 +71,12 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       reads, DINOv3 of the pinhole view with its grid (14206145 to 14206148); after each the export with the recorded
       person's shape (20 steps and full noise; 4 steps and reduced noise) and UniEgoMotion's scorer (14206141 to
       14206144, 14206149 to 14206152). Tests 14205797, 14205798: 300 steps in 33 s, loss 2.5 to 1.0.
-      Semantic similarity and FID follow on the workstation (the predictions copied down).
+      Result, 17 Dec (DESIGN.md): on UniEgoMotion's 4,405 validation clips `steer-ee-v1`, as the planner draws, scores 9.3 /
+      15.4 / 17.9 cm (reconstruction / forecasting 2 to 4 s / generation 0 to 2 s) where UniEgoMotion prints 10.0 / 20.6 /
+      22.6; with full noise 10.1 / 18.4 / 21.6. Behind in foot slide (7.6 for 3.6). DINOv3 of the pinhole view: no better
+      (10.3). EgoForce prints 7.3 (online) and 4.2 (offline) in its own protocol, given the wrists. Open, the owner's
+      answers: wrists as input or not; EgoForce's whole sequences or UniEgoMotion's clips; whether to ask its authors for
+      the split and the scorer.
 - [ ] **Let "the new Astra" drive the character** (supervisor, chat of 15 Dec): the navigation task, "given the room and walk
       to kitchen counter". Which Astra is meant is not settled. Belongs with "agentic usage (for data generation?)" of the
       list of 14 Dec: an agent above the motion model. Research started 16 Dec.
@@ -85,7 +102,10 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       State 16 Dec 18:50: 14193334 ran its hour (16:33 to 17:33). 14193335 failed at its start on the cluster's side ("user env
       retrieval failed"), was put back in the queue and is held there; nothing runs until it is released (`scontrol release
       14193335`). Released 16 Dec 22:08 with the owner's yes; it ran 22:09 to 22:54 and ended with the training complete
-      (epoch 123). The scoring jobs 14193336 to 14193343 wait in the queue.
+      (epoch 123). Scored the same night (14193336 to 14193343, done 17 Dec 02:05; similarity, FID and floor measures on the
+      workstation): on the 3,663 clips with a sentence, joint error 13.5 / 31.3 / 40.6 cm (reconstruction / forecasting 2 to
+      4 s / generation 0 to 2 s; steerv1 12.6 / 19.5 / 22.7), with the sentence withheld 14.9 / 39.0 / 57.7; FID 0.030 /
+      0.046 / 0.034. DESIGN.md, 17 Dec. Left: the 216 Replica starts with the sentence.
 - [x] **Cheaper scans and a box that is suddenly there** (supervisor's list, 14 Dec; `replica/scan.py`, `scan_score.py`,
       `scan_after.py`): the 20 full runs done 15 Dec. Blur: more collisions (46 to 60 for 33). Holes: walks less, arrives less
       (19 to 25 for 44). Colours per vertex: little. The box: walked through, appearing or not (136 and 116 of 142; a changed

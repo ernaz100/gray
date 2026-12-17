@@ -1,0 +1,28 @@
+{
+ "folder": "/home/ericnazarenus/agent-workspace/gray/local/data/nymeria-uem/uem-mix-v1",
+ "clips": 4909,
+ "frames_mean": 77.82033000611122,
+ "mean over clips, m": {
+  "mpjpe_raw": 0.18643904332951278,
+  "mpjpe_sequence_fit": 0.11275558069807183,
+  "mpjpe_frame_fit": 0.07902222275014018,
+  "root_mean": 0.12625866140430778,
+  "root_final": 0.21748891848117552
+ },
+ "check": {
+  "mpjpe_raw computed": 0.18643904332951278,
+  "mpjpe_body stored": 0.18643904383030388,
+  "largest difference in a clip": 1.1821533246747506e-07,
+  "mpjpe_frame_fit computed": 0.07902222275014018,
+  "mpjpe_body_pa stored": 0.07902222261080177,
+  "largest difference in a clip, frame fit": 6.085502343711191e-08
+ },
+ "clips in the list": 3663,
+ "mean over the clips in the list, m": {
+  "mpjpe_raw": 0.18868825909520678,
+  "mpjpe_sequence_fit": 0.1133150934845186,
+  "mpjpe_frame_fit": 0.07941531204507511,
+  "root_mean": 0.1270886917670889,
+  "root_final": 0.22029097448041707
+ }
+}

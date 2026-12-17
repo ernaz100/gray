@@ -3916,3 +3916,254 @@ clip; generation and forecasting end at 5 s there), steerv2 likewise; (c) the pe
 (d) the decoder: 0.058 that only another body representation, or a retrained autoencoder, removes. (a) and (b) mean
 writing the prediction files again and scoring them: asked of the owner, since it runs for hours on the workstation.
 
+## The night of 16 to 17 Dec: our rows written again, the tables' open cells filled (17 Dec 2026, workstation and Viper; `tables/uem_columns.py`, `foot_floor.py`, `stand_still.py`)
+
+The owner, on the evening of 16 Dec: run as much as possible overnight, and for the held items go with the stated
+assumptions. This section is what ran for the tables and what the rows say; the steer model on Ego-Exo4D and the three
+held items have sections of their own below. Everything is on the 3,663 held-out Nymeria clips of 8 s that have a sentence
+unless said, one sample per clip, one training per model.
+
+**What ran.**
+
+- Workstation, 22:11 to 02:13, one process at a time under a 24 GB cap (`local/night_shape.sh`, `night_rest.sh`,
+  `night_after.sh`, `night_late.sh`; logs `local/data/runs/night-*.log`): steerv1, steerv2 (the training in use,
+  `steerv2-expect80`) and our EgoPriMo reimplementation written again with the recorded person's shape (`--shape recorded`;
+  `gray/egoprimo_as_uem.py` got the option), the two steer models once as the planner draws (4 steps, starting noise 0.5 for
+  the head path and 0.3 for the body) and once with 20 steps and full noise, all three tasks over 8 s by chaining two
+  windows. On each folder UniEgoMotion's metric script, `tables/semantic.py` and `tables/foot_floor.py`. The first steerv2
+  training (9 Dec) was left out for time.
+- Viper: `uem-text-v1` finished its training (job 14193335, 22:09 to 22:54, 785,400 steps) and was scored with the sentence
+  and with it withheld (14193336 to 14193343, done 02:05). UniEgoMotion as released ran on the Nymeria clips (14205370 to
+  14205373, done 02:02): the public checkpoint, our Nymeria clips in its format, its own Ego-Exo4D statistics
+  (`/ptmp/enazaren/uem/nymeria-ee4dstats`). The prediction files were copied to the workstation for the measures the
+  cluster does not have.
+- Workstation, 02:07 to about 04:00: similarity, FID and the floor measures of those three folders on the GPU; on the CPU
+  the EgoPriMo paper's reconstruction measures for ten folders (`tables/egoprimo_table1.py`, which now takes a separate
+  file of recorded bodies and a clip list) and a reference row of a body that holds its starting pose
+  (`tables/stand_still.py`).
+- `tables/uem_columns.py` now gathers every number of our rows into `uem_columns.json` (metric files, forecasting over the
+  seconds not given, similarity and FID, floor per clip, the EgoPriMo paper's measures); `tables/build_tables.py` reads the
+  rows from it and no longer has them typed in. The rows as first written, with the average body shape, are kept in a group
+  of their own in `tables/tables.md`; the page shows the new ones.
+
+<!-- night17: the four tables below are printed by a script from tables/uem_columns.json -->
+Table 1. Joint error in cm, plain / after a fit per frame.
+
+| | reconstruction | forecasting, 2 to 4 s | generation, 0 to 2 s | generation, all 8 s | head error, head path given |
+|---|---:|---:|---:|---:|---:|
+| steerv1, as the planner draws | 12.6 / 6.5 | 19.5 / 7.4 | 22.7 / 7.6 | 50.5 / 7.9 | 6.4 |
+| steerv1, 20 steps, full noise | 13.5 / 7.1 | 23.2 / 8.2 | 26.6 / 8.5 | 60.9 / 9.0 | 7.0 |
+| steerv2, as the planner draws | 13.2 / 6.6 | 20.3 / 7.6 | 23.1 / 7.8 | 51.4 / 8.4 | 7.7 |
+| steerv2, 20 steps, full noise | 14.1 / 7.2 | 24.0 / 8.4 | 27.1 / 8.6 | 61.3 / 9.1 | 8.5 |
+| our EgoPriMo reimplementation | 12.9 / 6.7 | 23.1 / 8.1 | 30.4 / 8.7 | 61.3 / 8.9 | 6.9 |
+| UniEgoMotion with a sentence (`uem-text-v1`) | 13.5 / 6.8 | 31.3 / 8.8 | 40.6 / 8.9 | 79.1 / 9.2 | 6.3 |
+| the same, sentence withheld | 14.9 / 7.7 | 39.0 / 10.4 | 57.7 / 11.0 | 106.8 / 11.1 | 6.2 |
+| UniEgoMotion retrained, no text (`uem-mix-v1`) | 18.9 / 7.9 | 39.3 / 10.6 | 58.0 / 10.9 | 106.0 / 11.0 | 12.7 |
+| UniEgoMotion as released | 23.4 / 9.6 | 43.2 / 11.0 | 46.5 / 10.7 | 84.9 / 10.7 | 15.5 |
+| chain trained on Ego-Exo4D (`ee-v2`) | 19.8 / 10.3 | 35.5 / 10.7 | 37.3 / 10.7 | 77.2 / 10.9 | 13.0 |
+| a body that holds its starting pose (recorded; no model) |  | 19.7 / 4.6 | 18.5 / 4.4 | 52.1 / 6.4 |  |
+
+Table 2. FID and semantic similarity (TMR), reconstruction / forecasting / generation.
+
+| | FID | similarity |
+|---|---:|---:|
+| steerv1, as the planner draws | 0.193 / 0.278 / 0.358 | 0.870 / 0.819 / 0.788 |
+| steerv1, 20 steps, full noise | 0.092 / 0.106 / 0.110 | 0.876 / 0.825 / 0.797 |
+| steerv2, as the planner draws | 0.125 / 0.166 / 0.201 | 0.879 / 0.827 / 0.799 |
+| steerv2, 20 steps, full noise | 0.110 / 0.128 / 0.131 | 0.872 / 0.821 / 0.795 |
+| our EgoPriMo reimplementation | 0.078 / 0.081 / 0.087 | 0.889 / 0.840 / 0.805 |
+| UniEgoMotion with a sentence (`uem-text-v1`) | 0.030 / 0.046 / 0.034 | 0.892 / 0.809 / 0.787 |
+| the same, sentence withheld | 0.034 / 0.071 / – | 0.861 / 0.739 / – |
+| UniEgoMotion retrained, no text (`uem-mix-v1`) | 0.057 / 0.108 / 0.089 | 0.847 / 0.724 / 0.667 |
+| UniEgoMotion as released | 0.345 / 0.398 / 0.441 | 0.753 / 0.680 / 0.634 |
+| chain trained on Ego-Exo4D (`ee-v2`) | 0.251 / 0.272 / 0.291 | 0.753 / 0.702 / 0.663 |
+| a body that holds its starting pose (recorded; no model) | – / – / – | – / – / – |
+
+Table 3. The foot measures with a floor per clip, and in brackets with the floor as stored: reconstruction / generation.
+
+| | foot slide | foot contact, cm | off the floor, % of frames |
+|---|---:|---:|---:|
+| the recorded bodies | 2.11 (0.86) | 3.8 (12.3) | 14 (38) |
+| steerv1, as the planner draws | 2.68 (1.87) / 2.63 (1.65) | 4.0 (12.9) / 4.0 (12.6) | 12 (38) / 11 (38) |
+| steerv1, 20 steps, full noise | 3.58 (2.49) / 4.31 (2.81) | 4.2 (13.2) / 4.7 (13.6) | 20 (45) / 23 (48) |
+| steerv2, as the planner draws | 3.22 (2.31) / 3.70 (2.28) | 4.1 (13.2) / 4.1 (13.0) | 18 (44) / 18 (45) |
+| steerv2, 20 steps, full noise | 4.44 (3.21) / 5.48 (3.59) | 4.3 (13.5) / 5.3 (14.2) | 23 (48) / 30 (53) |
+| our EgoPriMo reimplementation | 1.42 (0.88) / 4.12 (2.38) | 4.3 (13.4) / 6.1 (14.2) | 23 (48) / 29 (48) |
+| UniEgoMotion with a sentence (`uem-text-v1`) | 4.30 (0.86) / 6.30 (0.65) | 6.2 (12.5) / 16.0 (12.5) | 25 (38) / 31 (41) |
+| the same, sentence withheld | 4.87 (0.96) / 5.84 (0.81) | 6.7 (12.3) / 21.8 (15.4) | 26 (36) / 30 (36) |
+| UniEgoMotion retrained, no text (`uem-mix-v1`) | 3.62 (1.01) / 7.00 (1.71) | 8.4 (15.2) / 23.3 (16.4) | 40 (53) / 28 (35) |
+| UniEgoMotion as released | 10.34 (2.55) / 9.05 (2.89) | 9.4 (5.8) / 11.4 (2.1) | 13 (29) / 9 (11) |
+| chain trained on Ego-Exo4D (`ee-v2`) | 14.84 (8.37) / 16.38 (10.30) | 10.3 (14.2) / 10.6 (14.3) | 27 (42) / 25 (38) |
+| a body that holds its starting pose (recorded; no model) | – (0.00) | – (12.2) | – (38) |
+
+Table 4. Reconstruction by the EgoPriMo paper's definitions, cm (the paper, on its own clips: EgoPriMo 17.6 / 7.5 / 42.6 / 81.0, its UniEgoMotion 38.9 / 11.1 / 106.3 / 182.3).
+
+| | joint error after one fit per clip | after a fit per frame | pelvis after matching the first frame: mean | at the clip's end |
+|---|---:|---:|---:|---:|
+| steerv1, as the planner draws | 8.9 | 6.5 | 12.7 | 15.2 |
+| steerv1, 20 steps, full noise | 10.1 | 7.1 | 14.3 | 17.2 |
+| steerv2, as the planner draws | 9.3 | 6.6 | 13.6 | 16.0 |
+| steerv2, 20 steps, full noise | 10.3 | 7.2 | 14.2 | 16.9 |
+| our EgoPriMo reimplementation | 8.9 | 6.7 | 8.5 | 11.4 |
+| UniEgoMotion with a sentence (`uem-text-v1`) | 9.0 | 6.8 | 8.4 | 12.3 |
+| the same, sentence withheld | 9.9 | 7.7 | 8.6 | 12.5 |
+| UniEgoMotion retrained, no text (`uem-mix-v1`) | 11.3 | 7.9 | 12.7 | 22.0 |
+| UniEgoMotion as released | 12.9 | 9.6 | 12.7 | 21.1 |
+| chain trained on Ego-Exo4D (`ee-v2`) | 13.4 | 10.3 | 16.9 | 20.4 |
+
+– : being computed when this was written.
+<!-- /night17 -->
+
+**1. Joint error: ours is ahead in every task, and the lead grows with what is left to the model.** Against UniEgoMotion
+given the same sentence (`uem-text-v1`: its released code with a text input added, trained by us on Nymeria only) ours is
+0.9 cm ahead in reconstruction, 11.8 cm in forecasting over 2 to 4 s and 17.9 cm in generation over 0 to 2 s; after the fit
+per frame 0.3, 1.4 and 1.3 cm. Our EgoPriMo reimplementation is level with steerv1 in reconstruction (12.9) and behind in
+forecasting (23.1) and generation (30.4); the EgoPriMo paper prints 17.6 cm after one fit per sequence on its own clips,
+by which definition ours scores 8.9 (table 4).
+
+- *The body shape* is worth half a centimetre: steerv1 13.1 → 12.6 cm (6.9 → 6.5 after the fit, head 7.1 → 6.4), steerv2
+  13.4 → 13.2, our EgoPriMo 13.1 → 12.9.
+- *The sentence* is worth 17 cm to UniEgoMotion in generation (57.7 → 40.6, the same model with the sentence withheld and
+  given), 8 cm in forecasting (39.0 → 31.3) and 1.4 cm in reconstruction. Without it the model is where the retrained one
+  without text is (`uem-mix-v1`: 39.3 and 58.0), except in reconstruction, where the Nymeria-only model keeps the given
+  head path (6.2 cm) and the mixed one does not (12.7 cm).
+- *The released model*, never trained on Nymeria: 23.4 cm in reconstruction (10.0 on its own Ego-Exo4D clips), and 46.5 cm
+  in generation, which is better than both of our retrained ones without text (58). It moves little.
+- *Not moving scores well.* A body that holds the recorded starting pose for the whole clip scores 18.5 cm over 0 to
+  2 s: below every model, ours included (22.7). Over all 8 s it scores 52.1; ours 50.5, UniEgoMotion with the
+  sentence 79.1. In forecasting, the pose at 2 s held scores 19.7 cm over 2 to 4 s (ours 19.5) and 44.2 over the 6 s not given (ours 41.3). The held pose is the recorded one, which no model is given, so its error after the fit
+  (4.4 cm over 2 s) is not attainable; but the plain error says what the 2 s window measures: mostly how far a body has
+  gone somewhere else. Generation over 2 s does not show that a model generates something better than standing.
+- *Full noise* costs steerv1 1 cm in reconstruction and 4 cm in forecasting and generation, steerv2 the same.
+
+**2. FID: UniEgoMotion given the sentence is at 0.03, a third of ours and below what our decoder alone costs.** Its FID is
+0.030 / 0.046 / 0.034 (reconstruction / forecasting / generation), the level the two papers print on their own clips
+(UniEgoMotion 0.027 on Ego-Exo4D, EgoPriMo 0.029 and 0.032 on Nymeria). Ours with full noise: steerv1 0.092 / 0.106 / 0.110,
+steerv2 0.110 / 0.128 / 0.131, our EgoPriMo 0.078 / 0.081 / 0.087. The recorded bodies through our decoder, no model, score
+0.058, so with this body decoder no row of ours can reach 0.03, whatever the model. That is now the reason our FID is
+higher than a baseline's on the same clips; yesterday's two repairable causes are repaired:
+
+- *the shape*: steerv1 as the planner draws 0.227 → 0.193, steerv2 0.156 → 0.125, our EgoPriMo 0.110 → 0.078;
+- *the noise*: steerv1 0.193 → 0.092 in reconstruction, 0.278 → 0.106 in forecasting, 0.358 → 0.110 in generation; steerv2
+  less (0.125 → 0.110, 0.166 → 0.128, 0.201 → 0.131).
+
+Similarity is level between ours and UniEgoMotion with the sentence (0.87 to 0.89 / 0.82 to 0.84 / 0.79 to 0.81 against
+0.892 / 0.809 / 0.787); the retrained one without text is far lower in forecasting and generation (0.724, 0.667), the
+released one lower still.
+
+**3. The foot measures with a floor per clip.** Our conversion of Nymeria stores one floor height per 60 s of recording;
+against it the recorded bodies themselves were "in the air" in 38 % of the frames (16 Dec). `tables/foot_floor.py` takes
+the floor per clip from the recorded body (5th percentile of its lowest point, plus 2.9 cm, where Ego-Exo4D's floor lies by
+the same rule) and uses UniEgoMotion's own three functions. The recorded bodies then score foot slide 2.11, contact 3.8 cm
+and 14 % off the floor (Ego-Exo4D's: 4.36, 3.1 cm, 13 %), so the columns mean something again.
+
+- Ours, with the person's shape, stand like the recorded bodies in reconstruction: contact 4.0 to 4.3 cm, slide 2.7 to 4.4
+  (our EgoPriMo 1.4), off the floor 12 to 23 %. More noise, more sliding and more frames off the floor.
+- The rows as first written slide about four times as much by the same measure (steerv1 10.4 for 2.7): a body of the average
+  size hung from the recorded head has its feet in the floor or above it. The shape matters more here than for FID.
+- The UniEgoMotion models trained on our conversion learned its floor: against the stored floor `uem-text-v1` slides 0.86,
+  exactly as the recorded bodies do there, and against the clip's floor 4.3 with 6.2 cm of contact distance in
+  reconstruction and 16 cm in generation. The released model stands on the stored floor (2.1 cm from it in generation,
+  11.4 cm from the clip's floor). So for a generated body that is not hung from the recorded head the per-clip floor is
+  the wrong reference, and the stored floor is wrong for everything else: the foot columns of the UniEgoMotion rows in
+  generation and forecasting are not comparable with ours. Both values are in the table above; `tables.md` prints the
+  per-clip ones and says so.
+- Left: a clip on stairs has no single floor; the conversion still writes the 60 s floor into the training data.
+
+**4. By the EgoPriMo paper's definitions** (one fit per sequence; the pelvis after matching the first frame): steerv1 8.9 cm
+and UniEgoMotion with the sentence 9.0, where the paper prints 17.6 for EgoPriMo and 38.9 for its retrained UniEgoMotion on
+its own clips. The pelvis columns show a weakness of ours: UniEgoMotion with the sentence keeps the pelvis within 8.4 cm
+(12.3 at the end of the clip), steerv1 within 12.7 (15.2), although both are given the head path and follow it equally
+(6.3 and 6.4 cm). Our EgoPriMo, with the same decoder as steerv1, was at 8.5 with the average shape (8.5 now), so it
+is not the decoder alone; the steer rows join two windows of 5 s for the 8 s, which is the first thing to look at. Not
+looked into.
+
+**5. The pelvis of the decoder-only file** (asked 16 Dec: why is it 4 cm off before any model?). The offset is vertical
+only: 0.0 cm sideways, 3.8 cm up or down, on average 2.9 cm too high, with 3.6 cm of spread within a recording. The pelvis
+height is not in the four root channels we write; the frozen autoencoder gives it back from its 32 latents. Hanging the
+body from the camera instead (the head joint where the camera pose puts it, one shift per clip or per frame) does not
+help: joint error 5.3 → 5.6 cm on 400 clips, pelvis still 3.6 cm off. So it is the decoder's own height error, part of the
+0.058, not an offset of the export.
+
+**What the tables now hold, and what they do not.** Every measure of both papers for our rows on Nymeria, in both
+samplings, with the person's shape; UniEgoMotion as released, retrained without text and with a sentence (given and
+withheld) on the same clips; the earlier chain. On Ego-Exo4D: UniEgoMotion as released, `uem-mix-v1`, `ee-v2`, `ee-v3`
+with all columns (the last two cells were filled from the files copied from Viper), and the steer model trained there
+(next section). Not there: anything on the EgoPriMo paper's own clips (not published); a second sample or seed anywhere;
+the chain of `head-v5` and `motion-v1` in this format; `uem-text-v1` in the Replica apartments.
+
+Limits. One sample per clip and one training per row: differences of a few millimetres or of 0.01 in FID are not findings.
+UniEgoMotion with the sentence reads the sentence under way at the first frame, ours the one begun last before the clip
+(on these clips mostly the same sentence, not checked clip by clip). The clips are the 3,663 of 4,909 that have a
+sentence; the UniEgoMotion rows are the same clips taken out of files that hold all 4,909. The hold-the-pose row uses the
+recorded pose.
+
+## steerv1's model on Ego-Exo4D, scored on UniEgoMotion's own clips (17 Dec 2026, `gray/steer_ee.py`, `jobs/steer_ee.sbatch`, Viper)
+
+For the supervisor's "reuse the EgoForce setup and try to get numbers to compare with them on reconstruction" (item 9),
+and for the rows the tables could not fill: steerv1 and steerv2 are trained on Nymeria with sentences and had no number
+on the UniEgoMotion paper's own data. Started the night of 16 Dec on the assumptions stated to the owner and not yet
+answered: no wrists as input (EgoForce is given them), no text (the data has none), UniEgoMotion's protocol (its 4,405
+validation clips of 8 s, its scorer) and not EgoForce's whole sequences. Written by an agent, reviewed and submitted by
+the main session.
+
+**The model.** steerv1's network (8 layers, width 512, 27.8 M weights) with one window of 8 s (120 frames at 15 a second)
+in place of 5 s, trained on EE4D-Motion in our body format (36 numbers per frame; `gray/ee4d.py`): 275,478 training
+windows; a quarter of the validation clips are shorter than 8 s, their missing frames are masked. It is shown the first
+N frames of the window, N = 1, all, or 2 to 96, so one training gives generation, reconstruction and forecasting.
+`steer-ee-v1` reads UniEgoMotion's own DINOv2 class token per frame; `steer-ee-dino3` what steerv1 reads on Nymeria,
+DINOv3 of the pinhole view with its 7 × 7 grid of the last seen frame (27.1 M weights). Those features do exist for
+Ego-Exo4D on Viper; the tables' note that they do not was out of date. 80,000 steps each, batch 128, learning rate 2e-4,
+about two hours on one GPU as chained one-hour jobs (14206137 to 14206140, 14206145 to 14206148; tests 14205797, 14205798).
+At the end, from one frame, its head path is 35 cm from the recorded one where not moving is 27 cm (1,024 held-out
+windows): in this data people mostly stay in place.
+
+**Scoring.** Written out like our Nymeria rows (`python -m gray.steer_ee write`: through the frozen decoder, the recorded
+person's shape, flat hands), once with 20 steps and full noise and once as the planner draws (4 steps, starting noise 0.5
+and 0.3), then UniEgoMotion's script on Viper (14206141 to 14206144, 14206149 to 14206152) and `tables/semantic.py` on the
+workstation. Check before training: the recorded bodies through the same export score 3.8 cm on these clips, as the
+earlier chain's decoder-only file did.
+
+Joint error in cm, plain / after a fit per frame; FID and similarity as reconstruction / forecasting / generation.
+
+<!-- ee17: the table below is printed by a script from tables/uem_columns.json -->
+| | reconstruction | forecasting, 2 to 4 s | generation, 0 to 2 s | generation, all 8 s | head | foot slide / contact cm, reconstruction | FID | similarity |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| UniEgoMotion as its paper prints | 10.0 / 5.3 | 20.6 / 7.1 | 22.6 / 7.0 | | 5.8 | 3.62 / 2.7 | 0.027 / 0.047 / 0.043 | 0.918 / 0.849 / 0.817 |
+| UniEgoMotion as released, scored here | 10.0 / 5.3 | 20.5 / 7.0 | 22.5 / 7.0 | 37.6 / 7.4 | 5.8 | 3.58 / 2.7 | 0.028 / 0.047 / 0.044 | 0.918 / 0.849 / 0.817 |
+| `steer-ee-v1`, as the planner draws | 9.3 / 5.3 | 15.4 / 6.0 | 17.9 / 6.2 | 28.1 / 6.3 | 4.7 | 7.57 / 3.7 | – / – / – | – / – / – |
+| `steer-ee-v1`, 20 steps, full noise | 10.1 / 6.1 | 18.4 / 6.9 | 21.6 / 7.2 | 35.2 / 7.4 | 5.1 | 9.17 / 3.5 | – / – / – | – / – / – |
+| `steer-ee-dino3`, as the planner draws | 10.3 / 5.9 | 16.5 / 6.4 | 19.6 / 6.7 | 29.9 / 6.8 | 4.9 | 7.46 / 4.2 | – / – / – | – / – / – |
+| `steer-ee-dino3`, 20 steps, full noise | 11.2 / 6.9 | 19.6 / 7.6 | 25.0 / 7.9 | 39.6 / 8.1 | 5.2 | 9.17 / 3.6 | – / – / – | – / – / – |
+| our earlier chain `ee-v2` | 10.4 / 6.1 | 19.6 / 7.1 | 21.8 / 7.3 | 35.1 / 7.6 | 6.2 | 11.72 / 5.2 | 0.070 / 0.075 / 0.079 | 0.889 / 0.847 / 0.812 |
+| our earlier chain `ee-v3` | 9.9 / 5.7 | 19.3 / 6.9 | 20.3 / 7.1 | 33.7 / 7.5 | 6.2 | 12.14 / 5.3 | 0.069 / 0.074 / 0.076 | 0.899 / 0.851 / 0.817 |
+| UniEgoMotion retrained (`uem-mix-v1`) | 17.2 / 6.4 | 26.0 / 8.0 | 26.5 / 7.9 | 46.7 / 8.4 | 14.6 | 5.34 / 5.7 | 0.049 / 0.083 / 0.080 | 0.886 / 0.818 / 0.787 |
+| a body that holds its starting pose (recorded; no model) |  | – / – | – / – | – / – |  |  | – / – | – / – |
+
+– : being computed when this was written.
+<!-- /ee17 -->
+
+**What it says.**
+
+- As the planner draws, `steer-ee-v1` is ahead of UniEgoMotion's printed row in joint error in all three tasks on
+  UniEgoMotion's own clips: 9.3 for 10.0 cm in reconstruction (5.3 for 5.3 after the fit, head 4.7 for 5.8), 15.4 for 20.6
+  in forecasting, 17.9 for 22.6 in generation. With 20 steps and full noise it is level in reconstruction (10.1) and ahead
+  in the other two (18.4, 21.6). It is also ahead of both earlier two-model chains trained on this data (10.4 and 9.9;
+  19.6 and 19.3; 21.8 and 20.3).
+- Behind in the foot columns: slide 7.6 for 3.6 in reconstruction, 3.7 cm from the floor for 2.7; head rotation 0.286 for
+  0.260. The earlier chains were at 11.7 and 5.2 cm (they stood 2 cm low with the average shape); the person's shape
+  repairs the height, not the sliding.
+- DINOv3 of the pinhole view with its grid is no better here than UniEgoMotion's DINOv2 token: 10.3 for 9.3 in
+  reconstruction, 16.5 for 15.4, 19.6 for 17.9. One training each, so the difference of 1 cm is at the edge of what one
+  run shows; it is at least no gain.
+- The caution of the Nymeria rows holds here more: in this data people mostly stay in place, joint error rewards not
+  moving, and the planner's reduced noise moves less. The row of a body that holds its starting pose says how much of the
+  lead is that (last row). FID and similarity say whether the motion is like the recorded one.
+- Against EgoForce's own table (reconstruction, MPJPE in its protocol: whole sequences, causal, given both wrists):
+  EgoForce online 7.3 cm, offline 4.2, UniEgoMotion as it retrained it 9.1. Ours is 9.3 without wrists on 8 s clips with
+  the whole head path. That is an anchor, not a ranking; a fair row needs the owner's answers (wrists as input or not,
+  its clips or UniEgoMotion's).
+
+Not done: a second training or seed; the wrists as input; steerv2's expected views on this data; the text column (the
+data has no sentences). Files: `runs/steer-ee-v1`, `runs/steer-ee-dino3` on Viper (`/ptmp/enazaren/gray/runs/`), their
+predictions also in `local/data/ee4d-others/` on the workstation.

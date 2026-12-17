@@ -151,7 +151,11 @@ def nym_u(task):
 
 def ee_u(task):
     n = 9 if task == "recon" else 7
-    return listed(EE, lambda key, hands, feet: cells_u(key, task, hands, floor=False, feet=feet), n)
+    rows = listed(EE, lambda key, hands, feet: cells_u(key, task, hands, floor=False, feet=feet), n)
+    if task != "recon":
+        cells = cells_u("ee4d/hold the starting pose", task, floor=False)
+        rows.append(("A body that holds the pose it starts from (the recorded one)", cells or [span(n, "being computed")], GOT if cells else "", "ref"))
+    return rows
 
 
 def stored_floor(task):
@@ -175,6 +179,8 @@ U_NOTES_COMMON = [
      "weighted more the lower they are, in mm per frame at 10 frames a second. Foot Contact: mean distance of the body's lowest point from the floor, metres (floating and sinking both count). "
      "Semantic Sim.: similarity of generated and recorded motion in the feature space of a text-and-motion model (TMR), (1 + cosine) / 2. FID: distance between the two sets of such features. Both computed 16 Dec with <code>tables/semantic.py</code>, which follows the paper's script and the published TMR model; for the released model it gives 0.918 / 0.028, 0.849 / 0.047 and 0.817 / 0.044 (reconstruction, forecasting, generation), where the paper prints 0.918 / 0.027, 0.849 / 0.047 and 0.817 / 0.043."),
     ("Check of the scoring", "The released model scored here gives the paper's printed row to within 0.002 m and 0.04 of Foot Slide in all three tasks, so the columns are matched to the script's outputs correctly."),
+    ("The steer model on the paper's clips", "<code>steer-ee-v1</code> is <code>steerv1</code>'s network with one window of 8 s, trained by us on the paper's training data (EE4D-Motion) for 80,000 steps, no text; it reads the paper's own DINOv2 token per frame "
+     "(<code>steer-ee-dino3</code>: DINOv3 of the pinhole view with its grid, as <code>steerv1</code> on Nymeria). Written out through our decoder with the recorded person's shape and flat hands, in both samplings."),
     ("Clips", "The printed rows and our rows under \"on the paper's clips\" are on the same 4,405 clips. The rows under \"held-out Nymeria\" are on other data: 3,663 clips of 8 s from 109 Nymeria recordings "
      "in homes held out from training, the ones that have a narration sentence (of 4,909; 7 % of them end before 8 s). Nymeria is mostly walking; every model's error is larger there. Not to be read against the printed rows."),
     ("What each method is given", "UniEgoMotion as released, <code>uem-mix-v1</code> and the chains trained on Ego-Exo4D: images and head path, no text. <code>uem-text-v1</code>: also the sentence under way at the clip's first frame "
@@ -353,6 +359,7 @@ E2 = {
             ("UniEgoMotion as released, scored here", ["0.376", "0.074", "0.129", "0.044", "0.817", "2.87"], FILE + "; MPJPE, PA-MPJPE also notes of 2 and 4 Dec", ""),
             ("Earlier two-model chain, trained on Ego-Exo4D (<code>ee-v2</code>)", ["0.351", "0.076", "0.092", "0.079", "0.812", "11.28 §"], FILE + "; MPJPE also notes of 2 Dec", ""),
         ] + listed(EE, lambda key, hands, feet: cells_e(key, "gen", floor=False, feet=feet), 6) + [
+            ("A body that holds the pose it starts from (the recorded one)", cells_e("ee4d/hold the starting pose", "gen", floor=False) or [span(6, "being computed")], "", "ref"),
             ("<code>steerv1</code>, <code>steerv2</code>, the chain trained on Nymeria", [span(6, "not run on these clips: trained with sentences, which these clips do not have")], "", ""),
             ("EgoPriMo, our reimplementation (the paper's row: 0.452 / 0.106 / 0.041 / 0.035 / 0.852 / 1.42)", [span(6, "not run on these clips: the reimplementation in use saw Nymeria only")], "", ""),
         ]),
