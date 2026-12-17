@@ -84,7 +84,14 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       the split and the scorer.
 - [ ] **Let "the new Astra" drive the character** (supervisor, chat of 15 Dec): the navigation task, "given the room and walk
       to kitchen counter". Which Astra is meant is not settled. Belongs with "agentic usage (for data generation?)" of the
-      list of 14 Dec: an agent above the motion model. Research started 16 Dec.
+      list of 14 Dec: an agent above the motion model. Research 16 Dec.
+      Step 1 without an API, night of 16 Dec (DESIGN.md, 17 Dec; `replica/chooser.py`, `blind_steer.py --sentences`): the
+      harness in which a chooser picks one of five sentences every 2 s, and an oracle that reads the map in its place, as
+      the ceiling. 216 starts: in 16 s the oracle brings 121 walks to the object for the fixed sentence's 90 (47 of 107
+      for 17 with the object behind; 35 walks into something for 65); in 8 s no more (44 and 44; 16 into something for 33).
+      Not run for time: the three variants of the rule and steerv2 (`local/agent_tests.sh`, about 70 min of GPU).
+      Open, the owner's answers: which model is meant, a key with a budget, whether rendered Replica views may be sent
+      out. Nothing was sent; `--sentences astra` is a dry run without `--allow-api` and a key.
 - [ ] **EgoAllo and Aria Digital Twin** (supervisor, chat of 15 Dec; http://egoallo.github.io/): another line of work on
       glasses data with the scene reconstructed; ADT seems to be used for evaluation only. "Could we also run our method on
       this dataset and compare?" Research started 16 Dec: what the data holds, how to get it, which comparison is possible.

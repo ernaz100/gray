@@ -23,6 +23,8 @@ A cheaper scan, and things that are suddenly there (scan.py; supervisor's list, 
                                                       (the clean result of the same settings is read for that); --box-always: there from the start.
                                                       Files end in _box<lead>at<frame>[always]; <file>_boxes.npz says where each box stands and whether
                                                       the start counts (the walk goes that far, the place is free, the box is not at the walker's feet).
+    --box-size 0.6:1:2 | --box-look scan | --box-side 1   with --box, another kind of box at the same starts: a wardrobe, the scan's own colours, or beside
+                                                      the way as a control (scan.py; scored by box_kind.py)
 """
 from __future__ import annotations
 
@@ -67,7 +69,9 @@ def main() -> None:
                         "this many frames into a plan (from the record of --mismatch inf); divided by the error the model expects there (gray/steer2_error.py); the free distance ahead read off the "
                         "expected view minus that read off the real one, metres (free_probe.py); minus the free distance read off the real view (no expectation: a control)")
     parser.add_argument("--choose", type=int, default=1, help="steerv2: draw this many plans each time and walk one of them")
-    parser.add_argument("--by", choices=("first", "free", "oracle", "reward"), default="first", help="with --choose: the first drawn; the one whose expected views show the most free distance ahead "
+    parser.add_argument("--critic", default="critic-v1", help="with --by critic or criticmap: the run folder of critic.py's trained plan critic")
+    parser.add_argument("--by", choices=("first", "free", "oracle", "reward", "critic", "criticmap"), default="first", help="critic / criticmap: the pick of a trained critic that sees no "
+                        "map (critic.py): by predicted gain towards the object minus predicted forbidden frames / by the fewest predicted forbidden frames. Else, with --choose: the first drawn; the one whose expected views show the most free distance ahead "
                         "(the smallest value of its first 2 s); the one with the fewest of its first 3 s where a head may not be, by the map; reward: among those, the one "
                         "nearest to the named object by walking distance after 2 s (map and object place: what a reward would favour, not available to a robot)")
     parser.add_argument("--least", type=int, default=5, help="with --mismatch: frames walked of a plan before a mismatch can end it")
@@ -75,9 +79,22 @@ def main() -> None:
     parser.add_argument("--scan", default=None, help="the views as a cheaper scan shows them: texel:<cm>, vertex, holes:<percent>, debris:<per cubic metre> (scan.py)")
     parser.add_argument("--box", default=None, help="<metres>:<frame>: a box appears at that frame, that far along the way the walk takes without it")
     parser.add_argument("--box-always", action="store_true", help="with --box: the box stands there from the start")
+    parser.add_argument("--box-size", default=None, help="with --box: <along>:<across>:<height> in metres in place of 0.4:0.4:0.9, e.g. 0.6:1:2 for a wardrobe; the starts that count "
+                        "stay those of the standard box (files end in _size<...>; box_kind.py)")
+    parser.add_argument("--box-look", choices=("cardboard", "scan"), default="cardboard", help="with --box: plain cardboard, or the scan's own colours from the furniture or wall nearest to it "
+                        "(scan.py, Scan.own_look; files end in _lookscan)")
+    parser.add_argument("--box-side", type=float, default=0.0, help="with --box: the box stands this many metres beside the way, where the walk does not pass: a control (files end in _side<m>)")
     parser.add_argument("--views", action="store_true", help="steerv2 with --mismatch: keep for every walked frame the picture, its class token, the token the plan expected there "
                         "and the one it drew (in 20 steps from full noise, not 1) (<file>_views.npz; gray/view_decoder.py --decode turns tokens into pictures). "
                         "Use a folder of its own with --plans: the record file of the same name is written too")
+    parser.add_argument("--sentences", choices=("fixed", "oracle", "oracle-once", "oracle-sides", "astra"), default="fixed", help="who says the sentence when a plan is made (chooser.py): "
+                        "fixed: the start's own sentence throughout; oracle...: by the map and the object's place, the ceiling for any chooser; astra: a vision-language model "
+                        "behind an API, a dry run unless --allow-api. Files end in _<who><frames>; <file>_log/<start>/ holds the views and choices")
+    parser.add_argument("--sentence-every", type=int, default=30, help="with --sentences: frames between two choices (a choice is made when a plan is made)")
+    parser.add_argument("--allow-api", action="store_true", help="--sentences astra: really send the views to the API (needs the key in the environment); without it nothing leaves the machine")
+    parser.add_argument("--api-model", default="gpt-6.3-astra")
+    parser.add_argument("--api-url", default="https://api.openai.com/v1/chat/completions")
+    parser.add_argument("--api-key-env", default="OPENAI_API_KEY", help="the environment variable that holds the key")
     args = parser.parse_args()
     assert args.seen + args.every <= FRAMES or args.every >= FRAMES, "a plan has 75 frames: seen + every must fit"
     from data.nymeria import to_actionplan as ap
@@ -99,6 +116,10 @@ def main() -> None:
         from gray import steer2_error
 
         readout = Readout("floor" if floor else "class", device)
+        if args.by.startswith("critic"):
+            import critic
+
+            judge = critic.load(D / "runs" / args.critic, device)
         if (D / "runs" / args.run / "error_head.pt").exists():
             error_head = steer2_error.load(D / "runs" / args.run, device)
         if args.trigger == "step":  # the mean mismatch at each number of frames into a plan, recorded without acting on it
@@ -112,10 +133,11 @@ def main() -> None:
     lead = since = None
     reference = boxes_out = None
     if args.box:
-        from scan import Box
+        from scan import Box, other_box
 
         lead, since = float(args.box.split(":")[0]), int(args.box.split(":")[1])
         suffix += f"_box{lead:g}at{since}" + ("always" if args.box_always else "")
+        suffix += (f"_size{args.box_size.replace(':', 'x')}" if args.box_size else "") + (f"_look{args.box_look}" if args.box_look != "cardboard" else "") + (f"_side{args.box_side:g}" if args.box_side else "")
         ref_label = base + (f"_{'mismatch' if args.trigger == 'raw' else args.trigger}{args.mismatch:g}" if watch else "")
         reference = np.load(args.out / f"{stem}_{ref_label}.npz")["track"]  # the same walk without a box
         boxes_out = {key: [] for key in ("start", "valid", "centre", "yaw", "size", "since", "pixels", "why")}
@@ -160,6 +182,17 @@ def main() -> None:
 
     once = args.every >= FRAMES
     total = FRAMES if once else RATE * args.seconds  # frames of the result, the start included
+    say = say_label = None  # --sentences: the chooser asked for a sentence when a plan is made; None: the start's own sentence throughout
+    if args.sentences != "fixed":
+        import json
+
+        import chooser
+        from loop import PHRASE
+
+        assert not once and args.plans is None, "--sentences is for walks that look again"
+        say, say_label = chooser.make(args), f"_{args.sentences}{args.sentence_every}"
+    longer = f"_{args.seconds}s" if not once and args.seconds != 8 else ""  # walks of another length than 8 s say so in their file name
+    said_out = {}  # start -> the choices of its walk
     joints_out, skin_out = np.zeros((count, 2 * total, 22, 3), np.float32), np.zeros((count, 2 * total, 22, 3, 4), np.float32)
     track_out = np.zeros((count, total + 1, 9), np.float32)
     scene, renderer = None, None
@@ -172,6 +205,7 @@ def main() -> None:
     for i in range(count) if args.plans is None else args.plans:
         name, pose0 = str(starts["scene"][i]), starts["pose"][i].astype(np.float64)
         text = words(str(starts["sentence"][i]))
+        said, shown, log = [], starts["picture"][i], None  # --sentences: this walk's choices, the picture last drawn, the walk's folder
         generator = torch.Generator(device=device).manual_seed(args.seed * 100003 + i)
         if changed and (scene is None or scene.name != name):
             if renderer:
@@ -196,6 +230,8 @@ def main() -> None:
                     why = "the place is not free"
                 elif box.gap(ref[since]) < 0.4:
                     why = "at the walker's feet"
+                if not why and (args.box_size or args.box_side):  # another kind of box, at the starts where the standard one counts
+                    box, why = other_box(box, scene, ref[since:], way, args.box_size, args.box_side, np.random.default_rng(args.seed * 104729 + i))
             boxes_out["start"].append(i)
             boxes_out["valid"].append(not why)
             boxes_out["why"].append(why)
@@ -207,6 +243,8 @@ def main() -> None:
                 box = None
             else:
                 renderer.boxes = [box]
+                if args.box_look == "scan":
+                    renderer.own_look(box)
         first_changed = args.scan is not None or (box is not None and box.since == 0)  # else the stored first view, as the walk without it
         token, grid = encode(small(renderer(camera_of(pose0, scene.floor), 0) if first_changed else starts["picture"][i])[None])
         as_tensor = lambda poses: torch.from_numpy(np.asarray(poses, dtype=np.float32)).to(device)  # noqa: E731
@@ -232,6 +270,15 @@ def main() -> None:
         seen_pixels = 0
         while len(track) < total + 1:
             here, k = track[-1], min(len(track), args.seen)
+            if say is not None and (not said or len(track) - 1 - said[-1]["frame"] >= args.sentence_every):  # a new sentence for this plan and those after it
+                frame, phrase = len(track) - 1, PHRASE[str(starts["object"][i])]
+                log = args.out / f"{stem}_{base}{suffix}{say_label}{longer}_log" / f"{i:03d}"
+                choice = say({"object": str(starts["object"][i]), "phrase": phrase, "picture": shown, "seconds": frame / RATE, "frame": frame, "history": list(said),
+                              "pose": here, "scene": scene, "log": log})
+                said.append({"frame": frame, "seconds": frame / RATE, "sentence": chooser.sentence(choice["kind"], phrase), **choice})
+                log.mkdir(parents=True, exist_ok=True)
+                Image.fromarray(shown).resize((384, 384), Image.LANCZOS).save(log / f"view_{frame:03d}.jpg", quality=80)
+                text = words(said[-1]["sentence"])
             recent = np.stack(track[-k:])
             batch = given(as_tensor(np.concatenate([recent, np.repeat(here[None], FRAMES - k, 0)])), torch.stack(tokens[-k:] + [tokens[-1]] * (FRAMES - k)), grids[-1], text, k)
             if not v2:
@@ -245,7 +292,9 @@ def main() -> None:
                 free_expected = readout(expected[:, k:])  # (drawn, frames of the plan) metres
                 score = free_expected[:, :30].min(1).values.cpu().numpy()
                 bad = np.array([sum(not scene.at(scene.free, np.array([q[0], -q[2]])) for q in one[:45]) for one in plans])
-                pick = {"first": 0, "free": int(score.argmax()), "oracle": int(bad.argmin()), "reward": 0}[args.by]
+                pick = {"first": 0, "free": int(score.argmax()), "oracle": int(bad.argmin()), "reward": 0}.get(args.by, 0)
+                if args.by.startswith("critic"):  # what the plans' frame tokens ended as, read by the critic
+                    pick = judge.pick(ended, path, k, args.by == "critic", grids[-1])
                 if args.by == "reward":  # by the map and the object's place: of the plans with the fewest forbidden frames, the one nearest to the object after 2 s
                     key = (name, str(starts["object"][i]))
                     if key not in fields:
@@ -272,7 +321,8 @@ def main() -> None:
                 now = plan[step].copy()
                 now[1] = float(np.clip(now[1], 1.0, 2.0))
                 track.append(now)
-                views.append(small(draw(camera_of(now, scene.floor), len(track) - 1)))
+                shown = draw(camera_of(now, scene.floor), len(track) - 1)
+                views.append(small(shown))
                 if box is not None and len(track) - 1 == max(box.since, 1):
                     seen_pixels = box.pixels  # how much of the picture the box takes when it is first shown (of 896 x 896)
                 if watch:  # look at every frame: is this the view the plan expected here?
@@ -303,7 +353,17 @@ def main() -> None:
             continue
         walked, seen_tokens = as_tensor(np.stack(track)), torch.stack(tokens)  # (total + 1, 9), (total + 1, 384)
         parts = []
-        for first in (0, total - FRAMES):  # two windows with every frame seen; frame 0 is the start
+        firsts = list(range(0, total - FRAMES, FRAMES)) + [total - FRAMES]  # windows with every frame seen; frame 0 is the start. 8 s: frames 0 to 74 and 45 to 119
+        assert not args.handover or len(firsts) == 2, "--handover is written for two windows (walks of up to 10 s)"
+        if say is not None:
+            said_out[i], walk = said, np.stack(track)[: total + 1]
+            (log / "walk.json").write_text(json.dumps({"start": i, "scene": name, "object": str(starts["object"][i]), "who": args.sentences, "choices": said,
+                                                       "x_height_z": walk[:, :3].round(3).tolist(), "heading_deg": [round(math.degrees(heading(p)), 1) for p in walk],
+                                                       "head_to_object_m": np.round(scene.to_object(np.stack([walk[:, 0], -walk[:, 2]], axis=-1), str(starts["object"][i])), 2).tolist()}))
+        for first in firsts:
+            if say is not None:  # the body of a window is made with the sentence said for most of its frames
+                held = np.searchsorted(np.array([c["frame"] for c in said]), np.arange(first, first + FRAMES), side="right") - 1
+                text = words(said[int(np.bincount(held).argmax())]["sentence"])
             batch = given(walked[first : first + FRAMES], seen_tokens[first : first + FRAMES], grids[first + FRAMES - 1], text, FRAMES)
             known = None
             if args.handover and parts:  # the frames this window shares with the one before keep that window's body
@@ -312,7 +372,7 @@ def main() -> None:
                 known = (torch.cat([parts[0][:, first:], torch.zeros(1, FRAMES - shared, 36, device=device)], dim=1), kept)
             body = steer.sample(model, batch, stats, 4, 4, 0.5, 0.3, generator, True, known_body=known)[1]  # anchored at the window's last frame
             parts.append(torch.cat([body[..., :32], to_ground(body[..., 32:], walked[first + FRAMES - 1][None])], dim=-1))
-        whole = torch.cat([parts[0], parts[1][:, 2 * FRAMES - total :]], dim=1)  # (1, total, 36), root in the track's frame
+        whole = torch.cat([parts[0]] + [part[:, FRAMES - (b - a) :] for part, a, b in zip(parts[1:], firsts, firsts[1:])], dim=1)  # (1, total, 36), root in the track's frame
         whole = torch.cat([whole[..., :32], frames.anchor_root(whole[..., 32:], walked[None, :total], zero)], dim=-1)
         joints_out[i], skin_out[i] = body_out(whole[0], pose0)
         track_out[i] = np.stack(track)[: total + 1]
@@ -322,6 +382,7 @@ def main() -> None:
         renderer.close()
     label = "once" if once else base
     label += suffix
+    label += (say_label or "") + longer
     label += "_handover" if args.handover else ""
     label += f"_choose{args.choose}{args.by}" if args.choose > 1 else ""
     if watch:
@@ -350,6 +411,11 @@ def main() -> None:
         return
     np.savez_compressed(args.out / f"{stem}_{label}.npz", joints=joints_out, skin=skin_out, track=track_out, vertices=mesh.vertices.astype(np.float32), faces=mesh.faces,
                         joints4=mesh.joints4, weights4=mesh.weights4.astype(np.float32), fps=30)
+    if say is not None:
+        (args.out / f"{stem}_{label}_said.json").write_text(json.dumps({str(start): choices for start, choices in said_out.items()}))
+        kinds = [c["kind"] for choices in said_out.values() for c in choices]
+        print(f"{args.sentences}: {len(kinds)} choices in {len(said_out)} walks: " + ", ".join(f"{kind} {kinds.count(kind)}" for kind in chooser.SENTENCES)
+              + (f"; sent to the API: {say.sent}" if hasattr(say, "sent") else ""))
     travel = np.linalg.norm(np.diff(joints_out[:, :, 0, [0, 2]], axis=1), axis=-1).sum(1)
     gap = np.linalg.norm(joints_out[:, ::2, 15][:, :, [0, 2]] - track_out[:, :total, [0, 2]], axis=-1).mean()
     print(f"wrote {stem}_{label}.npz; pelvis travels {travel.mean():.2f} m on average in {total / RATE:g} s; head joint to camera, seen from above {gap * 100:.0f} cm")

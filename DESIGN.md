@@ -4178,3 +4178,60 @@ Joint error in cm, plain / after a fit per frame; FID and similarity as reconstr
 Not done: a second training or seed; the wrists as input; steerv2's expected views on this data; the text column (the
 data has no sentences). Files: `runs/steer-ee-v1`, `runs/steer-ee-dino3` on Viper (`/ptmp/enazaren/gray/runs/`), their
 predictions also in `local/data/ee4d-others/` on the workstation.
+
+## A chooser of sentences above the model: the ceiling, without an API (17 Dec 2026, `replica/chooser.py`, `agent_score.py`, `agent_show.py`, workstation)
+
+For the supervisor's "let the new Astra drive the character" (item 10; with item 6, an agent above the motion model).
+No key exists and sending rendered views to an outside service is not approved, so step 1 was built without one: the
+harness in which something chooses the sentence while the model walks, and an oracle in the chooser's place that says what
+any chooser could get at best. Written and tested on the CPU by an agent (16 Dec), run in the night on the workstation's
+GPU; nothing was sent anywhere.
+
+**The harness** (`blind_steer.py --sentences ...`). steerv1 in the Replica loop as before: 216 starts in the 9 test
+apartments, a new plan every second from the 2 s just walked. New: every 2 s the chooser is asked for one of five
+sentences the model is known to follow (`prompt_score.py`, 15 Dec): "C walks towards the X.", "C turns to the left.",
+"C turns to the right.", "C turns around and walks towards the X.", "C walks towards the X and stops in front of it."
+The chooser is given the task, the current view and its earlier choices; views and choices are kept per walk
+(`<file>_log/`). Walks can now be longer than 8 s (the body is made from more windows). The default walk is unchanged bit
+for bit.
+
+**The oracle.** Not an agent: it reads the map and the object's place, which only the test knows. At each choice: head
+within 0.8 m of the object: stop. Else it takes the point 1.5 m along the shortest walkable way to the object and looks at
+its bearing from the camera: within 30 degrees "walks towards", up to 135 degrees to a side "turns to the left / right",
+beyond that "turns around and walks towards". The thresholds are the agent's choice and were not tuned.
+
+**Result** (counts of 216; "behind": the 107 starts with the object more than 90 degrees off at the start; arrives: the
+pelvis within 1 m of the object at any time; one draw per start):
+
+| sentence | walk | arrives: all / behind / ahead | still within 1 m at the end | into something |
+|---|---:|---:|---:|---:|
+| the one fixed sentence ("walks towards") | 8 s | 44 / 3 / 41 | 41 / 3 / 38 | 33 / 21 / 12 |
+| the oracle | 8 s | 44 / 8 / 36 | 43 / 7 / 36 | 16 / 8 / 8 |
+| the one fixed sentence | 16 s | 90 / 17 / 73 | 60 / 15 / 45 | 65 / 41 / 24 |
+| the oracle | 16 s | 121 / 47 / 74 | 107 / 45 / 62 | 35 / 18 / 17 |
+| steerv2, the one fixed sentence (stored) | 8 s | 57 / 5 / 52 | 48 / 4 / 44 | 36 / 20 / 16 |
+
+- **In 8 s a perfect chooser brings no more walks to the object** (44 and 44): it gains with the object behind (8 for 3)
+  and loses with it ahead (36 for 41), since turning takes the time the walk needed. It halves the walks into something
+  (16 for 33).
+- **In 16 s it does**: 121 arrive for 90, and with the object behind 47 of 107 for 17. It stays there, too: 107 are still
+  within 1 m at the end for 60 (92 walks were told to stop), and 35 walk into something for 65. With the one sentence,
+  the second 8 s add arrivals (90 for 44) and collisions alike (65 for 33): the walk goes on past the object.
+- **So the ceiling for any chooser with these five sentences is 121 of 216 in 16 s**, 47 of 107 from behind. The rest is
+  the motion model: a walk told the right thing every 2 s still does not arrive in 44 % of the starts. Astra, or any
+  vision-language model, sees only the view and can at best come near this.
+- What the oracle said, 16 s: towards 511, right 435, left 392, stop 257, around 133 of 1,728 choices. Its first choice
+  with the object behind: around 48, right 33, left 23, towards 3.
+
+One draw per start; differences under about 10 starts are not findings. The 8 s of the 16 s walks reproduce the 8 s walks
+(44 / 8 / 36 and 45 / 3 / 42), so the longer body does not change the walk.
+
+**Not run** (the GPU went to the critic from 05:42; `local/agent_tests.sh` runs what is missing when started again): the
+oracle that says "around" at most once, the one that never says it, the oracle on steerv2, the 16 s walk of the first.
+**Not built:** the real chooser. `--sentences astra` writes the request (task, view as a picture, earlier choices) to the
+walk's folder and sends it only with `--allow-api` and a key in the environment; without those it is a dry run. Open for
+the owner: which model "Astra" is (assumed: a vision-language model behind a chat API), a key, and whether rendered
+Replica views may be sent out.
+
+Files: `local/replica_env/runs/agent/` (walks, `agent.json`, the choices, two picture sheets); the page's picture is cut
+from `steer_every15_seen30_oracle30_16s_sheet.jpg`.

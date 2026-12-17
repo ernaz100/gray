@@ -16,7 +16,8 @@ the distance of every pixel, so every change sits at a fixed place in the room a
     debris:<n>  n loose blobs per cubic metre of room (2 to 7 cm, flattened, soft at the edge, half see-through, in colours
                 of the scan's own surfaces), as cheap scans leave hanging in the air
     Boxes (``Scan.boxes``): a box standing on the floor, drawn from the frame it appears at: plain cardboard, lit from
-    above, with a soft shadow at its foot.
+    above, with a soft shadow at its foot. Other kinds (16 Dec, box_kind.py): another size or a place beside the way
+    (``other_box``), and the scan's own colours in place of cardboard (``Scan.own_look``).
 """
 from __future__ import annotations
 
@@ -128,6 +129,7 @@ class Box:
     def __init__(self, centre, size=(0.4, 0.4, 0.9), yaw: float = 0.0, since: int = 0, colour=CARDBOARD) -> None:
         self.centre, self.size, self.yaw, self.since, self.colour = np.asarray(centre, dtype=np.float64), np.asarray(size, dtype=np.float64), float(yaw), int(since), colour
         self.pixels = 0
+        self.paint = None  # Scan.own_look: the scan's colours over the box, (along, across, up, 3) in 0..255
 
     def corners(self) -> np.ndarray:
         """25 points spread over the footprint, (25, 2) in the scan's frame."""
@@ -142,6 +144,39 @@ class Box:
         local = np.stack([c * d[..., 0] + s * d[..., 1], -s * d[..., 0] + c * d[..., 1]], axis=-1)
         away = np.maximum(np.abs(local) - self.size[:2] / 2, 0)
         return np.hypot(away[..., 0], away[..., 1])
+
+
+def other_box(box: Box, scene, ahead: np.ndarray, way: np.ndarray, size: str | None, side: float, rng) -> tuple[Box, str]:
+    """Another kind of box at a start where the standard one counts (blind_steer.py --box-size, --box-side): the box, and why the start does not count ('' if it does).
+
+    ``size``: "<along>:<across>:<height>" in metres, at the same place and turned the same way; the start counts as for the standard box, whether or not
+    the larger footprint is free (box_kind.py says for how many it is). ``side``: the box stands that many metres beside the way (``way``: the walk's
+    direction there, ``ahead``: the walk without a box from the frame the box appears, (T, 2)), on a side drawn at random, on the other if the first is taken:
+    the place has to be free by the standard rule, not at the walker's feet, and the walk without a box must not come within 0.2 m of it."""
+    new = Box(box.centre, [float(v) for v in size.split(":")] if size else box.size, box.yaw, box.since, box.colour)
+    if not side:
+        return new, ""
+    across = np.array([-way[1], way[0]]) / max(float(np.linalg.norm(way)), 1e-9)
+    for sign in ((1.0, -1.0) if rng.random() < 0.5 else (-1.0, 1.0)):
+        new.centre = box.centre + sign * side * across
+        if scene.at(scene.free, new.centre) and np.mean([scene.at(scene.free, q) for q in new.corners()]) >= 0.8 and new.gap(ahead[0]) >= 0.4 and float(new.gap(ahead).min()) > 0.2:
+            return new, ""
+    return new, "no free place beside the way"
+
+
+def mesh_vertices(name: str) -> np.memmap:
+    """The vertices of a scan's mesh.ply: position ``p``, normal ``n``, colour ``c`` (0..255), in the scan's frame."""
+    path = D / "replica" / name / "mesh.ply"
+    with open(path, "rb") as file:
+        count = 0
+        while True:
+            line = file.readline().decode(errors="replace").strip()
+            if line.startswith("element vertex"):
+                count = int(line.split()[-1])
+            if line == "end_header":
+                break
+        start = file.tell()
+    return np.memmap(path, dtype=np.dtype([("p", "<f4", 3), ("n", "<f4", 3), ("c", "u1", 3)]), mode="r", offset=start, shape=(count,))
 
 
 class Scan:
@@ -195,6 +230,87 @@ class Scan:
         vertices = np.memmap(path, dtype=np.dtype([("p", "<f4", 3), ("n", "<f4", 3), ("c", "u1", 3)]), mode="r", offset=start, shape=(count,))
         colours = np.asarray(vertices["c"][:: max(count // 4000, 1)], dtype=np.float64)
         return colours / max(float(colours.mean()), 1.0)
+
+    def mesh(self) -> dict:
+        """The scan's vertices and colours, read once; and a tree over every eighth of them, for ``gain``."""
+        if getattr(self, "_mesh", None) is None:
+            from scipy.spatial import cKDTree
+
+            vertices = mesh_vertices(self.name)
+            points, colours = np.asarray(vertices["p"], dtype=np.float32), np.asarray(vertices["c"], dtype=np.float32)
+            self._mesh = {"points": points, "colours": colours, "tree": cKDTree(points[::8]), "sparse": colours[::8]}
+        return self._mesh
+
+    def own_look(self, box: Box, reach: float = 3.0, step: float = 0.01) -> None:
+        """Paints ``box`` with a piece of the scan itself: the nearest upright surface (a wall, a furniture front) that is as large as the box's side,
+        as it is from the floor up to the box's height.
+
+        Candidates: the scan's vertices at 0.25 m to the box's height (at most 1.5 m) above the floor whose normal lies within 30 degrees of level, nearest
+        to the box first (seen from above, within ``reach`` metres, or twice or four times that if nothing is there; each at least 0.5 m from those tried before, at most 40). Each gives a plane through the
+        vertices within 0.2 m of it; it is taken if the scan has a surface all over the piece of that plane the box's side needs (of a coarse grid of points
+        on it, nine in ten have a vertex within 5 cm), else the best covered of those tried. Every side of the box then shows that plane's own colours, metre
+        for metre and at the same height above the floor (the colour of the scan's vertex nearest to the point of the plane, among those within 0.25 m of
+        it); the top shows the strip below the upper edge. Kept as a grid of ``step`` metres over the box; ``box.source`` says where the piece is from and
+        ``box.misfit`` how far from the plane's points the vertices used are (the distance nine in ten stay under, metres). ``draw_box`` shows it as bright
+        as the scan's own surfaces of that vertex colour are in the picture (``gain``), with a milder shading than the cardboard's and without its grain."""
+        from scipy.spatial import cKDTree
+
+        mesh = self.mesh()
+        for reach in (reach, 2 * reach, 4 * reach):  # further if nothing upright stands that near
+            near = np.flatnonzero(np.hypot(mesh["points"][:, 0] - box.centre[0], mesh["points"][:, 1] - box.centre[1]) < reach + 1.5)
+            points, colours = mesh["points"][near].astype(np.float64), mesh["colours"][near]
+            normals = np.asarray(mesh_vertices(self.name)["n"][near], dtype=np.float64)
+            height = points[:, 2] - self.scene.floor
+            away = np.hypot(points[:, 0] - box.centre[0], points[:, 1] - box.centre[1])
+            upright = np.flatnonzero((height > 0.25) & (height < min(1.5, float(box.size[2]))) & (away < reach) & (np.abs(normals[:, 2]) < 0.5))
+            if len(upright):
+                break
+        upright = upright[np.argsort(away[upright])]
+        width = float(max(box.size[0], box.size[1]))
+        coarse = np.stack(np.meshgrid(np.linspace(-width / 2, width / 2, 7), np.linspace(0.03, float(box.size[2]), 15), indexing="ij"), axis=-1).reshape(-1, 2)
+        still, best = np.ones(len(upright), dtype=bool), None
+        for _ in range(40):
+            if not still.any():
+                break
+            first = points[upright[np.argmax(still)]]
+            still &= np.hypot(points[upright, 0] - first[0], points[upright, 1] - first[1]) >= 0.5
+            piece = upright[np.linalg.norm(points[upright] - first, axis=1) < 0.2]
+            normal = normals[piece, :2].mean(0)
+            normal = normal / np.linalg.norm(normal) if np.linalg.norm(normal) > 1e-6 else np.array([1.0, 0.0])
+            middle, along = points[piece, :2].mean(0), np.array([-normal[1], normal[0]])
+            offset = points[:, :2] - middle
+            around = np.flatnonzero((np.abs(offset @ normal) < 0.25) & (np.abs(offset @ along) < width / 2 + 0.3) & (height > 0.02) & (height < box.size[2] + 0.2))
+            if not len(around):
+                continue
+            tree = cKDTree(points[around])
+            misfit = float(np.quantile(tree.query(np.concatenate([middle + coarse[:, :1] * along, self.scene.floor + coarse[:, 1:]], axis=1))[0], 0.9))
+            if best is None or misfit < best[0]:
+                best = (misfit, middle, along, around, tree)
+            if misfit < 0.05:
+                break
+        if best is None:  # no surface of the scan near at all: the box stays cardboard
+            return
+        misfit, middle, along, around, tree = best
+        shape = np.maximum(np.ceil(box.size / step).astype(int), 2)
+        axes = [(np.arange(n) + 0.5) / n * extent - extent / 2 for n, extent in zip(shape, box.size)]
+        local = np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3)
+        face = np.argmax(np.abs(local) / (box.size / 2), axis=1)  # the side a point belongs to: 0 the ends, 1 the long sides, 2 top and bottom
+        across = np.where(face == 0, local[:, 1], local[:, 0])
+        up = np.where(face == 2, box.size[2] - (local[:, 1] + box.size[1] / 2), local[:, 2] + box.size[2] / 2)
+        index = tree.query(np.concatenate([middle + across[:, None] * along, (self.scene.floor + up)[:, None]], axis=1))[1]
+        box.paint = torch.from_numpy(colours[around][index].reshape(*shape, 3)).float().to(self.device)
+        box.source, box.misfit = middle, misfit
+
+    def gain(self, picture: torch.Tensor, depth: torch.Tensor, points: torch.Tensor) -> float:
+        """How bright the picture shows the scan against its vertex colours: over a coarse grid of pixels, the picture's sum over the sum of the colours of
+        the vertices nearest to what the pixels show (the renderer sets the brightness of every picture by its mean, so this differs from view to view)."""
+        mesh = self.mesh()
+        some = (slice(18, None, 37), slice(18, None, 37))
+        there = (depth[some] > 0).cpu().numpy().ravel()
+        if there.sum() < 20:
+            return float(picture.mean()) / max(float(mesh["sparse"].mean()), 1.0)
+        index = mesh["tree"].query(points[some].reshape(-1, 3).cpu().numpy()[there])[1]
+        return float(np.clip(float(picture[some].reshape(-1, 3).cpu().numpy()[there].sum()) / max(float(mesh["sparse"][index].sum()), 1.0), 0.2, 4.0))
 
     def world(self, camera: np.ndarray, depth: torch.Tensor) -> torch.Tensor:
         R = torch.from_numpy(camera[:3, :3]).float().to(self.device)
@@ -284,6 +400,13 @@ class Scan:
         second_edge = torch.stack([half[0] - where[..., 0].abs(), half[1] - where[..., 1].abs(), half[2] - where[..., 2].abs()], dim=-1).sort(dim=-1).values[..., 1]
         shade = shade * torch.where(second_edge < 0.012, torch.full_like(shade, 0.8), torch.ones_like(shade))  # its edges, a little darker
         del edge
+        if box.paint is not None:  # the scan's own colours at each point of the box, as bright as the scan's surfaces are in this picture
+            volume = box.paint.permute(3, 0, 1, 2)[None]  # (1, 3, along, across, up)
+            at = (where[shown] / half).flip(-1)[None, :, None, None]  # grid_sample wants (up, across, along) in -1..1
+            colour = torch.nn.functional.grid_sample(volume, at, mode="bilinear", padding_mode="border", align_corners=False)[0, :, :, 0, 0].T
+            picture[shown] = (colour * self.gain(picture, depth, points) * (0.75 + 0.25 * shade[shown])[..., None]).clamp(0, 255)
+            depth[shown] = enter[shown]
+            return
         tone = torch.tensor(box.colour, dtype=torch.float32, device=self.device) * light
         picture[shown] = (tone * (shade * grain)[..., None]).clamp(0, 255)[shown]
         depth[shown] = enter[shown]

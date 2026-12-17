@@ -252,6 +252,10 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   7.3 cm online in its own protocol, given the wrists. A body that holds the recorded starting pose scores 14.2 and 13.2 cm
   in forecasting and generation there, ahead of the paper's row and of ours, so only the reconstruction number carries
   weight.
+- **A chooser of sentences above the model** (17 Dec, `replica/chooser.py`; for "let Astra drive the character", no API used):
+  every 2 s one of five sentences the model follows is chosen while steerv1 walks. With a chooser that reads the map, the
+  ceiling for any agent: in 16 s 121 of 216 walks reach the object (one fixed sentence: 90), 47 of 107 with the object
+  behind (17), 35 walk into something (65). In 8 s it reaches no more (44 and 44) and halves the collisions (16 for 33).
 - **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
   stored Replica walks, with an inside-test built for scans): steerv1 5.6 % of the body's vertices (4.4 % 0.10 m or deeper),
   steerv2 5.4 %, our EgoPriMo 23.9 % (paper: no such number; its joint errors 17.60 / 47.7 / 45.6 cm, ours 10.4 / 66.1 /
