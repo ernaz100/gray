@@ -125,7 +125,7 @@ p { margin:0; }
 .flow .ask .q + .q { margin-top:10px; }
 .asks.two { margin-top:22px; gap:22px; }
 .asks.two .ask { padding:26px 28px; }
-.asks.two .q { font-size:26px; line-height:1.38; }
+.asks.two .q { font-size:25px; line-height:1.36; }
 #count { position: fixed; right: 14px; bottom: 10px; color: #9aa4b3; font: 14px sans-serif }
 #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34%; overflow: auto; background: #0d1117ee; color: #e9ecf1; font: 18px/1.45 sans-serif; padding: 16px 24px; display: none }
 #notes.on { display: block }
@@ -288,10 +288,11 @@ p { margin:0; }
 <div class="ask"><p class="tag">Output</p><p class="q">For each of the 45 frames: can a head be there, yes or no. Added up: how many frames of the plan lie inside something.</p><p class="q">And how much nearer the object is after 2 s.</p></div>
 </div>
 <div class="asks two">
-<div class="ask"><p class="tag">Training data</p><p class="q">9,529 moments with 8 sampled plans each: 3,905 in 9 Replica scenes that are not test apartments, 5,624 in 5 held-out Nymeria homes. The answer for every frame is read off the scene’s map.</p></div>
-<div class="ask"><p class="tag">How it is used</p><p class="q">Each second our model samples 8 plans. The critic scores all 8, and the plan with the fewest predicted frames inside something is walked. Tested in 9 apartments whose maps it never saw.</p></div>
+<div class="ask"><p class="tag">Training data</p><p class="q">9,529 moments with 8 sampled plans each: 3,905 in 9 Replica scenes that are not test apartments, 5,624 in 5 held-out Nymeria homes.</p></div>
+<div class="ask"><p class="tag">The label, from a map</p><p class="q">A top-down map of the scene in 5 cm cells. Blocked: whatever the scan has between 0.3 and 1.5 m above the floor. A frame is “inside something” when the head’s cell is blocked or more than 0.6 m from walkable floor.</p></div>
+<div class="ask"><p class="tag">How it is used</p><p class="q">Each second our model samples 8 plans. The plan with the fewest predicted frames inside something is walked, in 9 apartments whose maps the critic never saw.</p></div>
 </div>
-<aside>For “reward fine-tuning (RL) for reaching objects”. Labels: in Replica a frame is forbidden in a blocked cell or more than 0.6 m from walkable floor, in Nymeria in a blocked cell of the ground map; about 70 % of the plans have no forbidden frame, and the 8 plans of a moment differ in that count in 45 % of the moments. The second output, the gain, is how much shorter the way to the named object is after 2 s (Replica only). The critic: 2 transformer layers of width 192, 4,000 steps, AdamW, learning rate 3e-4. Losses: a yes or no per frame, a ranking term among the 8 plans of a moment, and the gain. Four variants were fitted with hotel_0, room_1 and one Nymeria home held out, the best fitted again on everything; the variant that reads our model’s own frame tokens ranked worse. On held-out scenes its ranking of the 8 plans agrees with the map’s at a rank correlation of 0.36 (Replica) and 0.29 (Nymeria); the gain is predicted weakly (0.21). About 88 minutes of GPU on the workstation. Step 2, tuning the head path against the critic, waits for a decision on training scenes and licence.</aside>
+<aside>For “reward fine-tuning (RL) for reaching objects”. How the label is made. Replica: the map is on a 5 cm grid in the scan’s frame; walkable is Habitat’s navigation mesh of the main floor, blocked is every cell that holds scan geometry between 0.3 and 1.5 m above the floor. Each frame of a plan gives a head position; seen from above it falls into one cell, and the frame is forbidden when that cell is blocked or lies more than 0.6 m from walkable floor. Only the head’s place is tested, not the body’s volume. Nymeria has no scan: blocked is the walls of the room map and every cell where the glasses’ point cloud has points at body height in at least 30 % of that home’s recordings; free is where somebody walked; frames over cells that are neither are left out of the loss. Labels: in Replica a frame is forbidden in a blocked cell or more than 0.6 m from walkable floor, in Nymeria in a blocked cell of the ground map; about 70 % of the plans have no forbidden frame, and the 8 plans of a moment differ in that count in 45 % of the moments. The second output, the gain, is how much shorter the way to the named object is after 2 s (Replica only). The critic: 2 transformer layers of width 192, 4,000 steps, AdamW, learning rate 3e-4. Losses: a yes or no per frame, a ranking term among the 8 plans of a moment, and the gain. Four variants were fitted with hotel_0, room_1 and one Nymeria home held out, the best fitted again on everything; the variant that reads our model’s own frame tokens ranked worse. On held-out scenes its ranking of the 8 plans agrees with the map’s at a rank correlation of 0.36 (Replica) and 0.29 (Nymeria); the gain is predicted weakly (0.21). About 88 minutes of GPU on the workstation. Step 2, tuning the head path against the critic, waits for a decision on training scenes and licence.</aside>
 </section>
 <section id="w-critic-film" data-transition="fade">
 <p class="eyebrow">In work · first step towards a reward</p>
@@ -317,6 +318,27 @@ p { margin:0; }
 </div>
 <p class="cap">Our model draws 8 plans each second. The critic is trained on maps of other places and sees only the plans and the view. With the object behind nothing changes: 4 and 6 of 107 arrive.</p>
 <aside>For “reward fine-tuning (RL) for reaching objects”. The critic is a small net (1.1 million weights) trained on 9,529 looks of 8 plans each, labelled on maps the test never uses: the 9 Replica scenes that are not test apartments and 5 held-out Nymeria homes. It predicts per frame of a plan’s first 3 s whether a head cannot be there, and how much nearer to the object the plan gets in 2 s. Two rules: fewest predicted forbidden frames (24 into something, 50 arrive), and predicted gain minus forbidden frames (28 into something, 67 arrive). One run; under about 10 of 216 is noise. It is the judge a reward-tuned model would be trained against; that step waits for a decision on training scenes and licence.</aside>
+</section>
+<section id="w-critic-move" data-transition="fade">
+<p class="eyebrow">In work · first step towards a reward</p>
+<h2>Moving the critic to LINGO, TRUMANS or COINS</h2>
+<div class="flow">
+<div class="ask"><p class="tag">1 · A map</p><p class="q">Flatten the dataset’s scene geometry to the same top-down map: blocked cells and walkable floor.</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="tag">2 · Views</p><p class="q">Render the head camera’s view in the scene: our model and the critic both read it.</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="tag">3 · Plans and labels</p><p class="q">Let our model sample 8 plans per moment there and label each frame on the map, as now.</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="tag">4 · Train or test</p><p class="q">Add the moments to the critic’s training, or hold the dataset out as a test.</p></div>
+</div>
+<table class="t" style="width:1664px">
+<tr><th class="m" style="width:300px">What each one offers</th><th class="m">Sentences</th><th class="m">Scene for the map</th><th class="m">Walking</th></tr>
+<tr><td class="m">LINGO</td><td class="m">yes: “walk to the sofa”, “turn left”</td><td class="m">synthetic scenes as voxels</td><td class="m">yes</td></tr>
+<tr><td class="m">TRUMANS</td><td class="m">action labels only</td><td class="m">to be checked</td><td class="m">to be checked</td></tr>
+<tr><td class="m">COINS</td><td class="m">none known</td><td class="m">to be checked</td><td class="m">static poses</td></tr>
+</table>
+<p class="note">LINGO fits best: it has sentences our model can be given, and voxels turn into the map directly. In all three the camera views would have to be rendered.</p>
+<aside>A plan, not a result: nothing has been run on these three datasets. What we know of them is from reading their papers on 15 December: LINGO has sentences, synthetic scenes as voxels and SMPL-X bodies; TRUMANS has action labels; COINS has static poses; none has “walk past”. The cells marked “to be checked” are not in our notes. The critic needs three things per moment: a top-down map for the label, the camera’s view, and plans from our model, which in turn needs the view and a sentence. Their own measure of going into things is another one than ours: LINGO reports the share of body vertices inside scene objects, COINS the share outside the scene; ours looks at the head or the pelvis on the map. For a comparison with their numbers that measure would have to be computed too (replica/penetration.py does it for scans).</aside>
 </section>
 <section id="w-box" data-transition="fade">
 <p class="eyebrow">In work · things that are suddenly there</p>

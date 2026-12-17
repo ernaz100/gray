@@ -102,4 +102,4 @@ p { margin:0; }
 .flow .ask .q + .q { margin-top:10px; }
 .asks.two { margin-top:22px; gap:22px; }
 .asks.two .ask { padding:26px 28px; }
-.asks.two .q { font-size:26px; line-height:1.38; }
+.asks.two .q { font-size:25px; line-height:1.36; }
