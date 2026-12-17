@@ -89,6 +89,7 @@ def row(folder, pick=None, sem=None, foot=None, table1=None, nymeria=False):
             names = keys if n_file == len(keys) else all_clips
             r["mpjpe_rest"] = rest(m, "mpjpe_body", ("_seg_20", "_seg_40", "_seg_60"), names)
             r["mpjpe_pa_rest"] = rest(m, "mpjpe_body_pa", ("_seg_20", "_seg_40", "_seg_60"), names)
+            r["mpjpe_h_rest"] = rest(m, "mpjpe_hand", ("_seg_20", "_seg_40", "_seg_60"), names)
         which = "subset" if pick is not None else "all"
         if sem:
             file, name = sem
@@ -127,8 +128,8 @@ ROWS = {
     "ee4d/ee-v2 height from ankles": dict(folder=D / "runs/ee-motion-v2/as_uem_height"),
     "ee4d/uem-mix-v1": dict(folder=D / "ee4d-others/uem-mix-v1", sem=(E, "uem-mix-v1")),
     "ee4d/ee-v3": dict(folder=D / "ee4d-others/ee-v3", sem=(E, "ee-v3")),
-    "ee4d/steer-ee-v1": dict(folder=D / "ee4d-others/steer-ee-v1", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-v1")),
-    "ee4d/steer-ee-v1 planner": dict(folder=D / "ee4d-others/steer-ee-v1-planner", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-v1-planner")),
+    "ee4d/steer-ee-v1": dict(folder=D / "ee4d-others/steer-ee-v1", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-v1"), table1="steer-ee-v1-ee4d"),
+    "ee4d/steer-ee-v1 planner": dict(folder=D / "ee4d-others/steer-ee-v1-planner", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-v1-planner"), table1="steer-ee-v1-planner-ee4d"),
     "ee4d/steer-ee-dino3": dict(folder=D / "ee4d-others/steer-ee-dino3", sem=(SEM / "ee4d-steer-dino3/semantic.json", "steer-ee-dino3")),
     "ee4d/steer-ee-dino3 planner": dict(folder=D / "ee4d-others/steer-ee-dino3-planner", sem=(SEM / "ee4d-steer-dino3/semantic.json", "steer-ee-dino3-planner")),
     "ee4d/hold the starting pose": dict(folder=D / "runs/stand-still/as_uem_ee4d", sem=(SEM / "ee4d-still/semantic.json", "stand-still")),

@@ -51,9 +51,9 @@ SHORT = {
     "EgoPriMo as printed (the row above; its own clips)": "EgoPriMo as printed (own clips)",
 }
 DROP_GROUPS = ("as first written",)  # groups kept in tables.md only
-SUB = ('Ours against the baselines. The first table has the three tasks side by side; open a task for its own table. Blue rows are ours.')
-FOLD = ('<span><h2>Every row and column, in the two papers\' layouts</h2></span>'
-        '<span>8 tables: head and hand errors, foot measures, the EgoPriMo paper\'s own measures, the closed loop</span>')
+SUB = ('One table per task: every measure the UniEgoMotion paper and the EgoPriMo paper report, the rows they print, and ours in blue.')
+FOLD = ('<span><h2>More rows</h2></span>'
+        '<span>ours with both samplings, the baselines we scored ourselves, a body that does not move, the papers\' full tables</span>')
 
 
 def short(fragment: str) -> str:
@@ -101,11 +101,13 @@ def main() -> None:
         page = args.page.read_text()
         a = page.index('<section class="view" id="tables">')
         b = page.index("</section>", a) + len("</section>\n\n")
-        from compact import to_html  # the short tables first; the papers' full layouts in a fold under them
+        import compact  # ours beside the baselines we scored ourselves: into the fold, above the papers' full layouts
+        import three  # the three tables of the view: the papers' measures and rows, and ours
 
         columns = json.loads((HERE / "uem_columns.json").read_text())
-        view = ('<section class="view" id="tables">\n  <div><h1>Tables</h1>\n    <p class="sub">' + SUB + "</p></div>\n\n" + to_html(columns).rstrip("\n")
-                + '\n\n  <details class="panel fold">\n    <summary>' + FOLD + '</summary>\n    <div class="tray">\n' + fragment.rstrip("\n") + "\n    </div>\n  </details>\n</section>\n\n")
+        view = ('<section class="view" id="tables">\n  <div><h1>Tables</h1>\n    <p class="sub">' + SUB + "</p></div>\n\n" + three.to_html(columns).rstrip("\n")
+                + '\n\n  <details class="panel fold">\n    <summary>' + FOLD + '</summary>\n    <div class="tray">\n' + compact.to_html(columns).rstrip("\n") + "\n\n"
+                + fragment.rstrip("\n") + "\n    </div>\n  </details>\n</section>\n\n")
         page = page[:a] + view + page[b:]
         from night_panels import ee_panel, panels  # the panels of 17 Dec on the view "New"; a new one goes above the FID panel
 

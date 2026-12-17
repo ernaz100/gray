@@ -6,6 +6,7 @@ measures. `summary.md` is the short version, one table per task; `tables.md` has
 
 | file | what it does |
 |---|---|
+| `three.py` | the three tables the page's view "Tables" shows: one per task, every measure the two papers report, the rows they print, and ours (`three.md`) |
 | `compact.py` | the short tables, ours against the baselines, one per task and four numbers a row (`summary.md`; the page's view "Tables" shows them first) |
 | `build_tables.py` | writes `tables.md` and `tables.html` from the numbers below and from the notes |
 | `read_metrics.py` | reads the stored metric files of UniEgoMotion's scorer |

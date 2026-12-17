@@ -4098,6 +4098,13 @@ tasks"). `tables/compact.py` writes `tables/summary.md` and the top of the page'
 and FID of the three tasks side by side, ours marked, for Nymeria and for Ego-Exo4D; then one table per task with the
 error after a fit, the similarity and the other printed baselines; the papers' full layouts are folded under them.
 
+**Three tables** (the owner, 17 Dec, after the short form: "make 3 tables for all 3 tasks; take all the metrics of the paper and
+add the numbers the papers report; then ours, steerv1 or steerv2, whatever we have; we don't need so many rows").
+`tables/three.py` writes `tables/three.md` and the page's view "Tables": per task one table whose columns are every measure
+the two papers report, whose rows are the methods each paper prints, block by block, and one row of ours under each
+block in that paper's definitions (on Ego-Exo4D steerv1's network trained there, on Nymeria steerv1; as the planner
+draws, the full-noise numbers in the line under the table). The short form and the full layouts are in a fold.
+
 **What the tables now hold, and what they do not.** Every measure of both papers for our rows on Nymeria, in both
 samplings, with the person's shape; UniEgoMotion as released, retrained without text and with a sentence (given and
 withheld) on the same clips; the earlier chain. On Ego-Exo4D: UniEgoMotion as released, `uem-mix-v1`, `ee-v2`, `ee-v3`

@@ -559,4 +559,7 @@ if __name__ == "__main__":
     import compact  # ours against the baselines, one short table per task
 
     (OUT / "summary.md").write_text(compact.to_md(C))
+    import three  # the three tables of the page: the papers' measures and rows, and ours
+
+    (OUT / "three.md").write_text(three.to_md(C))
     print("wrote", OUT / "tables.md", "and", OUT / "tables_full.html")
