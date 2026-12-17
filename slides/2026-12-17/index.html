@@ -83,6 +83,35 @@ p { margin:0; }
 .flow .ask .topic { font-size:31px; }
 .flow .ask .q { font-size:27px; line-height:1.38; }
 .arrow { align-self:center; flex:none; font-size:44px; line-height:1; color:#9AA6B6; }
+
+.arch { margin-top:34px; }
+.arow { display:flex; align-items:center; height:92px; }
+.arow.head { height:40px; }
+.arow.foot { height:56px; align-items:center; }
+.alabel { width:500px; flex:none; display:flex; align-items:center; gap:20px; }
+.adot { width:56px; height:56px; border-radius:28px; flex:none; text-align:center; line-height:56px; font-family:'Space Grotesk', Arial, sans-serif; font-size:28px; font-weight:600; color:#FFFFFF; }
+.aname { font-family:'Space Grotesk', Arial, sans-serif; font-size:32px; font-weight:600; color:#131A24; line-height:1.15; }
+.asub { font-size:24px; color:#4A5568; line-height:1.3; }
+.akey { font-size:24px; color:#4A5568; margin-right:8px; white-space:nowrap; }
+.arow.foot .alabel { gap:10px; }
+.toks { display:flex; align-items:center; gap:14px; height:100%; }
+.tok { width:64px; height:64px; border-radius:8px; flex:none; box-sizing:border-box; }
+.tok.small { width:28px; height:28px; border-radius:5px; }
+.c-head { background:#0E7C7B; } .c-view { background:#D98324; } .c-body { background:#2F6FDE; }
+.tok.c-head.gen { background:#E2F0F0; border:4px solid #0E7C7B; }
+.tok.c-view.gen { background:#FBF0E4; border:4px solid #D98324; }
+.tok.c-body.gen { background:#E6EDFB; border:4px solid #2F6FDE; }
+.tok.small.gen { border-width:3px; }
+.tok.none { display:flex; align-items:center; justify-content:center; }
+.pip { width:14px; height:14px; border-radius:7px; background:#A9B3BE; }
+.tok.small .pip { width:8px; height:8px; border-radius:4px; }
+.nowline { width:0; height:100%; flex:none; border-left:3px dashed #131A24; margin:0 3px; }
+.tokgap { width:276px; flex:none; }
+.nowtag { font-size:24px; font-weight:700; color:#131A24; }
+.apast { width:314px; flex:none; font-size:24px; color:#4A5568; }
+.afuture { font-size:24px; color:#4A5568; }
+.arch-why { margin-top:30px; }
+.arch-why .ask { padding:24px 32px; }
 #count { position: fixed; right: 14px; bottom: 10px; color: #9aa4b3; font: 14px sans-serif }
 #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34%; overflow: auto; background: #0d1117ee; color: #e9ecf1; font: 18px/1.45 sans-serif; padding: 16px 24px; display: none }
 #notes.on { display: block }
@@ -107,6 +136,23 @@ p { margin:0; }
 <div class="step"><p class="num">3</p><p class="name">What we are working on</p></div>
 </div>
 <aside>Three parts. The videos are from the closed-loop test in the nine Replica apartments (216 starts, never seen in training). The tables are the UniEgoMotion paper’s and the EgoPriMo paper’s, with the rows they print and one row of ours. The last part is the items of the list of 14 December that are in work, and what needs a decision.</aside>
+</section>
+<section id="architecture" data-transition="fade">
+<p class="eyebrow">The model</p>
+<h2>Our current architecture</h2>
+<p class="cap">The head path takes the place of the plan. From ActionPlan: one token per frame, plan before motion, a noise level per frame. New: the plan is a path through the room.</p>
+<div class="arch">
+<div class="arow head"><div class="alabel"></div><div class="toks"><div class="tokgap"></div><p class="nowtag">now</p></div></div>
+<div class="arow"><div class="alabel"><p class="adot c-head">1</p><div><p class="aname">Head path</p><p class="asub">where the camera goes</p></div></div><div class="toks"><div class="tok c-head given"></div><div class="tok c-head given"></div><div class="tok c-head given"></div><div class="tok c-head given"></div><div class="nowline"></div><div class="tok c-head gen"></div><div class="tok c-head gen"></div><div class="tok c-head gen"></div><div class="tok c-head gen"></div><div class="tok c-head gen"></div><div class="tok c-head gen"></div><div class="tok c-head gen"></div><div class="tok c-head gen"></div><div class="tok c-head gen"></div><div class="tok c-head gen"></div></div></div>
+<div class="arow"><div class="alabel"><p class="adot c-view">2</p><div><p class="aname">Views along it</p><p class="asub">what the camera should see there</p></div></div><div class="toks"><div class="tok c-view given"></div><div class="tok c-view given"></div><div class="tok c-view given"></div><div class="tok c-view given"></div><div class="nowline"></div><div class="tok c-view gen"></div><div class="tok c-view gen"></div><div class="tok c-view gen"></div><div class="tok c-view gen"></div><div class="tok c-view gen"></div><div class="tok c-view gen"></div><div class="tok c-view gen"></div><div class="tok c-view gen"></div><div class="tok c-view gen"></div><div class="tok c-view gen"></div></div></div>
+<div class="arow"><div class="alabel"><p class="adot c-body">3</p><div><p class="aname">Body</p><p class="asub">carries the head along the path</p></div></div><div class="toks"><div class="tok none"><div class="pip"></div></div><div class="tok none"><div class="pip"></div></div><div class="tok none"><div class="pip"></div></div><div class="tok none"><div class="pip"></div></div><div class="nowline"></div><div class="tok c-body gen"></div><div class="tok c-body gen"></div><div class="tok c-body gen"></div><div class="tok c-body gen"></div><div class="tok c-body gen"></div><div class="tok c-body gen"></div><div class="tok c-body gen"></div><div class="tok c-body gen"></div><div class="tok c-body gen"></div><div class="tok c-body gen"></div></div></div>
+<div class="arow foot"><div class="alabel"><div class="tok c-head given small"></div><p class="akey">given</p><div class="tok c-head gen small"></div><p class="akey">generated</p><div class="tok none small"><div class="pip"></div></div><p class="akey">not given</p></div><div class="toks"><p class="apast">2 s observed, kept clean</p><p class="afuture">5 s generated: a plan, and what to expect along it</p></div></div>
+</div>
+<div class="asks arch-why">
+<div class="ask"><p class="topic">Checkable</p><p class="q">At each planned pose we know what should be in view.</p></div>
+<div class="ask"><p class="topic">Splits the problem</p><p class="q">First where to go in the room, then how the body gets there.</p></div>
+</div>
+<aside>The slide of the supervision meeting of 10 December. Three rows of tokens, one per frame: where the head goes, what the camera should see along that path, and the body that carries the head there. The head path is generated first; the views to expect and the body are then generated together along it. Every frame has its own noise level, so frames already observed are simply kept clean. The body’s past is not given at test time (robot inputs only). 5 s windows at 15 frames a second, the last 2 s walked as the observed part; one transformer, flow matching; it also reads the sentence and the image grid of the last view. The view is DINOv3’s class token of the frame, 384 numbers.</aside>
 </section>
 <section id="v-one-look" data-transition="fade">
 <p class="eyebrow">Recent videos · one look at the start</p>

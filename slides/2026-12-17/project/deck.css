@@ -60,3 +60,32 @@ p { margin:0; }
 .flow .ask .topic { font-size:31px; }
 .flow .ask .q { font-size:27px; line-height:1.38; }
 .arrow { align-self:center; flex:none; font-size:44px; line-height:1; color:#9AA6B6; }
+
+.arch { margin-top:34px; }
+.arow { display:flex; align-items:center; height:92px; }
+.arow.head { height:40px; }
+.arow.foot { height:56px; align-items:center; }
+.alabel { width:500px; flex:none; display:flex; align-items:center; gap:20px; }
+.adot { width:56px; height:56px; border-radius:28px; flex:none; text-align:center; line-height:56px; font-family:'Space Grotesk', Arial, sans-serif; font-size:28px; font-weight:600; color:#FFFFFF; }
+.aname { font-family:'Space Grotesk', Arial, sans-serif; font-size:32px; font-weight:600; color:#131A24; line-height:1.15; }
+.asub { font-size:24px; color:#4A5568; line-height:1.3; }
+.akey { font-size:24px; color:#4A5568; margin-right:8px; white-space:nowrap; }
+.arow.foot .alabel { gap:10px; }
+.toks { display:flex; align-items:center; gap:14px; height:100%; }
+.tok { width:64px; height:64px; border-radius:8px; flex:none; box-sizing:border-box; }
+.tok.small { width:28px; height:28px; border-radius:5px; }
+.c-head { background:#0E7C7B; } .c-view { background:#D98324; } .c-body { background:#2F6FDE; }
+.tok.c-head.gen { background:#E2F0F0; border:4px solid #0E7C7B; }
+.tok.c-view.gen { background:#FBF0E4; border:4px solid #D98324; }
+.tok.c-body.gen { background:#E6EDFB; border:4px solid #2F6FDE; }
+.tok.small.gen { border-width:3px; }
+.tok.none { display:flex; align-items:center; justify-content:center; }
+.pip { width:14px; height:14px; border-radius:7px; background:#A9B3BE; }
+.tok.small .pip { width:8px; height:8px; border-radius:4px; }
+.nowline { width:0; height:100%; flex:none; border-left:3px dashed #131A24; margin:0 3px; }
+.tokgap { width:276px; flex:none; }
+.nowtag { font-size:24px; font-weight:700; color:#131A24; }
+.apast { width:314px; flex:none; font-size:24px; color:#4A5568; }
+.afuture { font-size:24px; color:#4A5568; }
+.arch-why { margin-top:30px; }
+.arch-why .ask { padding:24px 32px; }
