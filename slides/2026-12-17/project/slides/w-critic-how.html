@@ -1,0 +1,15 @@
+<section id="w-critic-how" data-transition="fade">
+<p class="eyebrow">In work · first step towards a reward</p>
+<h2>What was trained: a critic that judges plans</h2>
+<div class="flow">
+<div class="ask"><p class="topic">1 · Collect plans</p><p class="q">8 plans sampled by our model at each of 9,529 moments: 3,905 in 9 Replica scenes that are not test apartments, 5,624 in 5 held-out Nymeria homes.</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="topic">2 · Label on the map</p><p class="q">For each of a plan’s first 45 frames (3 s): can a head be there? In Replica also: how much shorter is the way to the object after 2 s?</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="topic">3 · Train the critic</p><p class="q">A small transformer, 1.1 M weights, 4,000 steps. It reads the plan’s path and the 7 × 7 DINOv3 grid of the last view. It never sees a map.</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="topic">4 · Pick with it</p><p class="q">In the 9 test apartments our model samples 8 plans each second. The one with the fewest predicted frames inside something is walked.</p></div>
+</div>
+<p class="next"><b>Not reinforcement learning yet:</b> our model’s weights are untouched. The critic is the judge a reward-tuned model would be trained against. On held-out scenes its ranking of the 8 plans agrees with the map’s at a rank correlation of 0.36 (Replica) and 0.29 (Nymeria).</p>
+<aside>For “reward fine-tuning (RL) for reaching objects”. Labels: in Replica a frame is forbidden in a blocked cell or more than 0.6 m from walkable floor, in Nymeria in a blocked cell of the ground map; about 70 % of the plans have no forbidden frame, and the 8 plans of a moment differ in that count in 45 % of the moments. The critic: 2 transformer layers of width 192; per frame it outputs whether a head cannot be there, per plan the gain towards the object. Losses: a yes or no per frame, a ranking term among the 8 plans of a moment, and the gain. AdamW, learning rate 3e-4. Four variants were fitted with hotel_0, room_1 and one Nymeria home held out, the best fitted again on everything; the variant that reads our model’s own frame tokens ranked worse (0.16). The gain is predicted weakly (0.21). About 88 minutes of GPU on the workstation. Step 2, tuning the head path against the critic, waits for a decision on training scenes and licence.</aside>
+</section>

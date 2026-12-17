@@ -7,12 +7,16 @@
     # the office scan (office/): one walk, with what the recorded person did from the same spot
     env/bin/python walk_film.py --out runs/office --starts 3 40 --name office --flat --person \
         --mesh <data>/ireplica/hab/1M.ply --panel "Our model, a new plan every second;steer_every15_seen30.npz"
+    # a thing put in the way (blind_steer.py --box): the same start without it and with it
+    env/bin/python walk_film.py --out runs/boxkind --starts 12 40 --name wardrobe --panel "Nothing in the way;steer_every15_seen30.npz" \
+        --panel "A wardrobe appears after 2 s;steer_every15_seen30_box1.5at30_size0.6x1x2.npz;;steer_every15_seen30_box1.5at30_size0.6x1x2_boxes.npz"
 
-Per start one MP4, <out>/videos/<name>-<start>.mp4, one half per --panel (title;walk file;choices). In a half: the scan
+Per start one MP4, <out>/videos/<name>-<start>.mp4, one half per --panel (title;walk file;choices;boxes). In a half: the scan
 from above with the ceiling cut away and the body walking (red while it is in something, blind_score.py's rule), the path
 walked so far in the colour of the sentence that was in force, the named thing's box in green and, with --person, the
 recorded person's path in orange; the camera's view; the sentence in force, the distance to the named thing and, with
-choices, a time line of them.
+choices, a time line of them. With a boxes file the box stands in the scan and in the camera's view from its frame on, and
+the body is red while its head is inside the box's footprint (box_kind.py's "through").
 """
 from __future__ import annotations
 
@@ -36,6 +40,7 @@ D = L / "data"
 COLOUR = {"towards": (40, 100, 220), "left": (40, 160, 70), "right": (230, 140, 30), "around": (150, 60, 190), "stop": (210, 50, 50)}
 SHORT = {"towards": "walk towards", "left": "turn left", "right": "turn right", "around": "turn around", "stop": "stop there"}
 BODY = (0.16, 0.47, 0.84)
+CARDBOARD = (0.62, 0.42, 0.22)
 PERSON, THING = (240, 130, 20), (20, 150, 60)
 TITLES = ((110, 118, 130), (31, 95, 174))
 
@@ -64,7 +69,7 @@ def wrapped(draw: ImageDraw.ImageDraw, text: str, face, width: int) -> list[str]
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--panel", action="append", required=True, help="title;walk file in --out;its choices (<file>_said.json), if any")
+    parser.add_argument("--panel", action="append", required=True, help="title;walk file in --out;its choices (<file>_said.json), if any;its boxes (<file>_boxes.npz), if any")
     parser.add_argument("--starts", type=int, nargs="+", required=True)
     parser.add_argument("--seconds", type=float, default=8.0)
     parser.add_argument("--name", default="walk")
@@ -77,7 +82,8 @@ def main() -> None:
     panels = []
     for k, text in enumerate(args.panel):
         parts = text.split(";")
-        panels.append({"title": parts[0], "walk": np.load(args.out / parts[1]), "said": json.loads((args.out / parts[2]).read_text()) if len(parts) > 2 else None,
+        panels.append({"title": parts[0], "walk": np.load(args.out / parts[1]), "said": json.loads((args.out / parts[2]).read_text()) if len(parts) > 2 and parts[2] else None,
+                       "boxes": np.load(args.out / parts[3]) if len(parts) > 3 else None,
                        "tag": Path(parts[1]).stem, "colour": TITLES[min(k, 1)] if len(args.panel) > 1 else TITLES[1]})
     count = int(args.seconds * RATE)
     focal_own = SIZE / 2 / math.tan(math.radians(VIEW) / 2)
@@ -94,8 +100,18 @@ def main() -> None:
             cells = np.floor((pelvis - scene.origin) / scene.cell).astype(int)
             ok = (cells[:, 1] >= 0) & (cells[:, 1] < depth.shape[0]) & (cells[:, 0] >= 0) & (cells[:, 0] < depth.shape[1])
             rows, cols = cells[:, 1].clip(0, depth.shape[0] - 1), cells[:, 0].clip(0, depth.shape[1] - 1)
-            panel.update(verts=verts, pelvis=pelvis, inside=~ok | (depth[rows, cols] >= DEEP) | ~scene.inside[rows, cols],
-                         track=panel["walk"]["track"][i].astype(np.float64), far=np.asarray(scene.to_object(pelvis, kind)))
+            track = panel["walk"]["track"][i].astype(np.float64)
+            inside, box, in_box = ~ok | (depth[rows, cols] >= DEEP) | ~scene.inside[rows, cols], None, np.zeros(count, dtype=bool)
+            if panel["boxes"] is not None:
+                b = panel["boxes"]
+                row = int(np.flatnonzero(b["start"] == i)[0])
+                assert bool(b["valid"][row]), f"start {i} has no box that counts"
+                from scan import Box
+
+                box = Box(b["centre"][row], b["size"][row], float(b["yaw"][row]), int(b["since"][row]))
+                head = np.stack([track[1 : count + 1, 0], -track[1 : count + 1, 2]], axis=-1)
+                in_box = (box.gap(head) <= 0) & (np.arange(1, count + 1) >= box.since)
+            panel.update(verts=verts, pelvis=pelvis, inside=inside | in_box, in_box=in_box, box=box, track=track, far=np.asarray(scene.to_object(pelvis, kind)))
         # the named thing: the box of its class nearest to where the walks go
         boxes = []
         for centre, size, turn in zip(scene.centres[scene.names == kind], scene.sizes[scene.names == kind], scene.turns[scene.names == kind]):
@@ -108,7 +124,8 @@ def main() -> None:
         if person is not None:
             person = person[~np.isnan(person[:, 0])]
         # one camera from above for all halves, with the thing in the picture
-        seen = np.concatenate([every] + ([thing] if thing is not None else []) + ([person] if person is not None and len(person) else []))
+        seen = np.concatenate([every] + ([thing] if thing is not None else []) + ([person] if person is not None and len(person) else [])
+                              + [panel["box"].corners() for panel in panels if panel["box"] is not None])
         f = camera[:2, 2] / np.linalg.norm(camera[:2, 2])
         centre = (seen.min(0) + seen.max(0)) / 2
         reach = max(float(np.linalg.norm(seen.max(0) - seen.min(0))), 3.0)
@@ -118,7 +135,12 @@ def main() -> None:
                 "keep_lo": (centre - reach - 5).tolist() + [0], "keep_hi": (centre + reach + 5).tolist() + [0],
                 "eye": eye, "centre": [float(centre[0]), float(centre[1]), scene.floor + 0.6], "colour": BODY, "colour_in": (0.85, 0.05, 0.05)}
         above, focal_above = from_above(spec)
-        if args.flat:
+        with_box = any(panel["box"] is not None for panel in panels)
+        if with_box:
+            from scan import Scan
+
+            renderer = Scan(name)  # draws the box into the view, as the walk saw it
+        elif args.flat:
             from scan import Flat
 
             renderer = Flat(name, lit=True)
@@ -132,7 +154,11 @@ def main() -> None:
             np.save(work / "verts.npy", panel["verts"].astype(np.float32))
             np.save(work / "faces.npy", panel["walk"]["faces"])
             np.save(work / "inside.npy", panel["inside"])
-            (work / "scene.json").write_text(json.dumps(spec))
+            box = panel["box"]
+            things = [] if box is None else [{"centre": box.centre.tolist(), "size": box.size.tolist(), "yaw": box.yaw, "since": max(box.since - 1, 0), "floor": float(scene.floor), "colour": CARDBOARD}]
+            (work / "scene.json").write_text(json.dumps({**spec, "boxes": things}))
+            if with_box:
+                renderer.boxes = [box] if box is not None else []
             if not (args.keep and len(list((work / "frames").glob("*.png"))) == count):
                 subprocess.run(["blender", "-b", "-P", str(Path(__file__).with_name("blind_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
             said = panel["said"][str(i)] if panel["said"] else [{"frame": 0, "kind": "towards", "sentence": str(starts["sentence"][i])}]
@@ -150,7 +176,8 @@ def main() -> None:
                     until = min(said[k + 1]["frame"] if k < at else t + 1, t + 1)
                     path_on(scan, on_floor(track[c["frame"] : until + 1]), above, focal_above * 2, COLOUR[c["kind"]], 9, end=k == at)
                 scans.append(scan.resize((616, 560), Image.LANCZOS))
-                views.append(Image.fromarray(renderer(camera_of(track[min(t + 1, len(track) - 1)], scene.floor))).resize((300, 300), Image.LANCZOS))
+                own = camera_of(track[min(t + 1, len(track) - 1)], scene.floor)
+                views.append(Image.fromarray(renderer(own, t + 1) if with_box else renderer(own)).resize((300, 300), Image.LANCZOS))
                 now.append(at)
             panel.update(scans=scans, views=views, now=now, choices=said)
         renderer.close()
@@ -192,8 +219,11 @@ def main() -> None:
                 distance = float(panel["far"][min(t, len(panel["far"]) - 1)])
                 near = distance <= 1.0
                 draw.text((x + 632, y), f"{distance:.1f} m from the {kind.replace('-', ' ')}" + (": within 1 m" if near else ""), font=font(20, near), fill=THING if near else (60, 60, 60))
+                if panel["box"] is not None:
+                    since = panel["box"].since / RATE
+                    draw.text((x + 632, y + 34), f"the box stands there from {since:.1f} s on" if (t + 1) / RATE < since else "the box is there", font=font(20), fill=(60, 60, 60))
                 if panel["inside"][t]:
-                    draw.text((x, 696), "inside something", font=font(30, True), fill=(215, 15, 15))
+                    draw.text((x, 696), "inside the box" if panel["in_box"][t] else "inside something", font=font(30, True), fill=(215, 15, 15))
                 if person is not None and k == 0:
                     draw.line([x + 632, 690, x + 672, 690], fill=PERSON, width=6)
                     draw.text((x + 680, 678), "the recorded person, from here", font=font(17), fill=(60, 60, 60))

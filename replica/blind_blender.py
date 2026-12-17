@@ -4,6 +4,8 @@
 
 The work folder holds scene.json (the scan's mesh.ply, where to cut it open, camera, size), verts.npy (frames x vertices x 3,
 the scan's frame), faces.npy and inside.npy (per frame: is the body in something). Writes frames/0000.png ...
+scene.json may list "boxes": things put into the room (scan.Box), each with centre (x, y), size (along, across, height),
+yaw, floor, colour and "since", the frame from which it stands there.
 """
 import json
 import sys
@@ -74,6 +76,20 @@ paint.inputs["Roughness"].default_value = 0.5
 mesh.materials.append(skin)
 scene.collection.objects.link(bpy.data.objects.new("body", mesh))
 
+things = []
+for k, box in enumerate(spec.get("boxes", [])):
+    bpy.ops.mesh.primitive_cube_add(size=1.0)
+    thing = bpy.context.object
+    thing.scale = Vector(box["size"])
+    thing.rotation_euler = (0.0, 0.0, box["yaw"])
+    thing.location = Vector((box["centre"][0], box["centre"][1], box["floor"] + box["size"][2] / 2))
+    look = bpy.data.materials.new(f"box{k}")
+    look.use_nodes = True
+    look.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*box["colour"], 1.0)
+    look.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
+    thing.data.materials.append(look)
+    things.append((thing, int(box["since"])))
+
 camera_data = bpy.data.cameras.new("camera")
 camera = bpy.data.objects.new("camera", camera_data)
 scene.collection.objects.link(camera)
@@ -86,6 +102,8 @@ camera.rotation_euler = (Vector(spec["centre"]) - camera.location).to_track_quat
 for f in range(len(verts)):
     mesh.vertices.foreach_set("co", verts[f].reshape(-1))
     mesh.update()
+    for thing, since in things:
+        thing.hide_render = f < since
     paint.inputs["Base Color"].default_value = (*(spec["colour_in"] if inside[f] else spec["colour"]), 1.0)
     scene.render.filepath = str(work / "frames" / f"{f:04d}.png")
     bpy.ops.render.render(write_still=True)

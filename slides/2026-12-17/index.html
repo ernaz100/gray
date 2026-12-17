@@ -77,6 +77,12 @@ p { margin:0; }
 .ask .q { font-size:24px; line-height:1.4; color:#131A24; margin-top:12px; }
 .next { font-size:26px; line-height:1.4; color:#4A5568; margin-top:36px; }
 .next b { color:#131A24; }
+
+.flow { display:flex; gap:14px; margin-top:44px; align-items:stretch; }
+.flow .ask { padding:28px; }
+.flow .ask .topic { font-size:31px; }
+.flow .ask .q { font-size:27px; line-height:1.38; }
+.arrow { align-self:center; flex:none; font-size:44px; line-height:1; color:#9AA6B6; }
 #count { position: fixed; right: 14px; bottom: 10px; color: #9aa4b3; font: 14px sans-serif }
 #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34%; overflow: auto; background: #0d1117ee; color: #e9ecf1; font: 18px/1.45 sans-serif; padding: 16px 24px; display: none }
 #notes.on { display: block }
@@ -191,6 +197,21 @@ p { margin:0; }
 <p class="cap">Every 2 s a Claude model (Claude Opus 5.5) gets the egocentric view and gives the prompt. With a new sentence every 2 s, <b>121</b> of 216 walks reach the object in 16 s (one fixed sentence: <b>90</b>), <b>47</b> of 107 with it behind (<b>17</b>); <b>35</b> walk into something (<b>65</b>).</p>
 <aside>For “let the new Astra drive the character”. To say aloud: this is a demo of the setup we want. In the video and in the numbers the sentences do not come from a Claude model yet: a stand-in that reads the map and the object’s place picks them, so the numbers are the ceiling for the agent. No model was called and no view was sent anywhere. Every 2 s one of five sentences our model is known to follow is chosen: walks towards the thing, turns left, turns right, turns around and walks towards it, walks towards it and stops in front of it. The video shows two starts with the object behind, where the fixed sentence fails; the path is coloured by the sentence in force. Still within 1 m at the end: 107 against 60. In 8 s the changing sentence brings no more walks to the object (44 and 44). One draw per start. Claude Opus 5.5 is named as the default model for judging a scene from one view; Claude Haiku 5.5 is the choice if the 2 s loop needs a faster answer. Needed to run it: a key with a budget, and a yes to sending rendered Replica views to that service.</aside>
 </section>
+<section id="w-critic-how" data-transition="fade">
+<p class="eyebrow">In work · first step towards a reward</p>
+<h2>What was trained: a critic that judges plans</h2>
+<div class="flow">
+<div class="ask"><p class="topic">1 · Collect plans</p><p class="q">8 plans sampled by our model at each of 9,529 moments: 3,905 in 9 Replica scenes that are not test apartments, 5,624 in 5 held-out Nymeria homes.</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="topic">2 · Label on the map</p><p class="q">For each of a plan’s first 45 frames (3 s): can a head be there? In Replica also: how much shorter is the way to the object after 2 s?</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="topic">3 · Train the critic</p><p class="q">A small transformer, 1.1 M weights, 4,000 steps. It reads the plan’s path and the 7 × 7 DINOv3 grid of the last view. It never sees a map.</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="topic">4 · Pick with it</p><p class="q">In the 9 test apartments our model samples 8 plans each second. The one with the fewest predicted frames inside something is walked.</p></div>
+</div>
+<p class="next"><b>Not reinforcement learning yet:</b> our model’s weights are untouched. The critic is the judge a reward-tuned model would be trained against. On held-out scenes its ranking of the 8 plans agrees with the map’s at a rank correlation of 0.36 (Replica) and 0.29 (Nymeria).</p>
+<aside>For “reward fine-tuning (RL) for reaching objects”. Labels: in Replica a frame is forbidden in a blocked cell or more than 0.6 m from walkable floor, in Nymeria in a blocked cell of the ground map; about 70 % of the plans have no forbidden frame, and the 8 plans of a moment differ in that count in 45 % of the moments. The critic: 2 transformer layers of width 192; per frame it outputs whether a head cannot be there, per plan the gain towards the object. Losses: a yes or no per frame, a ranking term among the 8 plans of a moment, and the gain. AdamW, learning rate 3e-4. Four variants were fitted with hotel_0, room_1 and one Nymeria home held out, the best fitted again on everything; the variant that reads our model’s own frame tokens ranked worse (0.16). The gain is predicted weakly (0.21). About 88 minutes of GPU on the workstation. Step 2, tuning the head path against the critic, waits for a decision on training scenes and licence.</aside>
+</section>
 <section id="w-critic-film" data-transition="fade">
 <p class="eyebrow">In work · first step towards a reward</p>
 <h2>Eight plans a second, and a critic picks one</h2>
@@ -219,15 +240,24 @@ p { margin:0; }
 <section id="w-box" data-transition="fade">
 <p class="eyebrow">In work · things that are suddenly there</p>
 <h2>A thing put in the way is still walked through</h2>
-<div class="split">
-<img class="shot" src="assets/box-kind-kinds.jpg" alt="Three starts in scanned apartments, five views each: no box, a small cardboard box, a wardrobe-sized box that fills much of the view, a box in the scan’s own colours, and a box beside the way." style="width:1000px; height:600px; object-fit:contain">
-<div class="facts">
-<div class="fact"><p class="big">136 of 142</p><p class="why">walks go through a small cardboard box that appears 1.5 m ahead</p></div>
-<div class="fact"><p class="big">105 of 142</p><p class="why">still go through a wardrobe 2 m high that fills 37 % of the view; 21 go round it</p></div>
+<img class="clip" src="assets/wardrobe-video.jpg" data-video="assets/wardrobe-video.mp4" alt="The same start twice in a scanned apartment, side by side, seen from above with the camera view beside each. Left nothing is in the way. Right a wardrobe-sized box appears on the path after 2 seconds; it fills much of the camera view, and the body walks straight through it and turns red inside. A second start follows in which the body walks round the wardrobe." style="width:1460px; height:586px; object-fit:contain">
+<p class="cap">A wardrobe 2 m high appears 1.5 m ahead after 2 s and fills 37 % of the view: <b>105 of 142</b> walks still go through it, as the first one here; 37 do not, as the second, which turns aside. A small cardboard box: <b>136 of 142</b> go through.</p>
+<aside>From the list’s “things that appear out of nowhere”. Our model with a new plan every second; the box is drawn into the views 1.5 m along the way the walk takes without it and appears after 2 s. Left the same start with nothing in the way. The small box is 0.4 by 0.4 by 0.9 m, the wardrobe 0.6 by 1.0 by 2.0 m. The wardrobe is in view at 92 of the 105 last plans before it is entered. Going round costs: 19 walks go into something, against 9 without the wardrobe. The two starts shown are picked: one where the wardrobe fills 46 % of the view and is walked through, and one of the 14 that never come within 0.2 m of it. Built and placed but not walked yet: a box in the scan’s own colours, and a box beside the way as a control; five walks of 13 minutes on the workstation.</aside>
+</section>
+<section id="w-expect-how" data-transition="fade">
+<p class="eyebrow">Decoding the expected view</p>
+<h2>How the expected view is learned and drawn</h2>
+<div class="flow">
+<div class="ask"><p class="topic">1 · The model expects</p><p class="q">The second version of our model generates, with the body, the view at every frame of its plan: DINOv3’s class token, 384 numbers. Same data and 80,000 steps as the first.</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="topic">2 · A decoder</p><p class="q">A separate generator draws a 224 px picture from one class token alone: a transformer of 59 M weights on Stable Diffusion’s latents, trained by flow matching.</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="topic">3 · Its training pairs</p><p class="q">1.57 M Nymeria frames and 135,000 rendered Replica views, each with its token. The 9 test apartments are kept out. 300,000 steps, 17 hours on Viper.</p></div>
+<p class="arrow">→</p>
+<div class="ask"><p class="topic">4 · Draw and compare</p><p class="q">The expected token goes through the decoder (30 steps, guidance 4). The mismatch is the distance between the expected and the seen token.</p></div>
 </div>
-</div>
-<p class="cap">The picture shows, per start: no box, the small box, the wardrobe, a box in the scan’s own look, a box beside the way. The last two are built and placed but not walked yet.</p>
-<aside>From the list’s “things that appear out of nowhere”. Our model with a new plan every second; the box is drawn into the views 1.5 m along the way the walk takes without it and appears after 2 s. The small box is 0.4 by 0.4 by 0.9 m, the wardrobe 0.6 by 1.0 by 2.0 m. The wardrobe is in view at 92 of the 105 last plans before it is entered. Going round costs: 19 walks go into something, against 9 without the wardrobe. Whether the look matters (a thing that looks like the scan) is what the walks not yet run would say: five walks of 13 minutes on the workstation.</aside>
+<p class="next"><b>How good is the decoder?</b> On 512 unseen Replica views the drawn picture picks out its own view in 59 % of the cases, at 15 dB: the kind of room and the big things, not the particular objects.</p>
+<aside>The supervisor’s “DINO decoding”. Our model: a frame token holds head pose (9 numbers), body (36) and view (384), each mixed with noise at a level of its own; a seen frame has head pose and view clean; one pass from pure noise gives the average view to expect at each frame. The decoder is of RCDM’s kind (Bordes et al. 2022): 12 blocks of width 512; the token is added to the time embedding and given as four extra tokens; 10 % of the samples get no token, for guidance; batch 256. Nymeria pairs: every 10th frame of all 1,074 recordings, 196,033 views of held-out locations kept out. Replica pairs: 15,000 rendered views in each of the nine scenes that are not test apartments. Found without guidance 25 %, with guidance 4: 59 %. The autoencoder alone already moves the token (cosine 0.86 to 0.93), a floor for any drawn picture. No decoder for DINOv3’s class token was released when we looked on 15 December.</aside>
 </section>
 <section id="w-expect" data-transition="fade">
 <p class="eyebrow">Decoding the expected view</p>
@@ -235,6 +265,13 @@ p { margin:0; }
 <img class="clip" src="assets/expected-video.jpg" data-video="assets/expected-video.mp4" alt="Two walks of 8 seconds, one after the other. Three pictures side by side, frame by frame: what the camera saw, the picture drawn from that view’s class token, and the picture drawn from the token the model expected there. Below them a line of the mismatch between expected and seen view, with the moments a new plan is made. In the first walk the three pictures agree: a living room with a sofa. In the second the camera ends up facing a wall while the expected view shows an open refrigerator, and the mismatch rises above 1." style="width:1460px; height:586px; object-fit:contain">
 <p class="cap">A decoder draws the view the model expects at each frame of its plan. In <b>4 of 6</b> walks it is the camera’s kind of room. In the second walk the camera ends at a wall and the expectation walks on: mismatch <b>0.8 to 1.4</b>, against <b>0.2 to 0.6</b> in the first.</p>
 <aside>The supervisor’s “DINO decoding”. A generator of the 224 px view given only DINOv3’s class token (after RCDM; 59 million weights, flow matching, 300,000 steps, 17 hours on Viper), trained on Nymeria and Replica views with the nine test apartments kept out. Left to right: the camera’s view, the picture drawn from its token (what the decoder can show of a view at all), the picture drawn from the token the model expected. Every picture of a walk is drawn from the same noise, so what changes is the token alone. In these two walks a new plan is made every 3 s; the mismatch grows with the plan’s age. 59 % of 512 unseen Replica views are picked out by the picture drawn from their token: the room and the big things, not the particular objects. From the third second of a plan the expected token no longer tells its frame from the one a second away (48 %, chance 50).</aside>
+</section>
+<section id="w-expect-more" data-transition="fade">
+<p class="eyebrow">Decoding the expected view</p>
+<h2>The expected view in four more walks</h2>
+<img class="clip" src="assets/expected-more.jpg" data-video="assets/expected-more.mp4" alt="Four walks of 8 seconds, one after the other, each as three pictures side by side frame by frame: what the camera saw, the picture drawn from that view’s class token, and the picture drawn from the token the model expected there, with the mismatch as a line below. A kitchen with cabinets; kitchen cabinets and then a cluttered corner; a door and then a corridor where the scan ends and the camera shows black; and a hallway with stairs where the expected view is a kitchen." style="width:1460px; height:586px; object-fit:contain">
+<p class="cap">The other four of the six walks. Two stay in the camera’s kind of room; in the third the scan ends behind a door. In the fourth the camera faces a wall and the model expects a kitchen with a sink, as the sentence names.</p>
+<aside>All six walks that were decoded are on these two slides; none was left out. In four the expected view is the camera’s kind of room and follows the walk in the large; it does not carry the particular things, and what it adds is Nymeria: other furniture, in a few pictures a person. The decoder’s own error (0.89 for a real view’s token) is as large as the expectation’s error in the third second of a plan (0.93), so small differences between expected and real view cannot be read off the pictures. A new plan every 3 s in these walks.</aside>
 </section>
 </div>
 <div id="count"></div>

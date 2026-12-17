@@ -54,3 +54,9 @@ p { margin:0; }
 .ask .q { font-size:24px; line-height:1.4; color:#131A24; margin-top:12px; }
 .next { font-size:26px; line-height:1.4; color:#4A5568; margin-top:36px; }
 .next b { color:#131A24; }
+
+.flow { display:flex; gap:14px; margin-top:44px; align-items:stretch; }
+.flow .ask { padding:28px; }
+.flow .ask .topic { font-size:31px; }
+.flow .ask .q { font-size:27px; line-height:1.38; }
+.arrow { align-self:center; flex:none; font-size:44px; line-height:1; color:#9AA6B6; }

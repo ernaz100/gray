@@ -265,7 +265,8 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   side by side in the scan from above with the 8 sampled plans of each look and the critic's prediction for each (starts
   178 and 212, two of the 15 where the pick keeps the walk out of something; 3 go the other way); the chooser against the
   fixed sentence over 16 s; four office starts with the recorded person's path; and what steerv2 expects to see, decoded
-  frame by frame beside the camera's view with the mismatch under it (`replica/view_film.py`, starts 0 and 1). On the slides of 17 Dec
+  frame by frame beside the camera's view with the mismatch under it (`replica/view_film.py`, all six stored walks); and the
+  wardrobe walk beside the same start with nothing in the way (`walk_film.py` with a boxes file, starts 105 and 33). On the slides of 17 Dec
   (`slides/2026-12-17/assets/`).
 - **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
   stored Replica walks, with an inside-test built for scans): steerv1 5.6 % of the body's vertices (4.4 % 0.10 m or deeper),

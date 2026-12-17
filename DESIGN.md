@@ -4407,3 +4407,14 @@ token the plan expected, all of a walk from one noise (view_show.py drew each fr
 under them. Starts 0 and 1: by second 0.33 0.44 0.56 0.28 0.32 0.36 0.21 0.31 and 0.29 0.48 0.61 0.37 0.90 1.37 0.81
 1.16, the numbers of 16 Dec. In start 1 the camera faces a wall from second 4 on while the drawn expectation is an open
 refrigerator, the thing the sentence names. Videos: `local/replica_env/runs/views/videos/expected-<start>.mp4`.
+
+**The wardrobe as a video, and the other four decoded walks** (17 Dec). `walk_film.py` takes a boxes file as the fourth
+field of `--panel`: the box stands in the scan from above as a solid (`blind_blender.py` reads "boxes" from scene.json)
+and in the camera's view (scan.Scan, as the walk saw it), and the body is red while its head is in the box's footprint.
+Rendered beside the same start with nothing in the way: start 105 (the wardrobe fills 46 % of the view and is walked
+through) and start 33 (it turns aside; one of the 14 of 142 that never come within 0.2 m). My count on the stored walk
+agrees with box_kind.json: 105 through, 128 near. `view_film.py` on starts 7, 130, 60, 2, mismatch by second: 0.37 0.66
+0.91 0.26 0.41 1.17 0.27 0.45; 0.53 0.84 0.97 0.46 0.70 0.83 0.37 0.50; 0.45 0.83 0.95 0.35 0.61 0.91 0.84 1.19; 0.37
+0.82 1.18 0.48 0.64 1.32 0.24 0.51. In start 2 (the sentence names the sink) the camera faces a bare wall in second 6
+while the drawn expectation is a kitchen with a sink: with start 1 (the refrigerator) the second walk in which the
+expectation shows the thing the sentence names and not what is there. Two walks, seen by eye.
