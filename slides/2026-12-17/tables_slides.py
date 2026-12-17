@@ -16,7 +16,7 @@ import three  # noqa: E402
 
 OUT = HERE / "project/slides"
 C = json.loads((REPO / "uem_columns.json").read_text())
-KEEP = ("EgoAllo", "UniEgoMotion", "EgoPriMo", "Two-stage", "EgoForce")
+KEEP = ("EgoAllo", "UniEgoMotion", "EgoPriMo", "EgoForce")
 HEAD = {"Head Rot. Err.": "Head rot. ↓", "Head Trans. Err.": "Head trans. ↓", "MPJPE": "MPJPE ↓", "MPJPE-PA": "MPJPE-PA ↓", "MPJPE-H": "MPJPE-H ↓", "Wrist Err.": "Wrists ↓",
         "Joint Rot. Err.": "Joint rot. ↓", "Root Mean": "Root mean ↓", "Root Final": "Root final ↓", "Foot Slide": "Foot slide ↓", "Foot Contact": "Foot contact ↓", "Air": "Air ↓",
         "Sem. Sim. ↑": "Sem. sim. ↑", "FID": "FID ↓"}
