@@ -15,12 +15,26 @@ EE, NY = "ee4d/steer-ee-v1 planner", "nym3663/steerv1, person's shape, planner"
 EE_FULL, NY_FULL = "ee4d/steer-ee-v1", "nym3663/steerv1, person's shape, 20 steps full noise"
 OURS_EE = "<code>steerv1</code>, trained on Ego-Exo4D"
 OURS_NY = "<code>steerv1</code>"
-RECON = ("Head Rot. Err.", "Head Trans. Err.", "MPJPE", "MPJPE-PA", "MPJPE-H", "Root Mean", "Root Final", "Foot Slide", "Foot Contact", "Sem. Sim. ↑", "FID")
+RECON = ("Head Rot. Err.", "Head Trans. Err.", "MPJPE", "MPJPE-PA", "MPJPE-H", "Wrist Err.", "Joint Rot. Err.", "Root Mean", "Root Final", "Foot Slide", "Foot Contact", "Sem. Sim. ↑", "FID")
 LATER = ("MPJPE", "MPJPE-PA", "MPJPE-H", "Foot Slide", "Foot Contact", "Air", "Sem. Sim. ↑", "FID")
 UP = "Sem. Sim. ↑"  # the one column where higher is better
 B_UEM = "Ego-Exo4D · UniEgoMotion paper, {table} · its 4,405 validation clips; ours on the same clips, by the paper's script"
 B_PRIMO_NY = "Nymeria · EgoPriMo paper, {table} · its clips are not published; ours on our 3,663 held-out clips"
 B_PRIMO_EE = "Ego-Exo4D · EgoPriMo paper, {table} · errors over the whole clip"
+B_FORCE = "Ego-Exo4D · EgoForce paper, Table 1 · EE4D-Motion at 10 fps, whole sequences, head and wrist poses given; ours as in the first block: 8 s clips, no wrists"
+THEIRS = " (retrained by that paper's authors)"
+
+
+def uem_row(head_rot, head_trans, mpjpe, pa, hands, slide, contact, sim, fid):  # the UniEgoMotion paper's reconstruction columns
+    return [head_rot, head_trans, mpjpe, pa, hands, "", "", "", "", slide, contact, sim, fid]
+
+
+def primo_row(mpjpe, pa, root_mean, root_final):  # the EgoPriMo paper's
+    return ["", "", mpjpe, pa, "", "", "", root_mean, root_final, "", "", "", ""]
+
+
+def force_row(head, mpjpe, wrist, rotation, sim, fid):  # the EgoForce paper's: Head PE, MPJPE, Wrist PE, MPJRE-F, Semantic, FID
+    return ["", head, mpjpe, "", "", wrist, rotation, "", "", "", "", sim, fid]
 
 
 def f(r: dict, key: str, digits: int = 3, mark: str = "") -> str:
@@ -34,31 +48,43 @@ def tables(C: dict) -> list[dict]:
     out = []
     # ------------------------------------------------------------------------------------------------ reconstruction
     r = e["recon"]
-    ours_ee = [f(r, "head_rot"), f(r, "head_trans"), f(r, "mpjpe"), f(r, "mpjpe_pa"), f(r, "mpjpe_h", 3, " ‡"), f(r, "root_mean"), f(r, "root_final"),
+    ours_ee = [f(r, "head_rot"), f(r, "head_trans"), f(r, "mpjpe"), f(r, "mpjpe_pa"), f(r, "mpjpe_h", 3, " ‡"), f(r, "wrist"), f(r, "joint_rot"), f(r, "root_mean"), f(r, "root_final"),
                f(r, "slide", 2), f(r, "contact"), f(r, "semantic"), f(r, "fid")]
+    ours_force = force_row(f(r, "head_trans"), f(r, "mpjpe"), f(r, "wrist"), f(r, "joint_rot"), f(r, "semantic"), f(r, "fid"))
+    released = C["ee4d/UniEgoMotion released"]["recon"]
     r = n["recon"]
-    ours_ny = [f(r, "head_rot"), f(r, "head_trans"), f(r, "fit_sequence"), f(r, "mpjpe_pa"), f(r, "mpjpe_h", 3, " ‡"), f(r, "root_mean"), f(r, "root_final"),
+    ours_ny = [f(r, "head_rot"), f(r, "head_trans"), f(r, "fit_sequence"), f(r, "mpjpe_pa"), f(r, "mpjpe_h", 3, " ‡"), "", "", f(r, "root_mean"), f(r, "root_final"),
                f(r, "floor_slide", 2, " †"), f(r, "floor_contact", 3, " †"), f(r, "semantic"), f(r, "fid")]
     out.append({
         "task": "recon", "title": "Reconstruction", "sub": "every image and the whole head path are given · metres · lower is better, except Sem. Sim.", "cols": RECON,
         "blocks": [
             (B_UEM.format(table="Table 1"), True, [
-                ("AvatarPoser", "", ["–", "–", "0.116", "0.068", "0.240", "", "", "7.85", "0.042", "0.872", "0.082"]),
-                ("EgoEgo", "", ["–", "–", "0.130", "0.075", "0.272", "", "", "3.90", "0.033", "0.858", "0.068"]),
-                ("EgoAllo", "", ["–", "–", "0.163", "0.071", "0.273", "", "", "4.10", "0.056", "0.885", "0.043"]),
-                ("UniEgoMotion", "", ["0.260", "0.058", "0.100", "0.053", "0.180", "", "", "3.62", "0.027", "0.918", "0.027"]),
+                ("AvatarPoser", "", uem_row("–", "–", "0.116", "0.068", "0.240", "7.85", "0.042", "0.872", "0.082")),
+                ("EgoEgo", "", uem_row("–", "–", "0.130", "0.075", "0.272", "3.90", "0.033", "0.858", "0.068")),
+                ("EgoAllo", "", uem_row("–", "–", "0.163", "0.071", "0.273", "4.10", "0.056", "0.885", "0.043")),
+                ("UniEgoMotion", "", uem_row("0.260", "0.058", "0.100", "0.053", "0.180", "3.62", "0.027", "0.918", "0.027")),
                 (OURS_EE, "ours", ours_ee)]),
+            (B_FORCE, False, [
+                ("EgoAllo", "", force_row("–", "0.168", "0.079", "0.612", "0.869", "0.045")),
+                ("UniEgoMotion", "", force_row("0.034", "0.091", "0.089", "0.497", "0.917", "0.024")),
+                ("EgoForce, online", "", force_row("0.072", "0.073", "0.076", "0.138", "0.987", "0.016")),
+                ("EgoForce, offline", "", force_row("0.036", "0.042", "0.044", "0.059", "0.991", "0.012")),
+                (OURS_EE, "ours", ours_force)]),
             (B_PRIMO_NY.format(table="Table I") + " · MPJPE after one fit over the sequence", False, [
-                ("EgoAllo", "", ["", "", "0.189", "0.123", "", "0.535", "0.944", "", "", "", ""]),
-                ("EgoEgo", "", ["", "", "0.192", "0.133", "", "0.504", "0.886", "", "", "", ""]),
-                ("UniEgoMotion", "", ["", "", "0.389", "0.111", "", "1.063", "1.823", "", "", "", ""]),
-                ("EgoPriMo", "", ["", "", "0.176", "0.075", "", "0.426", "0.810", "", "", "", ""]),
+                ("EgoAllo" + THEIRS, "", primo_row("0.189", "0.123", "0.535", "0.944")),
+                ("EgoEgo" + THEIRS, "", primo_row("0.192", "0.133", "0.504", "0.886")),
+                ("UniEgoMotion" + THEIRS, "", primo_row("0.389", "0.111", "1.063", "1.823")),
+                ("EgoPriMo", "", primo_row("0.176", "0.075", "0.426", "0.810")),
                 (OURS_NY, "ours", ours_ny)]),
         ],
         "notes": ["Empty: the paper does not report that measure. The flat hands are never marked as best.",
                   f"MPJPE: mean joint error; in the Nymeria block after one fit over the whole sequence, as that paper defines it (ours without a fit: {f(n['recon'], 'mpjpe')}). "
                   "MPJPE-PA: after a fit per frame. Root: the pelvis after matching the first frame, mean and at the end; the paper's 0.4 to 1.8 m point to longer sequences than our 8 s, "
                   "so those two columns do not compare in size. Foot Slide in mm per frame.",
+                  "EgoForce reconstructs only, so it is in this table alone. Wrist Err.: distance of the two wrists; Joint Rot. Err.: difference of the joints' rotations (Frobenius norm), over 22 joints. "
+                  "Its protocol is not UniEgoMotion's: EE4D-Motion at 10 fps, errors over whole sequences, head and wrist poses given; its online version sees no future, the offline one does. "
+                  "The paper does not say how its EgoAllo and UniEgoMotion rows were made (UniEgoMotion: 0.091 there, 0.100 in its own paper). The released UniEgoMotion scored by us in UniEgoMotion's protocol gives "
+                  f"MPJPE {f(released, 'mpjpe')}, wrists {f(released, 'wrist')}, rotation {f(released, 'joint_rot')}. The paper's numbers were checked against its arXiv page on 17 Dec.",
                   "‡ ours has no fingers; flat hands are written out. † with a floor per clip: our Nymeria conversion has no scanned floor.",
                   f"Ours is drawn as the planner draws, 4 steps and reduced noise. With 20 steps and full noise: MPJPE {f(ef['recon'], 'mpjpe')} and FID {f(ef['recon'], 'fid')} on Ego-Exo4D, "
                   f"FID {f(nf['recon'], 'fid')} on Nymeria."],
@@ -87,7 +113,7 @@ def tables(C: dict) -> list[dict]:
                 ("UniEgoMotion", "", ["0.206", "0.071", "0.308", "2.60", "0.026", "", "0.849", "0.047"]),
                 (OURS_EE, "ours", later_ee("fore"))]),
             (B_PRIMO_NY.format(table="Table IV") + " · ours: errors over the 6 s not given", False, [
-                ("UniEgoMotion", "", ["0.888", "0.124", "", "2.72", "", "0.079", "0.801", "0.066"]),
+                ("UniEgoMotion" + THEIRS, "", ["0.888", "0.124", "", "2.72", "", "0.079", "0.801", "0.066"]),
                 ("EgoPriMo", "", ["0.456", "0.111", "", "1.24", "", "0.026", "0.860", "0.029"]),
                 (OURS_NY, "ours", later_ny("fore"))]),
         ],
@@ -104,11 +130,11 @@ def tables(C: dict) -> list[dict]:
                 ("UniEgoMotion", "", ["0.226", "0.070", "0.321", "2.89", "0.025", "", "0.817", "0.043"]),
                 (OURS_EE, "ours", later_ee("gen"))]),
             (B_PRIMO_EE.format(table="Table II"), False, [
-                ("UniEgoMotion", "", ["0.488", "0.116", "", "1.84", "", "0.055", "0.836", "0.041"]),
+                ("UniEgoMotion" + THEIRS, "", ["0.488", "0.116", "", "1.84", "", "0.055", "0.836", "0.041"]),
                 ("EgoPriMo", "", ["0.452", "0.106", "", "1.42", "", "0.041", "0.852", "0.035"]),
                 (OURS_EE, "ours", later_ee("gen", whole=True))]),
             (B_PRIMO_NY.format(table="Table II") + " · errors over the whole clip", False, [
-                ("UniEgoMotion", "", ["1.168", "0.127", "", "4.37", "", "0.091", "0.689", "0.086"]),
+                ("UniEgoMotion" + THEIRS, "", ["1.168", "0.127", "", "4.37", "", "0.091", "0.689", "0.086"]),
                 ("EgoPriMo", "", ["0.477", "0.113", "", "1.26", "", "0.024", "0.855", "0.032"]),
                 (OURS_NY, "ours", later_ny("gen"))]),
         ],
@@ -135,7 +161,8 @@ def tables(C: dict) -> list[dict]:
                         marks[i][c] = "second"
             made.append((name, [(label, kind, cells, mark) for (label, kind, cells), mark in zip(rows, marks)]))
             ours = next(i for i, row in enumerate(rows) if row[1])
-            where = name.split(" · ")[0] + (", same clips" if same else ", not the same clips") + (", whole clip" if "whole clip" in name and t["task"] == "gen" else "")
+            parts = name.split(" · ")
+            where = f"{parts[0]}, {parts[1].split(',')[0]}" + (", same clips" if same else ", not the same clips or rules")
             mine = wins.get(ours, [])
             parts = [f"ours is best in {len(mine)} of {ranked} measures" + (f" ({', '.join(mine)})" if mine else "")]
             parts += [f"{plain_name(rows[i][0])} in {len(cols)}" for i, cols in wins.items() if i != ours]

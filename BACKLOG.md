@@ -79,7 +79,10 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       15.4 / 17.9 cm (reconstruction / forecasting 2 to 4 s / generation 0 to 2 s) where UniEgoMotion prints 10.0 / 20.6 /
       22.6; with full noise 10.1 / 18.4 / 21.6, FID 0.050 / 0.057 / 0.061 for the paper's 0.027 / 0.047 / 0.043. Behind in
       foot slide (7.6 for 3.6). DINOv3 of the pinhole view: no better (10.3). Only the reconstruction number carries weight:
-      in forecasting and generation a body that does not move beats both (item above). EgoForce prints 7.3 (online) and 4.2 (offline) in its own protocol, given the wrists. Open, the owner's
+      in forecasting and generation a body that does not move beats both (item above). EgoForce prints 7.3 (online) and 4.2 (offline) in its own protocol, given the wrists.
+      17 Dec: its Table 1 is now a block of the reconstruction table, with its measures computed for our row (wrists 14.7 cm
+      for its 7.6, joint rotation 0.508 for its 0.138 and UniEgoMotion's 0.497); the paper's numbers checked against its
+      arXiv page; not the same clips or rules (DESIGN.md, 17 Dec). Open, the owner's
       answers: wrists as input or not; EgoForce's whole sequences or UniEgoMotion's clips; whether to ask its authors for
       the split and the scorer.
 - [ ] **Let "the new Astra" drive the character** (supervisor, chat of 15 Dec): the navigation task, "given the room and walk

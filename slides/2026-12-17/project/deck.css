@@ -25,6 +25,7 @@ p { margin:0; }
 .t .ours .m { font-weight:700; }
 .t .best { background:#BFE5CC; font-weight:700; }
 .t .top { background:#DDF1E3; font-weight:700; }
+.pair { display:flex; gap:40px; align-items:flex-start; }
 .note { font-size:24px; line-height:1.35; color:#4A5568; margin-top:18px; }
 .key { background:#BFE5CC; font-weight:700; color:#131A24; }
 

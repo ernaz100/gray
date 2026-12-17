@@ -4351,3 +4351,52 @@ all` runs what is missing (5 walks of 13 min; it refuses between 06:30 and 21:00
 the free distance off the views, so "in view" is by rays to the box and ignores the room hiding it. `--box-look scan` and
 `--box-side` have run for the picture sheet only, not in a walk. Files: `local/replica_env/runs/boxkind/`
 (`box_kind.json`, the walk, the sheet); pictures `docs/img/box-kind-*.jpg`.
+
+## EgoForce's table beside our row, and videos of the critic, the chooser and the office (17 Dec 2026, `local/office/egoforce/egoforce_columns.py`, `replica/critic_film.py`, `replica/walk_film.py`, workstation)
+
+**EgoForce's measures for our Ego-Exo4D model.** `egoforce_columns.py` on the predictions of `steer-ee-v1` for
+UniEgoMotion's 4,405 validation clips (the same files the first block of the reconstruction table is scored from; its
+joint and head errors agree with the stored ones to 1e-7):
+
+| | Head | MPJPE | Wrists | Joint rotation | Jerk |
+|---|---:|---:|---:|---:|---:|
+| ours, as the planner draws | 0.047 | 0.093 | 0.147 | 0.508 | 10.6 |
+| ours, 20 steps, full noise | 0.051 | 0.101 | 0.173 | 0.577 | 16.6 |
+| recorded bodies | | | | | 11.6 |
+
+The EgoForce paper's Table 1 (arXiv 2605.13041; read from its HTML page on 17 Dec, all numbers as printed): Head PE,
+Wrist PE, MPJPE, MPJRE-F, Semantic, FID for UniEgoMotion 0.034, 0.089, 0.091, 0.497, 0.917, 0.024; EgoAllo –, 0.079,
+0.168, 0.612, 0.869, 0.045; EgoForce (online) 0.072, 0.076, 0.073, 0.138, 0.987, 0.016; its offline version 0.036,
+0.044, 0.042, 0.059, 0.991, 0.012. It is on EE4D-Motion at 10 fps, errors over whole sequences, head and wrist poses
+given. The paper does not say how its EgoAllo and UniEgoMotion rows were made, how many sequences it scores, or the
+units and joints of the wrist and rotation columns (the formulas are in an appendix the page does not have). So this
+block is "not the same clips or rules" and is marked pale. It is now the second block of the reconstruction table
+(`tables/three.py`), with the columns Wrist Err. and Joint Rot. Err. added; in `uem_columns.json` the keys `wrist`,
+`joint_rot`, `jerk`.
+
+Reading: our joint error (0.093) is UniEgoMotion's (0.091 there, 0.100 in its own paper); our wrists are 6 to 7 cm
+worse than the methods that are given the wrists; our rotation error (0.508) is UniEgoMotion's (0.497) and far from
+EgoForce's 0.138, so if our measure is theirs, EgoForce's gain is in the rotations and the wrists. An earlier label
+"retrained by that paper's authors" on its baseline rows was not from the paper and is removed.
+
+**The critic as a video.** `blind_steer.py --plans <starts>` with `--choose 8` now keeps every sampled plan of every
+look and, when `critic.pt` exists, the critic's prediction for each (`tried`, `tried_pick`, `tried_forbidden`,
+`tried_predicted`, `tried_gain` in `<walk>_plans.npz`). Rerun for starts 102, 164, 178, 212 with `--by first` and
+`--by criticmap`: the walked paths equal the night's stored walks (largest difference 0.000 m). `critic_film.py`
+draws the two walks side by side in the scan from above (Blender), the 8 plans of the newest look on the floor
+coloured by the critic's predicted forbidden frames, the walked one thick, the camera view, and the 8 predictions as
+bars. Of the 216 starts, 15 walk into something with the first plan and not with the critic's pick (2, 4, 19, 54, 96,
+102, 128, 129, 164, 178, 180, 181, 187, 209, 212), 3 the other way (36 − 15 + 3 = 24). The videos are of 178 and 212,
+two of the 15: chosen, not typical. What they show beside the pick: the 8 plans of a look lie close together, so the
+critic often chooses between nearly equal plans, and where all 8 go through the table (start 102) it can only take
+the least bad. That fits the ceiling with the map itself, 19 and not 0.
+
+**Stored walks as a video.** `walk_film.py` does the same for any stored walk: body from above, camera view, sentence
+in force, distance to the named thing, with `--panel` given twice for a side-by-side. Rendered: the sentence chooser
+against the fixed sentence over 16 s (starts 9, 203, 161: object behind, the chooser arrives, the fixed sentence
+does not), and the office scan (starts 31, 39, 29 where the model arrives, 25 with the table behind, where it does
+not), with the recorded person's path. The office's view from above uses the 1M mesh. Start 39 walks straight to the
+conference table where the person goes round to the door; the wall there is probably glass, which the scan lacks.
+
+Files: `local/data/tables-egoforce/result.json`; `local/replica_env/runs/critic_film/`, `runs/agent/videos/`,
+`runs/office/videos/`; the clips on the slides are in `slides/2026-12-17/assets/`.

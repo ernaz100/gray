@@ -2,17 +2,17 @@
 <p class="eyebrow">Tables · forecasting</p>
 <h2>Forecasting: the first 2 s are given</h2>
 <table class="t" style="width:1664px">
-<tr><th class="m" style="width:470px">Ego-Exo4D · UniEgoMotion paper · 2 to 4 s</th><th>MPJPE ↓</th><th>MPJPE-PA ↓</th><th>MPJPE-H ↓</th><th>Foot slide ↓</th><th>Foot contact ↓</th><th>Sem. sim. ↑</th><th>FID ↓</th></tr>
+<tr><th class="m" style="width:470px">Ego-Exo4D · 2 to 4 s (UniEgoMotion paper)</th><th>MPJPE ↓</th><th>MPJPE-PA ↓</th><th>MPJPE-H ↓</th><th>Foot slide ↓</th><th>Foot contact ↓</th><th>Sem. sim. ↑</th><th>FID ↓</th></tr>
 <tr><td class="m">Two-stage</td><td>0.253</td><td>0.072</td><td>0.361</td><td>3.55</td><td class="best">0.026</td><td>0.850</td><td class="best">0.038</td></tr>
 <tr><td class="m">UniEgoMotion</td><td>0.206</td><td>0.071</td><td class="best">0.308</td><td class="best">2.60</td><td class="best">0.026</td><td>0.849</td><td>0.047</td></tr>
 <tr class="ours"><td class="m">Ours, trained on Ego-Exo4D</td><td class="best">0.154</td><td class="best">0.060</td><td>0.242 ‡</td><td>5.25</td><td>0.040</td><td class="best">0.868</td><td>0.176</td></tr>
 </table>
 <table class="t" style="width:1664px">
 <tr><th class="m" style="width:470px">Nymeria · EgoPriMo paper</th><th>MPJPE ↓</th><th>MPJPE-PA ↓</th><th>Foot slide ↓</th><th>Air ↓</th><th>Sem. sim. ↑</th><th>FID ↓</th></tr>
-<tr><td class="m">UniEgoMotion</td><td>0.888</td><td>0.124</td><td>2.72</td><td>0.079</td><td>0.801</td><td>0.066</td></tr>
+<tr><td class="m">UniEgoMotion*</td><td>0.888</td><td>0.124</td><td>2.72</td><td>0.079</td><td>0.801</td><td>0.066</td></tr>
 <tr><td class="m">EgoPriMo</td><td>0.456</td><td>0.111</td><td class="top">1.24</td><td class="top">0.026</td><td class="top">0.860</td><td class="top">0.029</td></tr>
-<tr class="ours"><td class="m">Ours (steerv1)</td><td class="top">0.413</td><td class="top">0.078</td><td>2.46 †</td><td>0.109 †</td><td>0.819</td><td>0.278</td></tr>
+<tr class="ours"><td class="m">Ours</td><td class="top">0.413</td><td class="top">0.078</td><td>2.46 †</td><td>0.109 †</td><td>0.819</td><td>0.278</td></tr>
 </table>
-<p class="note">Green: the best of the rows shown, all on the same clips. Pale green: the best number where the clips are not the same. ‡ flat hands, not ranked. For scale: a body that holds its pose scores MPJPE 0.142 in the upper table.</p>
-<aside>Metres. Upper table: the UniEgoMotion paper’s Table 2, errors over 2 to 4 s. Lower table: the EgoPriMo paper’s Table IV; ours over the 6 s that are not given. † floor per clip. The EgoPriMo paper does not say how much it gives or which seconds it scores. Ours is drawn as the planner draws; with 20 steps and full noise its FID is 0.057 on Ego-Exo4D and 0.106 on Nymeria, its MPJPE 0.184 and 0.502. For scale: a body that holds the pose it has at 2 s scores MPJPE 0.142 on Ego-Exo4D and 0.442 on Nymeria.</aside>
+<p class="note">Green: the best of the rows shown, all on the same clips. Pale green: the best number where clips or rules are not the same. ‡ flat hands, not ranked. * retrained by that paper’s authors. For scale: a body that holds its pose scores MPJPE 0.142 in the upper table.</p>
+<aside>Metres. Upper table: the UniEgoMotion paper’s Table 2, errors over 2 to 4 s. Lower table: the EgoPriMo paper’s Table IV; ours over the 6 s that are not given. † floor per clip. EgoForce does not forecast. The EgoPriMo paper does not say how much it gives or which seconds it scores. Ours is drawn as the planner draws; with 20 steps and full noise its FID is 0.057 on Ego-Exo4D and 0.106 on Nymeria, its MPJPE 0.184 and 0.502. For scale: a body that holds the pose it has at 2 s scores MPJPE 0.142 on Ego-Exo4D and 0.442 on Nymeria.</aside>
 </section>

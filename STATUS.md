@@ -249,7 +249,8 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   forecasting over 2 to 4 s / generation over 0 to 2 s) as the planner draws, where UniEgoMotion prints 10.0 / 20.6 / 22.6
   and our earlier chain `ee-v3` scored 9.9 / 19.3 / 20.3; with full noise 10.1 / 18.4 / 21.6 and FID 0.050 / 0.057 / 0.061
   (the paper: 0.027 / 0.047 / 0.043). Behind in foot slide (7.6 for 3.6). EgoForce, the supervisor's comparison, prints
-  7.3 cm online in its own protocol, given the wrists. A body that holds the recorded starting pose scores 14.2 and 13.2 cm
+  7.3 cm online in its own protocol, given the wrists (its table is a block of our reconstruction table since 17 Dec: our
+  wrists 14.7 cm for its 7.6, joint rotation 0.508 for its 0.138). A body that holds the recorded starting pose scores 14.2 and 13.2 cm
   in forecasting and generation there, ahead of the paper's row and of ours, so only the reconstruction number carries
   weight.
 - **A chooser of sentences above the model** (17 Dec, `replica/chooser.py`; for "let Astra drive the character", no API used):
@@ -260,6 +261,11 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   trained on maps of places the test never uses, given only the plans and the view. Of 8 plans steerv2 draws each second,
   walking its pick goes into something in 24 of 216 starts for 36 (the map's pick: 19), or, with the predicted gain towards
   the object in the rule, arrives in 67 for 58 (map and object: 78). With the object behind nothing changes. One run.
+- **Videos of the critic, the chooser and the office** (17 Dec, `replica/critic_film.py`, `replica/walk_film.py`): the two walks
+  side by side in the scan from above with the 8 sampled plans of each look and the critic's prediction for each (starts
+  178 and 212, two of the 15 where the pick keeps the walk out of something; 3 go the other way); the chooser against the
+  fixed sentence over 16 s; four office starts with the recorded person's path. On the slides of 17 Dec
+  (`slides/2026-12-17/assets/`).
 - **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
   stored Replica walks, with an inside-test built for scans): steerv1 5.6 % of the body's vertices (4.4 % 0.10 m or deeper),
   steerv2 5.4 %, our EgoPriMo 23.9 % (paper: no such number; its joint errors 17.60 / 47.7 / 45.6 cm, ours 10.4 / 66.1 /

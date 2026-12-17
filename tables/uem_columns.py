@@ -67,7 +67,13 @@ def rest(m, key, stretches, names):
     return float(np.nanmean(np.concatenate(parts)))
 
 
-def row(folder, pick=None, sem=None, foot=None, table1=None, nymeria=False):
+FORCE = {}  # EgoForce's measures for some Ego-Exo4D folders (local/office/egoforce/egoforce_columns.py): name -> means over clips
+for file in (L / "office/egoforce/result.json", D / "tables-egoforce/result.json"):
+    if file.is_file():
+        FORCE.update(json.loads(file.read_text())["mean over clips"])
+
+
+def row(folder, pick=None, sem=None, foot=None, table1=None, nymeria=False, force=None):
     out = {}
     for task, seg in (("recon", ""), ("fore", "_seg_20"), ("gen", "_seg_0")):
         f = Path(folder) / f"metrics_3d_ee4d_{task}.pkl"
@@ -104,6 +110,8 @@ def row(folder, pick=None, sem=None, foot=None, table1=None, nymeria=False):
                 for who, tail in (("predicted", ""), ("recorded", "_truth")):
                     for a, b in (("slide", "slide"), ("contact_m", "contact"), ("air", "air")):
                         r[f"floor_{b}{tail}"] = s["clip_floor"][who][a]
+        if force in FORCE and task == "recon":  # the wrists and the joints' rotations, as the EgoForce paper measures them
+            r.update({"wrist": FORCE[force]["wrist"], "joint_rot": FORCE[force]["rot_global"], "jerk": FORCE[force]["jerk"]})
         if table1 and task == "recon" and (HERE / "egoprimo_table1" / f"{table1}.json").is_file():
             t = json.loads((HERE / "egoprimo_table1" / f"{table1}.json").read_text())
             t = t.get("mean over the clips in the list, m") if pick is not None else t["mean over clips, m"]
@@ -123,13 +131,13 @@ def base(name, pick):  # a baseline's folder on Nymeria (4,909 clips in its file
 
 E = SEM / "ee4d-others/semantic.json"
 ROWS = {
-    "ee4d/UniEgoMotion released": dict(folder=L / "uniegomotion/exp/uem_v4b_dinov2", sem=(SEM / "ee4d/semantic.json", "uem-released")),
-    "ee4d/ee-v2": dict(folder=D / "runs/ee-motion-v2/as_uem", sem=(SEM / "ee4d/semantic.json", "ee-v2")),
+    "ee4d/UniEgoMotion released": dict(folder=L / "uniegomotion/exp/uem_v4b_dinov2", sem=(SEM / "ee4d/semantic.json", "uem-released"), force="uem"),
+    "ee4d/ee-v2": dict(folder=D / "runs/ee-motion-v2/as_uem", sem=(SEM / "ee4d/semantic.json", "ee-v2"), force="ee-v2"),
     "ee4d/ee-v2 height from ankles": dict(folder=D / "runs/ee-motion-v2/as_uem_height"),
     "ee4d/uem-mix-v1": dict(folder=D / "ee4d-others/uem-mix-v1", sem=(E, "uem-mix-v1")),
     "ee4d/ee-v3": dict(folder=D / "ee4d-others/ee-v3", sem=(E, "ee-v3")),
-    "ee4d/steer-ee-v1": dict(folder=D / "ee4d-others/steer-ee-v1", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-v1"), table1="steer-ee-v1-ee4d"),
-    "ee4d/steer-ee-v1 planner": dict(folder=D / "ee4d-others/steer-ee-v1-planner", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-v1-planner"), table1="steer-ee-v1-planner-ee4d"),
+    "ee4d/steer-ee-v1": dict(folder=D / "ee4d-others/steer-ee-v1", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-v1"), table1="steer-ee-v1-ee4d", force="ours-full"),
+    "ee4d/steer-ee-v1 planner": dict(folder=D / "ee4d-others/steer-ee-v1-planner", sem=(SEM / "ee4d-steer/semantic.json", "steer-ee-v1-planner"), table1="steer-ee-v1-planner-ee4d", force="ours"),
     "ee4d/steer-ee-dino3": dict(folder=D / "ee4d-others/steer-ee-dino3", sem=(SEM / "ee4d-steer-dino3/semantic.json", "steer-ee-dino3")),
     "ee4d/steer-ee-dino3 planner": dict(folder=D / "ee4d-others/steer-ee-dino3-planner", sem=(SEM / "ee4d-steer-dino3/semantic.json", "steer-ee-dino3-planner")),
     "ee4d/hold the starting pose": dict(folder=D / "runs/stand-still/as_uem_ee4d", sem=(SEM / "ee4d-still/semantic.json", "stand-still")),

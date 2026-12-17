@@ -116,7 +116,8 @@ def main() -> None:
         from gray import steer2_error
 
         readout = Readout("floor" if floor else "class", device)
-        if args.by.startswith("critic"):
+        judge = None
+        if args.by.startswith("critic") or (args.plans is not None and args.choose > 1 and (D / "runs" / args.critic / "critic.pt").exists()):
             import critic
 
             judge = critic.load(D / "runs" / args.critic, device)
@@ -267,6 +268,7 @@ def main() -> None:
         draw = (lambda camera, frame: renderer(camera, frame)) if changed else (lambda camera, frame: renderer(camera))  # noqa: E731
         track, tokens, grids = [pose0], [token[0]], [grid[0]]
         made_at, made, differs = [], [], []
+        tried = []  # --plans with --choose: per look every drawn plan's first 3 s, the one walked, the map's forbidden frames and what the critic predicts for each
         seen_pixels = 0
         while len(track) < total + 1:
             here, k = track[-1], min(len(track), args.seen)
@@ -306,6 +308,11 @@ def main() -> None:
                         row, col = scene.cell_of(np.array([one[min(29, len(one) - 1)][0], -one[min(29, len(one) - 1)][2]]))
                         reach.append(fields[key][np.clip(row, 0, fields[key].shape[0] - 1), np.clip(col, 0, fields[key].shape[1] - 1)])
                     pick = int(np.where(bad == bad.min(), np.array(reach), np.inf).argmin())
+                if args.plans is not None and args.choose > 1:  # for the film of the choice (critic_film.py)
+                    judged = judge(ended, path, k, grids[-1]) if judge is not None else None
+                    nothing = np.full(args.choose, np.nan, np.float32)
+                    tried.append((np.stack([one[:45] for one in plans]).astype(np.float32), pick, bad.astype(np.int32),
+                                  judged[0].float().cpu().numpy() if judged else nothing, judged[1].float().cpu().numpy() if judged else nothing))
                 plan, free_expected = plans[pick], free_expected[pick].cpu().numpy()
                 error_expected = error_head(ended[pick, k:])[:, 0].detach().exp().cpu().numpy() if error_head is not None else np.full(len(plan), np.nan)
                 told = (expected[pick, k:].cpu().numpy(), sampled[pick, k:].cpu().numpy())  # class tokens as DINOv3 gives them
@@ -349,7 +356,7 @@ def main() -> None:
         if watch:
             record[i] = (len(made_at), np.array(differs, dtype=np.float32))
         if args.plans is not None:
-            kept[i] = (np.array(made_at), np.stack(made).astype(np.float32), np.stack(track)[: total + 1].astype(np.float32))
+            kept[i] = (np.array(made_at), np.stack(made).astype(np.float32), np.stack(track)[: total + 1].astype(np.float32), tried)
             continue
         walked, seen_tokens = as_tensor(np.stack(track)), torch.stack(tokens)  # (total + 1, 9), (total + 1, 384)
         parts = []
@@ -405,8 +412,12 @@ def main() -> None:
         np.savez_compressed(args.out / f"{stem}_{label}_views.npz", **{name: np.array([row[j] for row in looked]) for j, name in enumerate(names)})
         print(f"wrote {stem}_{label}_views.npz: {len(looked)} frames of {len({row[0] for row in looked})} walks")
     if args.plans is not None:
+        more = {}
+        if all(v[3] for v in kept.values()):  # every drawn plan of every look: (starts, looks, drawn, 45, 9), the pick, the map's count and the critic's two predictions
+            for at, key in enumerate(("tried", "tried_pick", "tried_forbidden", "tried_predicted", "tried_gain")):
+                more[key] = np.stack([np.stack([look[at] for look in v[3]]) for v in kept.values()])
         np.savez_compressed(args.out / f"{stem}_{label}_plans.npz", start=np.array(list(kept)), made_at=np.stack([v[0] for v in kept.values()]),
-                            plans=np.stack([v[1] for v in kept.values()]), track=np.stack([v[2] for v in kept.values()]))
+                            plans=np.stack([v[1] for v in kept.values()]), track=np.stack([v[2] for v in kept.values()]), **more)
         print(f"wrote {stem}_{label}_plans.npz: {len(kept)} starts, {len(made_at)} plans each")
         return
     np.savez_compressed(args.out / f"{stem}_{label}.npz", joints=joints_out, skin=skin_out, track=track_out, vertices=mesh.vertices.astype(np.float32), faces=mesh.faces,

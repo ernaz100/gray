@@ -1,13 +1,13 @@
 <section id="w-expect" data-transition="fade">
 <p class="eyebrow">Since last time · decoding the expected view</p>
-<h2>What steerv2 expects to see, drawn</h2>
+<h2>What the model expects to see, drawn</h2>
 <div class="split">
-<img class="shot" src="/_blob/2faae6a22fa9fc8f9cbe51d56813ce51" alt="Two walks, eight moments each, three rows per walk: what the camera saw, the picture drawn from that view’s class token, and the picture drawn from the token steerv2 expected there. In the upper walk the rows agree; in the lower walk the camera ends up facing a wall while the expected view goes on through a door." style="width:900px; height:669px; object-fit:contain">
+<img class="shot" src="/_blob/387c64a4d1d48c5536ee42b873bb4207" alt="Two walks, eight moments each, three rows per walk: what the camera saw, the picture drawn from that view’s class token, and the picture drawn from the token the model expected there. In the upper walk the rows agree; in the lower walk the camera ends up facing a wall while the expected view goes on through a door." style="width:900px; height:669px; object-fit:contain">
 <div class="facts">
 <div class="fact"><p class="big">59 %</p><p class="why">of 512 unseen Replica views are picked out by the picture drawn from their class token: the room and the big things, not the particular objects</p></div>
 <div class="fact"><p class="big">4 of 6</p><p class="why">walks: the expected views show the camera’s kind of room</p></div>
 <div class="fact"><p class="big">0.8 to 1.4</p><p class="why">mismatch where the camera ends up at a wall and the expectation walks on; 0.2 to 0.6 in a walk that goes well</p></div>
 </div>
 </div>
-<aside>The supervisor’s “DINO decoding”. A generator of the 224 px view given only DINOv3’s class token (after RCDM; 59 million weights, flow matching, 300,000 steps, 17 hours on Viper), trained on Nymeria and Replica views with the nine test apartments kept out. Per walk, top to bottom: the camera’s view, the picture drawn from its token, the picture drawn from the token steerv2 expected. From the third second of a plan the expected token no longer tells its frame from the one a second away (48 %, chance 50).</aside>
+<aside>The supervisor’s “DINO decoding”. A generator of the 224 px view given only DINOv3’s class token (after RCDM; 59 million weights, flow matching, 300,000 steps, 17 hours on Viper), trained on Nymeria and Replica views with the nine test apartments kept out. Per walk, top to bottom: the camera’s view, the picture drawn from its token, the picture drawn from the token the model expected. From the third second of a plan the expected token no longer tells its frame from the one a second away (48 %, chance 50).</aside>
 </section>
