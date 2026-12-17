@@ -5,13 +5,11 @@
 <h3>Walks into something, of 216: fewer is better</h3>
 <div class="barrow"><p class="blabel">The first plan drawn</p><div class="bar ref" style="width:360px"></div><p class="bval">36</p></div>
 <div class="barrow"><p class="blabel">The critic’s pick</p><div class="bar" style="width:240px"></div><p class="bval">24</p></div>
-<div class="barrow"><p class="blabel">Picked by the map: the ceiling</p><div class="bar ref" style="width:190px"></div><p class="bval">19</p></div>
 </div>
 <div class="group">
 <h3>Comes within 1 m of the object, of 216: more is better</h3>
 <div class="barrow"><p class="blabel">The first plan drawn</p><div class="bar ref" style="width:580px"></div><p class="bval">58</p></div>
 <div class="barrow"><p class="blabel">The critic’s pick, gain in the rule</p><div class="bar" style="width:670px"></div><p class="bval">67</p></div>
-<div class="barrow"><p class="blabel">Picked by map and object: the ceiling</p><div class="bar ref" style="width:780px"></div><p class="bval">78</p></div>
 </div>
 <p class="cap">Our model draws 8 plans each second. The critic is trained on maps of other places and sees only the plans and the view. With the object behind nothing changes: 4 and 6 of 107 arrive.</p>
 <aside>For “reward fine-tuning (RL) for reaching objects”. The critic is a small net (1.1 million weights) trained on 9,529 looks of 8 plans each, labelled on maps the test never uses: the 9 Replica scenes that are not test apartments and 5 held-out Nymeria homes. It predicts per frame of a plan’s first 3 s whether a head cannot be there, and how much nearer to the object the plan gets in 2 s. Two rules: fewest predicted forbidden frames (24 into something, 50 arrive), and predicted gain minus forbidden frames (28 into something, 67 arrive). One run; under about 10 of 216 is noise. It is the judge a reward-tuned model would be trained against; that step waits for a decision on training scenes and licence.</aside>
