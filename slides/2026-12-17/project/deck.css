@@ -89,3 +89,17 @@ p { margin:0; }
 .afuture { font-size:24px; color:#4A5568; }
 .arch-why { margin-top:30px; }
 .arch-why .ask { padding:24px 32px; }
+
+.duo { display:flex; gap:48px; margin-top:26px; }
+.duo .group { flex:1; }
+.duo h3 { font-size:29px; margin-bottom:14px; }
+.duo .blabel { width:390px; font-size:24px; }
+.duo .barrow { margin-top:30px; }
+.duo .bar { height:56px; }
+.duo .bval { font-size:36px; }
+.duo + .cap { margin-top:44px; }
+.tag { font-size:24px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#1F5FAE; }
+.flow .ask .q + .q { margin-top:10px; }
+.asks.two { margin-top:22px; gap:22px; }
+.asks.two .ask { padding:26px 28px; }
+.asks.two .q { font-size:26px; line-height:1.38; }

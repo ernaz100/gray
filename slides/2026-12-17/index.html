@@ -112,6 +112,20 @@ p { margin:0; }
 .afuture { font-size:24px; color:#4A5568; }
 .arch-why { margin-top:30px; }
 .arch-why .ask { padding:24px 32px; }
+
+.duo { display:flex; gap:48px; margin-top:26px; }
+.duo .group { flex:1; }
+.duo h3 { font-size:29px; margin-bottom:14px; }
+.duo .blabel { width:390px; font-size:24px; }
+.duo .barrow { margin-top:30px; }
+.duo .bar { height:56px; }
+.duo .bval { font-size:36px; }
+.duo + .cap { margin-top:44px; }
+.tag { font-size:24px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:#1F5FAE; }
+.flow .ask .q + .q { margin-top:10px; }
+.asks.two { margin-top:22px; gap:22px; }
+.asks.two .ask { padding:26px 28px; }
+.asks.two .q { font-size:26px; line-height:1.38; }
 #count { position: fixed; right: 14px; bottom: 10px; color: #9aa4b3; font: 14px sans-serif }
 #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34%; overflow: auto; background: #0d1117ee; color: #e9ecf1; font: 18px/1.45 sans-serif; padding: 16px 24px; display: none }
 #notes.on { display: block }
@@ -158,22 +172,46 @@ p { margin:0; }
 <p class="eyebrow">Recent videos · one look at the start</p>
 <h2>From one look, ours walks straight to the named thing</h2>
 <img class="clip" src="assets/replica-one-look.jpg" data-video="assets/replica-one-look.mp4" alt="Two walks side by side in a scanned apartment, seen from above with the ceiling removed, each with the view from the body’s head beside it. Left, ours: the body walks a straight path towards the thing the sentence names. Right, the EgoPriMo reimplementation: the body walks a winding path. Several starts follow one another." style="width:1664px; height:575px; object-fit:contain">
-<p class="cap">216 starts in 9 apartments never seen, first 5 s, everything from the first view. Walks into something: ours <b>42</b>, the EgoPriMo reimplementation <b>95</b>. The EgoPriMo paper has no such test.</p>
-<aside>Sentences of the form “C walks towards the chair.” Both models are given the first view and the sentence once and generate the whole clip. Counts of 216 starts: a walk goes into something when the pelvis is 10 cm or deeper inside the scan for 0.3 s while moving. Within 1 m of the object in the first 5 s: ours 11, EgoPriMo reimplementation 12. EgoPriMo is our reimplementation; no code is released and its paper reports joint errors only (reconstruction 17.6 cm after one fit per sequence).</aside>
+<p class="cap">216 Replica starts.</p>
+<aside>216 starts in 9 apartments never seen, first 5 s, everything from the first view. Walks into something: ours 42, the EgoPriMo reimplementation 95. The EgoPriMo paper has no such test. Sentences of the form “C walks towards the chair.” Both models are given the first view and the sentence once and generate the whole clip. Counts of 216 starts: a walk goes into something when the pelvis is 10 cm or deeper inside the scan for 0.3 s while moving. Within 1 m of the object in the first 5 s: ours 11, EgoPriMo reimplementation 12. EgoPriMo is our reimplementation; no code is released and its paper reports joint errors only (reconstruction 17.6 cm after one fit per sequence).</aside>
 </section>
 <section id="v-looks-again" data-transition="fade">
 <p class="eyebrow">Recent videos · looking again</p>
 <h2>With a new plan every second, ours stays clear of things</h2>
 <img class="clip" src="assets/replica-looks-again.jpg" data-video="assets/replica-looks-again.mp4" alt="Two walks side by side in a scanned apartment, seen from above, each with its camera view. Left, ours with a new plan every second: a short path towards the thing the sentence names. Right, the EgoPriMo reimplementation with a new forecast every second: a longer path through the furniture. Several starts follow one another." style="width:1664px; height:575px; object-fit:contain">
-<p class="cap">The same 216 starts, 8 s, a new plan or forecast every second from what was just walked. Walks into something: ours <b>33</b>, the EgoPriMo reimplementation <b>120</b>. Comes within 1 m of the object: <b>44</b> and <b>27</b>.</p>
-<aside>Sentences of the form “C walks towards the kitchen counter.” Ours plans again every second from the 2 s just walked and the views drawn along them. EgoPriMo (our reimplementation) forecasts every second, shown the 2 s just walked; it generates no camera path, so the camera rides on the head joint. The EgoPriMo paper has no closed-loop test. The second version of our model: 36 into something, 57 arrive.</aside>
+<p class="cap">216 Replica starts.</p>
+<aside>The same 216 starts, 8 s, a new plan or forecast every second from what was just walked. Walks into something: ours 33, the EgoPriMo reimplementation 120. Comes within 1 m of the object: 44 and 27. Sentences of the form “C walks towards the kitchen counter.” Ours plans again every second from the 2 s just walked and the views drawn along them. EgoPriMo (our reimplementation) forecasts every second, shown the 2 s just walked; it generates no camera path, so the camera rides on the head joint. The EgoPriMo paper has no closed-loop test. The second version of our model: 36 into something, 57 arrive.</aside>
 </section>
 <section id="v-mismatch" data-transition="fade">
 <p class="eyebrow">Recent videos · the comparator</p>
 <h2>Replanning on a mismatch does no better than a clock</h2>
-<img class="clip" src="assets/replica-clock-vs-mismatch.jpg" data-video="assets/replica-clock-vs-mismatch.mp4" alt="The same walk twice in a scanned apartment, seen from above with the camera view beside it. Left: a new plan every second, the plans marked on a time line. Right: a new plan when the view is not the expected one, plans at uneven times. Both walk towards the thing the sentence names. Several starts follow one another." style="width:1500px; height:566px; object-fit:contain">
-<p class="cap">The second version of our model also predicts the view it expects at every frame of its plan. A new plan when the real view differs: <b>33</b> walk into something, <b>60</b> arrive. A new plan every second: <b>36</b> and <b>57</b>. The same number of plans, no gain.</p>
-<aside>The second version of our model (in use since 10 December) is the first plus a prediction of the image feature it expects to see at each frame of its plan. The comparator: a new plan when the real view’s feature differs from the expected one by more than a threshold (0.57), at the latest after 3 s. 8.2 plans per walk on average, as many as the clock. At four plans per walk the mismatch is worse than the clock (48 against 40 into something). More plans help, whenever they are made.</aside>
+<img class="clip" src="assets/replica-clock-vs-mismatch.jpg" data-video="assets/replica-clock-vs-mismatch.mp4" alt="The same walk twice in a scanned apartment, seen from above with the camera view beside it. Left: a new plan every second, the plans marked on a time line. Right: a new plan when the view is not the expected one, plans at uneven times. Both walk towards the thing the sentence names. Several starts follow one another." style="width:1640px; height:618px; object-fit:contain">
+<p class="cap">216 Replica starts.</p>
+<aside>The second version of our model also predicts the view it expects at every frame of its plan. A new plan when the real view differs: 33 walk into something, 60 arrive. A new plan every second: 36 and 57. The same number of plans, no gain. The second version of our model (in use since 10 December) is the first plus a prediction of the image feature it expects to see at each frame of its plan. The comparator: a new plan when the real view’s feature differs from the expected one by more than a threshold (0.57), at the latest after 3 s. 8.2 plans per walk on average, as many as the clock. At four plans per walk the mismatch is worse than the clock (48 against 40 into something). More plans help, whenever they are made.</aside>
+</section>
+<section id="v-counts" data-transition="fade">
+<p class="eyebrow">Recent videos · the counts</p>
+<h2>Ours walks into far less and gets to the object more often</h2>
+<div class="duo">
+<div class="group">
+<h3>Walks into something: fewer is better</h3>
+<div class="barrow"><p class="blabel">EgoPriMo, one look</p><div class="bar ref" style="width:314px"></div><p class="bval">131</p></div>
+<div class="barrow"><p class="blabel">EgoPriMo, forecast every second</p><div class="bar ref" style="width:288px"></div><p class="bval">120</p></div>
+<div class="barrow"><p class="blabel">Ours, one look</p><div class="bar" style="width:134px"></div><p class="bval">56</p></div>
+<div class="barrow"><p class="blabel">Ours, new plan every second</p><div class="bar" style="width:86px"></div><p class="bval">36</p></div>
+<div class="barrow"><p class="blabel">Ours, new plan on mismatch</p><div class="bar" style="width:79px"></div><p class="bval">33</p></div>
+</div>
+<div class="group">
+<h3>Comes within 1 m of the named object: more is better</h3>
+<div class="barrow"><p class="blabel">EgoPriMo, one look</p><div class="bar ref" style="width:65px"></div><p class="bval">27</p></div>
+<div class="barrow"><p class="blabel">EgoPriMo, forecast every second</p><div class="bar ref" style="width:65px"></div><p class="bval">27</p></div>
+<div class="barrow"><p class="blabel">Ours, one look</p><div class="bar" style="width:48px"></div><p class="bval">20</p></div>
+<div class="barrow"><p class="blabel">Ours, new plan every second</p><div class="bar" style="width:137px"></div><p class="bval">57</p></div>
+<div class="barrow"><p class="blabel">Ours, new plan on mismatch</p><div class="bar" style="width:144px"></div><p class="bval">60</p></div>
+</div>
+</div>
+<p class="cap">Of 216 Replica starts, within 8 s. EgoPriMo is our reimplementation; its paper has no such test.</p>
+<aside>The two charts of the supervision meeting of 10 December; the same five rows, both on one scale. 9 unseen apartments, 216 starts, “C walks towards the object.”, 8 s; no step is refused: the body goes where the model sends it. All three of our rows are the second version of our model. One look: one 5 s plan from the first frame (its walk ends at 5 s; EgoPriMo in its first 5 s: 95 into something, 12 near the object). A new plan every second, each given the last 2 s. A new plan on mismatch: when the real view differs from the expected one by more than 0.57, at the latest after 3 s, 8.2 plans per walk. The same setting run twice differed by 2 starts, so 33 against 36 is level. Walks into something: the pelvis is 10 cm or deeper inside the scan, or outside the rooms, for 0.3 s or longer while moving. EgoPriMo walks 4.0 m.</aside>
 </section>
 <section id="t-recon" data-transition="fade">
 <p class="eyebrow">Tables · reconstruction</p>
@@ -245,18 +283,19 @@ p { margin:0; }
 </section>
 <section id="w-critic-how" data-transition="fade">
 <p class="eyebrow">In work · first step towards a reward</p>
-<h2>What was trained: a critic that judges plans</h2>
+<h2>What we do: a critic scores each sampled plan</h2>
 <div class="flow">
-<div class="ask"><p class="topic">1 · Collect plans</p><p class="q">8 plans sampled by our model at each of 9,529 moments: 3,905 in 9 Replica scenes that are not test apartments, 5,624 in 5 held-out Nymeria homes.</p></div>
+<div class="ask"><p class="tag">Input</p><p class="q">One sampled plan: the head path of the next 3 s, 45 frames.</p><p class="q">The camera’s last view, as a 7 × 7 grid of DINOv3 features.</p><p class="q">No map.</p></div>
 <p class="arrow">→</p>
-<div class="ask"><p class="topic">2 · Label on the map</p><p class="q">For each of a plan’s first 45 frames (3 s): can a head be there? In Replica also: how much shorter is the way to the object after 2 s?</p></div>
+<div class="ask"><p class="tag">Critic</p><p class="q">A small transformer, 1.1 M weights.</p><p class="q">Our model is not changed: this is not reinforcement learning yet, but the judge it would use.</p></div>
 <p class="arrow">→</p>
-<div class="ask"><p class="topic">3 · Train the critic</p><p class="q">A small transformer, 1.1 M weights, 4,000 steps. It reads the plan’s path and the 7 × 7 DINOv3 grid of the last view. It never sees a map.</p></div>
-<p class="arrow">→</p>
-<div class="ask"><p class="topic">4 · Pick with it</p><p class="q">In the 9 test apartments our model samples 8 plans each second. The one with the fewest predicted frames inside something is walked.</p></div>
+<div class="ask"><p class="tag">Output</p><p class="q">For each of the 45 frames: can a head be there, yes or no. Added up: how many frames of the plan lie inside something.</p><p class="q">And how much nearer the object is after 2 s.</p></div>
 </div>
-<p class="next"><b>Not reinforcement learning yet:</b> our model’s weights are untouched. The critic is the judge a reward-tuned model would be trained against. On held-out scenes its ranking of the 8 plans agrees with the map’s at a rank correlation of 0.36 (Replica) and 0.29 (Nymeria).</p>
-<aside>For “reward fine-tuning (RL) for reaching objects”. Labels: in Replica a frame is forbidden in a blocked cell or more than 0.6 m from walkable floor, in Nymeria in a blocked cell of the ground map; about 70 % of the plans have no forbidden frame, and the 8 plans of a moment differ in that count in 45 % of the moments. The critic: 2 transformer layers of width 192; per frame it outputs whether a head cannot be there, per plan the gain towards the object. Losses: a yes or no per frame, a ranking term among the 8 plans of a moment, and the gain. AdamW, learning rate 3e-4. Four variants were fitted with hotel_0, room_1 and one Nymeria home held out, the best fitted again on everything; the variant that reads our model’s own frame tokens ranked worse (0.16). The gain is predicted weakly (0.21). About 88 minutes of GPU on the workstation. Step 2, tuning the head path against the critic, waits for a decision on training scenes and licence.</aside>
+<div class="asks two">
+<div class="ask"><p class="tag">Training data</p><p class="q">9,529 moments with 8 sampled plans each: 3,905 in 9 Replica scenes that are not test apartments, 5,624 in 5 held-out Nymeria homes. The answer for every frame is read off the scene’s map.</p></div>
+<div class="ask"><p class="tag">How it is used</p><p class="q">Each second our model samples 8 plans. The critic scores all 8, and the plan with the fewest predicted frames inside something is walked. Tested in 9 apartments whose maps it never saw.</p></div>
+</div>
+<aside>For “reward fine-tuning (RL) for reaching objects”. Labels: in Replica a frame is forbidden in a blocked cell or more than 0.6 m from walkable floor, in Nymeria in a blocked cell of the ground map; about 70 % of the plans have no forbidden frame, and the 8 plans of a moment differ in that count in 45 % of the moments. The second output, the gain, is how much shorter the way to the named object is after 2 s (Replica only). The critic: 2 transformer layers of width 192, 4,000 steps, AdamW, learning rate 3e-4. Losses: a yes or no per frame, a ranking term among the 8 plans of a moment, and the gain. Four variants were fitted with hotel_0, room_1 and one Nymeria home held out, the best fitted again on everything; the variant that reads our model’s own frame tokens ranked worse. On held-out scenes its ranking of the 8 plans agrees with the map’s at a rank correlation of 0.36 (Replica) and 0.29 (Nymeria); the gain is predicted weakly (0.21). About 88 minutes of GPU on the workstation. Step 2, tuning the head path against the critic, waits for a decision on training scenes and licence.</aside>
 </section>
 <section id="w-critic-film" data-transition="fade">
 <p class="eyebrow">In work · first step towards a reward</p>
@@ -289,21 +328,6 @@ p { margin:0; }
 <img class="clip" src="assets/wardrobe-video.jpg" data-video="assets/wardrobe-video.mp4" alt="The same start twice in a scanned apartment, side by side, seen from above with the camera view beside each. Left nothing is in the way. Right a wardrobe-sized box appears on the path after 2 seconds; it fills much of the camera view, and the body walks straight through it and turns red inside. A second start follows in which the body walks round the wardrobe." style="width:1460px; height:586px; object-fit:contain">
 <p class="cap">A wardrobe 2 m high appears 1.5 m ahead after 2 s and fills 37 % of the view: <b>105 of 142</b> walks still go through it, as the first one here; 37 do not, as the second, which turns aside. A small cardboard box: <b>136 of 142</b> go through.</p>
 <aside>From the list’s “things that appear out of nowhere”. Our model with a new plan every second; the box is drawn into the views 1.5 m along the way the walk takes without it and appears after 2 s. Left the same start with nothing in the way. The small box is 0.4 by 0.4 by 0.9 m, the wardrobe 0.6 by 1.0 by 2.0 m. The wardrobe is in view at 92 of the 105 last plans before it is entered. Going round costs: 19 walks go into something, against 9 without the wardrobe. The two starts shown are picked: one where the wardrobe fills 46 % of the view and is walked through, and one of the 14 that never come within 0.2 m of it. Built and placed but not walked yet: a box in the scan’s own colours, and a box beside the way as a control; five walks of 13 minutes on the workstation.</aside>
-</section>
-<section id="w-expect-how" data-transition="fade">
-<p class="eyebrow">Decoding the expected view</p>
-<h2>How the expected view is learned and drawn</h2>
-<div class="flow">
-<div class="ask"><p class="topic">1 · The model expects</p><p class="q">The second version of our model generates, with the body, the view at every frame of its plan: DINOv3’s class token, 384 numbers. Same data and 80,000 steps as the first.</p></div>
-<p class="arrow">→</p>
-<div class="ask"><p class="topic">2 · A decoder</p><p class="q">A separate generator draws a 224 px picture from one class token alone: a transformer of 59 M weights on Stable Diffusion’s latents, trained by flow matching.</p></div>
-<p class="arrow">→</p>
-<div class="ask"><p class="topic">3 · Its training pairs</p><p class="q">1.57 M Nymeria frames and 135,000 rendered Replica views, each with its token. The 9 test apartments are kept out. 300,000 steps, 17 hours on Viper.</p></div>
-<p class="arrow">→</p>
-<div class="ask"><p class="topic">4 · Draw and compare</p><p class="q">The expected token goes through the decoder (30 steps, guidance 4). The mismatch is the distance between the expected and the seen token.</p></div>
-</div>
-<p class="next"><b>How good is the decoder?</b> On 512 unseen Replica views the drawn picture picks out its own view in 59 % of the cases, at 15 dB: the kind of room and the big things, not the particular objects.</p>
-<aside>The supervisor’s “DINO decoding”. Our model: a frame token holds head pose (9 numbers), body (36) and view (384), each mixed with noise at a level of its own; a seen frame has head pose and view clean; one pass from pure noise gives the average view to expect at each frame. The decoder is of RCDM’s kind (Bordes et al. 2022): 12 blocks of width 512; the token is added to the time embedding and given as four extra tokens; 10 % of the samples get no token, for guidance; batch 256. Nymeria pairs: every 10th frame of all 1,074 recordings, 196,033 views of held-out locations kept out. Replica pairs: 15,000 rendered views in each of the nine scenes that are not test apartments. Found without guidance 25 %, with guidance 4: 59 %. The autoencoder alone already moves the token (cosine 0.86 to 0.93), a floor for any drawn picture. No decoder for DINOv3’s class token was released when we looked on 15 December.</aside>
 </section>
 <section id="w-expect" data-transition="fade">
 <p class="eyebrow">Decoding the expected view</p>

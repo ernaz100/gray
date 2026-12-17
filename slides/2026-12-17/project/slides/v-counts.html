@@ -1,0 +1,24 @@
+<section id="v-counts" data-transition="fade">
+<p class="eyebrow">Recent videos · the counts</p>
+<h2>Ours walks into far less and gets to the object more often</h2>
+<div class="duo">
+<div class="group">
+<h3>Walks into something: fewer is better</h3>
+<div class="barrow"><p class="blabel">EgoPriMo, one look</p><div class="bar ref" style="width:314px"></div><p class="bval">131</p></div>
+<div class="barrow"><p class="blabel">EgoPriMo, forecast every second</p><div class="bar ref" style="width:288px"></div><p class="bval">120</p></div>
+<div class="barrow"><p class="blabel">Ours, one look</p><div class="bar" style="width:134px"></div><p class="bval">56</p></div>
+<div class="barrow"><p class="blabel">Ours, new plan every second</p><div class="bar" style="width:86px"></div><p class="bval">36</p></div>
+<div class="barrow"><p class="blabel">Ours, new plan on mismatch</p><div class="bar" style="width:79px"></div><p class="bval">33</p></div>
+</div>
+<div class="group">
+<h3>Comes within 1 m of the named object: more is better</h3>
+<div class="barrow"><p class="blabel">EgoPriMo, one look</p><div class="bar ref" style="width:65px"></div><p class="bval">27</p></div>
+<div class="barrow"><p class="blabel">EgoPriMo, forecast every second</p><div class="bar ref" style="width:65px"></div><p class="bval">27</p></div>
+<div class="barrow"><p class="blabel">Ours, one look</p><div class="bar" style="width:48px"></div><p class="bval">20</p></div>
+<div class="barrow"><p class="blabel">Ours, new plan every second</p><div class="bar" style="width:137px"></div><p class="bval">57</p></div>
+<div class="barrow"><p class="blabel">Ours, new plan on mismatch</p><div class="bar" style="width:144px"></div><p class="bval">60</p></div>
+</div>
+</div>
+<p class="cap">Of 216 Replica starts, within 8 s. EgoPriMo is our reimplementation; its paper has no such test.</p>
+<aside>The two charts of the supervision meeting of 10 December; the same five rows, both on one scale. 9 unseen apartments, 216 starts, “C walks towards the object.”, 8 s; no step is refused: the body goes where the model sends it. All three of our rows are the second version of our model. One look: one 5 s plan from the first frame (its walk ends at 5 s; EgoPriMo in its first 5 s: 95 into something, 12 near the object). A new plan every second, each given the last 2 s. A new plan on mismatch: when the real view differs from the expected one by more than 0.57, at the latest after 3 s, 8.2 plans per walk. The same setting run twice differed by 2 starts, so 33 against 36 is level. Walks into something: the pelvis is 10 cm or deeper inside the scan, or outside the rooms, for 0.3 s or longer while moving. EgoPriMo walks 4.0 m.</aside>
+</section>
