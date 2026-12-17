@@ -10,6 +10,7 @@ The paper uses 21 common joints at 15 frames a second on 3,000 sequences of its 
 Checks: the unaligned joint error and the per-frame-fit error are recomputed and compared with the stored metric files.
 
     python egoprimo_table1.py <name>=<folder with preds_ee4d_recon.pkl, truth/ and metrics_3d_ee4d_recon.pkl> ...
+    (<name>=<folder>=<file of the recorded bodies> for a folder without truth/; give folders with the same recorded bodies one after another)
 """
 import json, os, sys, time
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
@@ -38,10 +39,10 @@ def main():
     smpl = get_smpl()
     truth_joints = {}
     for item in sys.argv[1:]:
-        name, folder = item.split("=", 1)
+        name, folder, *other = item.split("=")
         folder = Path(folder)
         began = time.time()
-        truth_file = folder / "truth" / "uniegomotion" / "ee_val_gt_for_evaluation.pkl"
+        truth_file = Path(other[0]) if other else folder / "truth" / "uniegomotion" / "ee_val_gt_for_evaluation.pkl"
         tag = str(truth_file.resolve())
         if tag not in truth_joints:
             truth = joblib.load(truth_file)
@@ -79,6 +80,12 @@ def main():
                             "largest difference in a clip": float(np.abs(rows["mpjpe_raw"] - np.ravel(stored["mpjpe_body"])).max()),
                             "mpjpe_frame_fit computed": float(rows["mpjpe_frame_fit"].mean()), "mpjpe_body_pa stored": float(np.mean(stored["mpjpe_body_pa"])),
                             "largest difference in a clip, frame fit": float(np.abs(rows["mpjpe_frame_fit"] - np.ravel(stored["mpjpe_body_pa"])).max())}}
+        if os.environ.get("CLIPS"):  # a list of clip names: the means over those clips as well
+            want = set(Path(os.environ["CLIPS"]).read_text().split())
+            pick = np.array([key in want for key in gt])
+            if 0 < pick.sum() < len(pick):
+                result["clips in the list"] = int(pick.sum())
+                result["mean over the clips in the list, m"] = {k: float(v[pick].mean()) for k, v in rows.items() if k != "frames"}
         (OUT / f"{name}.json").write_text(json.dumps(result, indent=1))
         print(json.dumps(result, indent=1), flush=True)
         print(f"{name} done, {time.time() - began:.0f} s", flush=True)

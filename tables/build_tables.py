@@ -36,6 +36,133 @@ def span(n: int, text: str):
 PAPER_U = "paper (read 16 Dec)"
 FILE = "stored metric file (read 16 Dec)"
 
+# ----------------------------------------------------------------------------------------- our rows, from uem_columns.json
+C = json.loads((HERE / "uem_columns.json").read_text())
+WAIT = "being computed"
+GOT = "metric files, read 17 Dec (<code>uem_columns.py</code>)"
+P = "nym3663/"
+NYM = [  # label, key in uem_columns.json, mark of the hands column; our rows are written with the recorded person's shape
+    ("<code>steerv1</code>, drawn as the planner draws", P + "steerv1, person's shape, planner", " ‡"),
+    ("<code>steerv1</code>, drawn with 20 steps and full noise", P + "steerv1, person's shape, 20 steps full noise", " ‡"),
+    ("<code>steerv2</code>, drawn as the planner draws", P + "steerv2-expect80, person's shape, planner", " ‡"),
+    ("<code>steerv2</code>, drawn with 20 steps and full noise", P + "steerv2-expect80, person's shape, 20 steps full noise", " ‡"),
+    ("EgoPriMo, our reimplementation", P + "EgoPriMo reimplementation, person's shape", " ‡"),
+    "PRINTED",
+    ("UniEgoMotion with a sentence, trained by us on Nymeria (<code>uem-text-v1</code>)", P + "uem-text-v1", ""),
+    ("The same model, the sentence withheld", P + "uem-text-v1-notext", ""),
+    ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", P + "uem-mix-v1", ""),
+    ("UniEgoMotion as released (never trained on Nymeria)", P + "uem-released", ""),
+    ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", P + "ee-v2", " ‡"),
+]
+OLD = [  # as first written, with the average body shape
+    ("<code>steerv1</code>, drawn as the planner draws", P + "steerv1 chained", " ‡"),
+    ("<code>steerv2</code>, drawn as the planner draws", P + "steerv2-expect80 chained", " ‡"),
+    ("<code>steerv2</code>, first training (9 Dec)", P + "steerv2 chained", " ‡"),
+    ("EgoPriMo, our reimplementation", P + "EgoPriMo reimplementation (pinhole)", " ‡"),
+]
+EE = [  # on the paper's own clips; the foot measures as the script gives them (the floor comes with the data)
+    ("UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (<code>uem-mix-v1</code>)", "ee4d/uem-mix-v1", "", ""),
+    ("The same with V-JEPA 2 image features (<code>ee-v3</code>)", "ee4d/ee-v3", " ‡", " §"),
+    ("<code>steerv1</code>'s model trained on these data, no text (<code>steer-ee-v1</code>), 20 steps and full noise", "ee4d/steer-ee-v1", " ‡", ""),
+    ("<code>steer-ee-v1</code>, drawn as the planner draws", "ee4d/steer-ee-v1 planner", " ‡", ""),
+    ("The same model with DINOv3 image features (<code>steer-ee-dino3</code>), 20 steps and full noise", "ee4d/steer-ee-dino3", " ‡", ""),
+    ("<code>steer-ee-dino3</code>, drawn as the planner draws", "ee4d/steer-ee-dino3 planner", " ‡", ""),
+]
+NOT_YET = "trained in the night of 16 Dec on Viper (80,000 steps); being written out and scored there"
+NYM_TITLE = "Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data); our bodies written with the recorded person's shape"
+OLD_TITLE = "The same Nymeria clips, our rows as first written: average body shape (the rows of these tables until 16 Dec)"
+
+
+def val(r, key, digits=3, mark=""):
+    x = r.get(key) if r else None
+    return WAIT if x is None else f"{x:.{digits}f}{mark}"
+
+
+def cells_u(key, task, hands="", floor=True, feet=""):
+    """One row in the UniEgoMotion layout. floor: the foot measures with a floor per clip (Nymeria), marked †."""
+    r = (C.get(key) or {}).get(task)
+    if r is None:
+        return None
+    head = [val(r, "head_rot"), val(r, "head_trans")] if task == "recon" else []
+    foot = [val(r, "floor_slide", 2, " †"), val(r, "floor_contact", 3, " †")] if floor else [val(r, "slide", 2, feet), val(r, "contact", 3, feet)]
+    return head + [val(r, "mpjpe"), val(r, "mpjpe_pa"), val(r, "mpjpe_h", 3, hands)] + foot + [val(r, "semantic"), val(r, "fid")]
+
+
+def cells_e(key, task, floor=True, feet=""):
+    """One row in the EgoPriMo layout (generation: whole clip; forecasting: the 6 s not given, in brackets all 8 s)."""
+    r = (C.get(key) or {}).get(task)
+    if r is None:
+        return None
+    if task == "gen" or not floor:
+        joint, fitted = val(r, "mpjpe_clip"), val(r, "mpjpe_pa_clip")
+    else:
+        joint, fitted = f'{val(r, "mpjpe_rest")} ({val(r, "mpjpe_clip")})', f'{val(r, "mpjpe_pa_rest")} ({val(r, "mpjpe_pa_clip")})'
+    air, slide = (val(r, "floor_air", 3, " †"), val(r, "floor_slide", 2, " †")) if floor else (val(r, "air"), val(r, "slide", 2, feet))
+    return [joint, fitted, air, val(r, "fid"), val(r, "semantic"), slide]
+
+
+def cells_e1(key):
+    r = (C.get(key) or {}).get("recon")
+    return None if r is None else [val(r, "fit_sequence", 4), val(r, "mpjpe_pa", 4), val(r, "root_mean", 4), val(r, "root_final", 4)]
+
+
+def listed(items, make, n, printed=None, source=GOT):
+    rows = []
+    for item in items:
+        if item == "PRINTED":
+            rows.append(printed)
+            continue
+        cells = make(*item[1:])
+        rows.append((item[0], cells, source, "") if cells else (item[0], [span(n, NOT_YET if "steer-ee" in item[1] else "no file yet")], "", ""))
+    return rows
+
+
+def recorded(task, keys, n):
+    """The recorded bodies' own floor measures (floor per clip), in the columns named by keys."""
+    r = C[P + "steerv1, person's shape, planner"][task]
+    cells = [""] * n
+    for at, key, digits in keys:
+        cells[at] = val(r, key, digits, " †")
+    return ("The recorded bodies themselves", cells, "<code>foot_floor.py</code>, 17 Dec", "ref")
+
+
+def STILL(make, n):
+    """The reference row of a body that holds its starting pose (tables/stand_still.py)."""
+    cells = make(P + "hold the starting pose")
+    return ("A body that holds the pose it starts from (the recorded one)", cells or [span(n, "being computed")], GOT if cells else "", "ref")
+
+
+def nym_u(task):
+    n = 9 if task == "recon" else 7
+    printed = (("EgoPriMo as printed in its paper (its own clips; MPJPE there is after one fit per sequence)", [NR, NR, "0.176", "0.075", NR, NR, NR, NR, NR], "paper (read 16 Dec)", "ref") if task == "recon" else
+               ("EgoPriMo as printed in its paper", [span(7, "not reported in this window; over its own 8 s clips: MPJPE " + ("0.456, PA-MPJPE 0.111" if task == "fore" else "0.477, PA-MPJPE 0.113") + " (second table)")], "paper (read 16 Dec)", "ref"))
+    rows = listed(NYM, lambda key, hands: cells_u(key, task, hands), n, printed)
+    rows.append(recorded(task, ((n - 4, "floor_slide_truth", 2), (n - 3, "floor_contact_truth", 3)), n))
+    if task != "recon":
+        rows.append(STILL(lambda key: cells_u(key, task), n))
+    old = listed(OLD, lambda key, hands: cells_u(key, task, hands), n)
+    if task == "recon":
+        rows.append(("The recorded bodies through our decoder, no model", cells_u(P + "recorded through our decoder, person's shape", task, " ‡") or [span(n, "being computed")], GOT, "ref"))
+        old.insert(1, ("<code>steerv1</code>, drawn with 20 steps and full noise", cells_u(P + "steerv1 20 steps full noise", task, " ‡"), GOT, ""))
+        old.append(("The recorded bodies through our decoder, no model", cells_u(P + "recorded through our decoder", task, " ‡"), GOT, "ref"))
+    rows.append(("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(n, "never written out in this format")], "", ""))
+    return [(NYM_TITLE, rows), (OLD_TITLE, old)]
+
+
+def ee_u(task):
+    n = 9 if task == "recon" else 7
+    return listed(EE, lambda key, hands, feet: cells_u(key, task, hands, floor=False, feet=feet), n)
+
+
+def stored_floor(task):
+    """The UniEgoMotion rows against the floor as stored: Foot Slide / Foot Contact / share of frames off the floor."""
+    out = []
+    for label, key in (("as released", "uem-released"), ("<code>uem-mix-v1</code>", "uem-mix-v1"), ("<code>uem-text-v1</code>", "uem-text-v1")):
+        r = C.get(P + key, {}).get(task)
+        if r:
+            out.append(f"{label} {r['slide']:.2f} / {r['contact']:.3f} m / {100 * r['air']:.0f} %")
+    return ", ".join(out)
+
 # ---------------------------------------------------------------------------------------------------------------- UniEgoMotion
 U_NOTES_COMMON = [
     ("Where the printed rows come from", "arXiv 2508.01126v2 (ICCV 2025), Tables 1 and 2, read in the paper's text on 16 Dec and checked against the page on arxiv.org. "
@@ -50,22 +177,28 @@ U_NOTES_COMMON = [
     ("Check of the scoring", "The released model scored here gives the paper's printed row to within 0.002 m and 0.04 of Foot Slide in all three tasks, so the columns are matched to the script's outputs correctly."),
     ("Clips", "The printed rows and our rows under \"on the paper's clips\" are on the same 4,405 clips. The rows under \"held-out Nymeria\" are on other data: 3,663 clips of 8 s from 109 Nymeria recordings "
      "in homes held out from training, the ones that have a narration sentence (of 4,909; 7 % of them end before 8 s). Nymeria is mostly walking; every model's error is larger there. Not to be read against the printed rows."),
-    ("What each method is given", "UniEgoMotion (all versions) and the chains trained on Ego-Exo4D: images and head path, no text. <code>steerv1</code>, <code>steerv2</code>: also one sentence, the one begun last before the clip. "
-     "Our EgoPriMo: also every sentence that overlaps the 8 s. <code>steerv1</code> and <code>steerv2</code> make 5 s per window: reconstruction joins two windows; generation and forecasting use two chained windows for the 8 s."),
+    ("What each method is given", "UniEgoMotion as released, <code>uem-mix-v1</code> and the chains trained on Ego-Exo4D: images and head path, no text. <code>uem-text-v1</code>: also the sentence under way at the clip's first frame "
+     "(all 3,663 clips have one). <code>steerv1</code>, <code>steerv2</code>: also one sentence, the one begun last before the clip. Our EgoPriMo: also every sentence that overlaps the 8 s. "
+     "<code>steerv2</code> is the training in use since 10 Dec (<code>steerv2-expect80</code>). <code>steerv1</code> and <code>steerv2</code> make 5 s per window: reconstruction joins two windows; generation and forecasting use two chained windows for the 8 s."),
     ("Number of samples", "One sample per clip in every row of ours. The paper does not say how many it draws; its released script draws one (seed 62). No best-of-several anywhere. "
-     "Sampling: UniEgoMotion 1,000 steps; <code>steerv1</code>, <code>steerv2</code> 4 steps with reduced starting noise; our EgoPriMo 50 steps; the Ego-Exo4D chains 20 steps."),
-    ("Why the FID of our rows is higher", "Measured 16 Dec on the held-out Nymeria clips, reconstruction. (1) Every body of ours is written out by one frozen decoder, with the average body shape: "
-     "the recorded bodies through that decoder, no model, already score FID 0.094 and MPJPE 0.062 (their own row). No row of ours can be below that. "
-     "The paper's code writes its predictions with the recorded person's shape; the same file written that way scores FID 0.058 and MPJPE 0.054. "
-     "(2) <code>steerv1</code> and <code>steerv2</code> are drawn with reduced noise, which gives the lowest MPJPE and limbs that move 28 % less than recorded: "
-     "with 20 steps and full noise <code>steerv1</code> scores FID 0.126 for 0.227 and MPJPE 0.138 for 0.131 (its own row). Generation and forecasting with full noise are not run yet."),
+     "Sampling: UniEgoMotion 1,000 steps; our EgoPriMo 50 steps; the Ego-Exo4D chains 20 steps. <code>steerv1</code> and <code>steerv2</code> have two rows each: as the planner draws them in the closed loop "
+     "(4 steps, starting noise 0.5 for the head path and 0.3 for the body), and with 20 steps and full noise."),
+    ("Body shape and noise decide our FID", "Until 16 Dec every body of ours was written out with the average body shape; the paper's code writes its predictions with the recorded person's shape. "
+     "Our Nymeria rows were written again that way in the night of 16 Dec (the earlier rows are kept in a group of their own). One frozen decoder writes every body of ours: the recorded bodies through it, no model, "
+     "score FID 0.058 and MPJPE 0.054 with the person's shape (0.094 and 0.062 with the average one), and no row of ours can be below that. "
+     "Reduced starting noise gives the lowest joint error and too little motion: <code>steerv1</code> scores FID 0.193 / 0.278 / 0.358 (reconstruction / forecasting / generation) as the planner draws and 0.092 / 0.106 / 0.110 with 20 steps and full noise, "
+     "at a joint error 1 to 4 cm higher."),
     ("Our EgoPriMo is a reimplementation", "No code was released. The paper has no numbers in this paper's windows; its own 8 s numbers are in the second table and repeated beside the row."),
     ("‡ Hands", "<code>steerv1</code>, <code>steerv2</code>, the chains and our EgoPriMo have no hands; flat hands are written out. Their MPJPE-H says where the wrists are, nothing about fingers."),
-    ("† Floor on Nymeria", "On our conversion of Nymeria the recorded bodies themselves score Foot Slide 0.86 and Foot Contact 0.123 m (Ego-Exo4D: 4.36 and 0.031 m), and are counted as off the floor in 38 % of the frames (13 %). "
-     "The floor of the converted clips is not where the script assumes it. Foot Slide and Foot Contact on Nymeria therefore do not mean what they mean in the paper; no row should be ranked by them until the conversion is repaired."),
+    ("† Floor on Nymeria", "Our conversion of Nymeria has no scanned floor: it took one height per 60 s of recording, and the ground under the person changes within that (steps, stairs, drift). "
+     "Against that stored floor the recorded bodies themselves score Foot Slide 0.86, Foot Contact 0.123 m and are off the floor in 38 % of the frames (Ego-Exo4D: 4.36, 0.031 m, 13 %). "
+     "The Nymeria rows therefore use a floor per clip: the 5th percentile over the clip of the recorded body's lowest point, plus 2.9 cm, where Ego-Exo4D's floor lies by the same rule "
+     "(<code>tables/foot_floor.py</code>; the measures themselves are the paper's functions). The recorded bodies then score 2.11, 0.038 m and 14 %. Two cautions: a clip on stairs has no single floor, "
+     "and the floor comes from the recorded body, so a generated body that stands on the stored floor instead counts as floating or sunk. Against the stored floor, in generation (Foot Slide / Foot Contact / off the floor): " + stored_floor("gen") + "."),
     ("§ The Ego-Exo4D chain stands low", "Its exported body is about 2 cm too low (average body shape, and the motion autoencoder), which the two foot measures punish. With the height set from its ankles: Foot Slide 3.57 / 3.58 / 3.55 and Foot Contact 0.015 "
      "(reconstruction / forecasting / generation), at MPJPE 0.116 / 0.204 / 0.228."),
-    ("One training each", "No row of ours has a second training run or seed. <code>uem-mix-v1</code> ran its last 108,000 steps at the full learning rate, unlike the original."),
+    ("One training each", "No row of ours has a second training run or seed. <code>uem-mix-v1</code> ran its last 108,000 steps at the full learning rate, unlike the original. "
+     "<code>uem-text-v1</code> is UniEgoMotion's code with a text input added by us, trained on Nymeria only (785,400 steps, finished 16 Dec)."),
 ]
 
 U1 = {
@@ -89,29 +222,11 @@ U1 = {
         ]),
         ("Ours, on the paper's clips (4,405), scored with the paper's script", [
             ("UniEgoMotion as released, scored here", ["0.259", "0.058", "0.100", "0.053", "0.180", "3.58", "0.027", "0.918", "0.028"], FILE + "; notes of 27 Nov", ""),
-            ("UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (<code>uem-mix-v1</code>)", [CL, "0.146", "0.172", "0.064", CL, CL, CL, PV, PV], "notes of 4 Dec", ""),
             ("Earlier two-model chain, trained on these data (<code>ee-v2</code>)", ["0.356", "0.062", "0.104", "0.061", "0.207 ‡", "11.72 §", "0.052 §", "0.889", "0.070"], FILE + "; notes of 27 Nov", ""),
-            ("The same with V-JEPA 2 image features (<code>ee-v3</code>)", [CL, "0.062", "0.099", "0.057", CL, CL, CL, PV, PV], "notes of 2 Dec", ""),
-            ("<code>steerv1</code>, <code>steerv2</code>", [span(9, "not run on these clips: trained on Nymeria with a sentence; the image features they read do not exist for Ego-Exo4D")], "", ""),
-            ("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(9, "not run on these clips, for the same reason")], "", ""),
-            ("EgoPriMo, our reimplementation", [span(9, "not run on these clips (trained on Nymeria only; the paper has no reconstruction number on Ego-Exo4D either)")], "", ""),
+        ] + ee_u("recon") + [
+            ("<code>steerv1</code>, <code>steerv2</code>, our EgoPriMo, as trained on Nymeria", [span(9, "not run on these clips: trained with sentences, which these clips do not have (the paper has no EgoPriMo reconstruction number on Ego-Exo4D either)")], "", ""),
         ]),
-        ("Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data)", [
-            ("<code>steerv1</code>", ["0.528", "0.071", "0.131", "0.069", "0.268 ‡", "7.07 †", "0.144 †", "0.861", "0.227"], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
-            ("<code>steerv1</code>, drawn with 20 steps and full noise", ["0.586", "0.077", "0.138", "0.074", "0.298 ‡", "8.71 †", "0.143 †", "0.868", "0.126"], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
-            ("<code>steerv2</code> (the training in use since 10 Dec)", ["0.556", "0.082", "0.134", "0.069", "0.276 ‡", "8.09 †", "0.140 †", "0.870", "0.156"], FILE + "; MPJPE, MPJPE-PA also notes of 10 Dec", ""),
-            ("<code>steerv2</code>, first training (9 Dec)", ["0.516", "0.074", "0.132", "0.069", "0.271 ‡", "8.15 †", "0.142 †", "0.863", "0.212"], FILE + "; MPJPE, MPJPE-PA also notes of 9 Dec", ""),
-            ("EgoPriMo, our reimplementation", ["0.601", "0.075", "0.131", "0.070", "0.280 ‡", "5.15 †", "0.143 †", "0.880", "0.110"], FILE + "; MPJPE, MPJPE-PA also notes of 10 Dec", ""),
-            ("EgoPriMo as printed in its paper (its own clips; MPJPE there is after one fit per sequence)", [NR, NR, "0.176", "0.075", NR, NR, NR, NR, NR], "paper (read 16 Dec)", "ref"),
-            ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["0.543", "0.127", "0.189", "0.079", "0.360", "1.01 †", "0.152 †", PV, PV], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
-            ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["0.738", "0.130", "0.198", "0.103", "0.406 ‡", "8.37 †", "0.142 †", PV, PV], FILE + "; MPJPE, MPJPE-PA also notes of 8 Dec", ""),
-            ("The recorded bodies themselves", ["", "", "", "", "", "0.86 †", "0.123 †", "", ""], FILE, "ref"),
-            ("The recorded bodies through our decoder, no model", ["0.390", "0.072", "0.062", "0.031", "0.089 ‡", "6.12 †", "0.146 †", "0.953", "0.094"], "computed 16 Dec (<code>steer_as_uem.py --codec</code>)", "ref"),
-            ("UniEgoMotion as released", [span(9, "not run on Nymeria")], "", ""),
-            ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", [span(9, "still training; scored by queued jobs tonight")], "", ""),
-            ("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(9, "never written out in this format")], "", ""),
-        ]),
-    ],
+    ] + nym_u("recon"),
     "notes": U_NOTES_COMMON,
 }
 
@@ -132,30 +247,11 @@ def u2_rows(task):
     ]
     same = [
         ("UniEgoMotion as released, scored here", (["0.205", "0.070", "0.310", "2.61", "0.026"] if f else ["0.225", "0.070", "0.319", "2.87", "0.025"]) + (["0.849", "0.047"] if f else ["0.817", "0.044"]), FILE + "; notes of 27 Nov", ""),
-        ("UniEgoMotion retrained by us on Nymeria and Ego-Exo4D (<code>uem-mix-v1</code>)", (["0.260", "0.080"] if f else ["0.265", "0.079"]) + [CL, CL, CL, PV, PV], "notes of 4 Dec", ""),
         ("Earlier two-model chain, trained on these data (<code>ee-v2</code>)", (["0.196", "0.071", "0.309 ‡", "11.39 §", "0.052 §"] if f else ["0.218", "0.073", "0.332 ‡", "11.28 §", "0.053 §"]) + (["0.847", "0.075"] if f else ["0.812", "0.079"]), FILE + "; notes of 27 Nov", ""),
-        ("The same with V-JEPA 2 image features (<code>ee-v3</code>)", (["0.193", "0.069"] if f else ["0.203", "0.071"]) + [CL, CL, CL, PV, PV], "notes of 2 Dec", ""),
-        ("<code>steerv1</code>, <code>steerv2</code>", [span(7, "not run on these clips: trained on Nymeria with a sentence; the image features they read do not exist for Ego-Exo4D")], "", ""),
-        ("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(7, "not run on these clips, for the same reason")], "", ""),
-        ("EgoPriMo, our reimplementation", [span(7, "not run on these clips (trained on Nymeria only)")], "", ""),
+    ] + ee_u(task) + [
+        ("<code>steerv1</code>, <code>steerv2</code>, our EgoPriMo, as trained on Nymeria", [span(7, "not run on these clips: trained with sentences, which these clips do not have")], "", ""),
     ]
-    S = FILE + "; J, J-PA also notes of "
-    other = [
-        ("<code>steerv1</code>", (["0.198", "0.078", "0.341 ‡", "5.21 †", "0.137 †"] if f else ["0.229", "0.080", "0.364 ‡", "4.69 †", "0.137 †"]) + (["0.810", "0.310"] if f else ["0.779", "0.391"]), S + "8 Dec", ""),
-        ("<code>steerv2</code> (the training in use since 10 Dec)", (["0.204", "0.080", "0.350 ‡", "6.96 †", "0.138 †"] if f else ["0.231", "0.082", "0.368 ‡", "6.79 †", "0.137 †"]) + (["0.819", "0.196"] if f else ["0.791", "0.233"]), FILE + " only", ""),
-        ("<code>steerv2</code>, first training (9 Dec)", (["0.208", "0.080", "0.356 ‡", "6.59 †", "0.143 †"] if f else ["0.233", "0.082", "0.374 ‡", "6.13 †", "0.145 †"]) + (["0.813", "0.271"] if f else ["0.784", "0.320"]), FILE + " only", ""),
-        ("EgoPriMo, our reimplementation", (["0.232", "0.084", "0.393 ‡", "4.57 †", "0.139 †"] if f else ["0.305", "0.090", "0.445 ‡", "4.29 †", "0.134 †"]) + (["0.832", "0.114"] if f else ["0.797", "0.120"]),
-         (FILE + " only") if f else (S + "10 Dec"), ""),
-        ("EgoPriMo as printed in its paper", [span(7, "not reported in this window; over its own 8 s clips: MPJPE " + ("0.456, PA-MPJPE 0.111" if f else "0.477, PA-MPJPE 0.113") + " (second table)")], "paper (read 16 Dec)", "ref"),
-        ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", (["0.393", "0.106", "0.545", "1.62 †", "0.117 †"] if f else ["0.580", "0.109", "0.704", "1.71 †", "0.164 †"]) + [PV, PV], S + "8 Dec", ""),
-        ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", (["0.355", "0.107", "0.528 ‡", "9.39 †", "0.144 †"] if f else ["0.373", "0.107", "0.536 ‡", "10.30 †", "0.143 †"]) + [PV, PV], S + "8 Dec", ""),
-        ("The recorded bodies themselves", ["", "", "", "0.86 †", "0.123 †", "", ""], FILE, "ref"),
-        ("UniEgoMotion as released", [span(7, "not run on Nymeria")], "", ""),
-        ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", [span(7, "still training; scored by queued jobs tonight")], "", ""),
-        ("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(7, "never written out in this format")], "", ""),
-    ]
-    return [("Printed in the paper: Ego-Exo4D validation, 4,400 clips", paper), ("Ours, on the paper's clips (4,405), scored with the paper's script", same),
-            ("Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data)", other)]
+    return [("Printed in the paper: Ego-Exo4D validation, 4,400 clips", paper), ("Ours, on the paper's clips (4,405), scored with the paper's script", same)] + nym_u(task)
 
 
 U2 = {
@@ -166,8 +262,7 @@ U2 = {
     "cols": ["Method", "J (2-4s)", "J-PA (2-4s)", "J-H (2-4s)", "FS", "FC", "SS (↑)", "FID", "Source"],
     "groups": u2_rows("fore"),
     "notes": [("As for reconstruction", "The lines under the reconstruction table hold here too: the measures, the clips, what each method is given, one sample, hands (‡), the floor on Nymeria (†), the low-standing chain (§)."),
-              ("Windows of ours", "<code>steerv1</code> and <code>steerv2</code> are given the first 2 s and a sentence and make 3 s more per window; FS and FC are over the 8 s of two chained windows (the second is given the generated 3 to 5 s). "
-               "In a single window the last pose is held from 5 s on, which would lower FS (3.62 for <code>steerv1</code>)."),
+              ("Windows of ours", "<code>steerv1</code> and <code>steerv2</code> are given the first 2 s and a sentence and make 3 s more per window; the 8 s are two chained windows (the second is given the generated 3 to 5 s)."),
               ("∗", "The paper's two-stage baseline: a trajectory model first, then the body.")],
 }
 U3 = {
@@ -178,9 +273,9 @@ U3 = {
     "cols": ["Method", "J (0-2s)", "J-PA (0-2s)", "J-H (0-2s)", "FS", "FC", "SS (↑)", "FID", "Source"],
     "groups": u2_rows("gen"),
     "notes": [("As for reconstruction", "The lines under the reconstruction table hold here too."),
-              ("Windows of ours", "<code>steerv1</code> and <code>steerv2</code> are given the first frame and a sentence; J is 0.228 for <code>steerv1</code> in the single-window run the notes quote (22.8 cm) and 0.229 in the chained run used here. "
-               "FS and FC are over the 8 s of two chained windows; with the last pose held from 5 s on FS would be 2.99."),
-              ("Joint error rewards standing still", "On Ego-Exo4D, a body that keeps its first pose scored better than UniEgoMotion and than our chain in an earlier 5 s comparison (notes of 25 Nov). No standing-still row exists in this layout yet."),
+              ("Windows of ours", "<code>steerv1</code> and <code>steerv2</code> are given the first frame and a sentence; the 8 s are two chained windows."),
+              ("Joint error rewards standing still", "On Ego-Exo4D, a body that keeps its first pose scored better than UniEgoMotion and than our chain in an earlier 5 s comparison (notes of 25 Nov). "
+               "The Nymeria group has that row: the recorded first pose held for the whole clip (forecasting: the pose at 2 s held). No model is given that pose; it shows what not moving scores."),
               ("∗", "The paper's two-stage baseline: a trajectory model first, then the body.")],
 }
 
@@ -195,18 +290,22 @@ E_NOTES = [
      "\"Air ratio and foot sliding quantify contact-related artifacts\", with no formula. Whether MPJPE is fitted in generation and forecasting, which seconds are scored, how much is shown before a forecast and how many samples are drawn is not stated."),
     ("What we computed for our rows", "Reconstruction: the four measures by the paper's definitions, from our stored prediction files (<code>egoprimo_table1.py</code>, 16 Dec, CPU; the unfitted and the per-frame-fitted error of the same run reproduce the stored ones to 1e-7). "
      "Generation and forecasting: MPJPE without any fit over the whole 8 s clip (forecasting: over the 6 s not given, and in brackets over all 8 s), PA-MPJPE with a fit per frame, "
-     "Air as UniEgoMotion's script defines it (share of frames with every point of the body more than 4 cm above the floor) and Slide as its Foot Slide at 10 frames a second. M-FID and SemSim as UniEgoMotion's script computes FID and Semantic Sim. with the published TMR model (<code>semantic.py</code>, 16 Dec); that these are the paper's, too, is our assumption. The M-FID of our rows has a floor that is not the models': the recorded bodies through our frozen decoder, no model, score 0.094 in reconstruction (0.058 when written with the recorded person's shape and not the average one), and <code>steerv1</code>, <code>steerv2</code> are drawn with reduced noise (with full noise <code>steerv1</code>'s reconstruction FID is 0.126 for 0.227). That Air and Slide are the paper's is our assumption: "
+     "Air as UniEgoMotion's script defines it (share of frames with every point of the body more than 4 cm above the floor) and Slide as its Foot Slide at 10 frames a second. M-FID and SemSim as UniEgoMotion's script computes FID and Semantic Sim. with the published TMR model (<code>semantic.py</code>, 16 Dec); that these are the paper's, too, is our assumption. The M-FID of our rows has a floor that is not the models': the recorded bodies through our frozen decoder, no model, score 0.058 in reconstruction (written with the recorded person's shape, as all our rows now are; 0.094 with the average shape), and reduced starting noise raises it (the two rows of <code>steerv1</code> and <code>steerv2</code>). That Air and Slide are the paper's is our assumption: "
      "UniEgoMotion as released scores Air 0.129 and Slide 2.87 on Ego-Exo4D here where the paper prints 0.055 and 1.84 for its retrained UniEgoMotion."),
     ("Clips", "The paper: 3,000 Nymeria sequences at 15 frames a second with 21 joints for reconstruction; for generation and forecasting \"the same evaluation clips\" for both methods, not described; its split is not published. "
      "Ours on Nymeria: 3,663 clips of 8 s at 10 frames a second, 22 joints, from 109 recordings in homes held out from training (the clips with a narration sentence). Ours on Ego-Exo4D: UniEgoMotion's 4,405 validation clips. "
      "So no row of ours is on the paper's clips."),
     ("What each method is given", "The paper's EgoPriMo: images, text when there is any, and for reconstruction the head path of the whole sequence (its Table I adds that EgoPriMo and UniEgoMotion are evaluated \"without external conditioning\", "
-     "which we cannot interpret). <code>steerv1</code>, <code>steerv2</code>: one sentence, the one begun last before the clip; 5 s per window, two windows for 8 s. Our EgoPriMo: every sentence that overlaps the 8 s. UniEgoMotion and the Ego-Exo4D chain: no text."),
-    ("Number of samples", "One sample per clip in every row of ours; the paper does not say."),
+     "which we cannot interpret). <code>steerv1</code>, <code>steerv2</code>: one sentence, the one begun last before the clip; 5 s per window, two windows for 8 s. Our EgoPriMo: every sentence that overlaps the 8 s. "
+     "<code>uem-text-v1</code>: the sentence under way at the first frame. The other UniEgoMotion rows and the Ego-Exo4D chain: no text."),
+    ("Number of samples", "One sample per clip in every row of ours; the paper does not say. <code>steerv1</code> and <code>steerv2</code> have two rows: as the planner draws them (4 steps, reduced starting noise) and with 20 steps and full noise."),
     ("Our EgoPriMo is a reimplementation", "It is not the authors' model. A second set of numbers exists for it, from its own evaluation on 3,000 windows of our split (joint error without a fit / with a fit per frame): "
      "reconstruction 0.104 / 0.061, generation 0.661 / 0.091, forecasting 0.289 / 0.076; the forecasting number there counts the frames that are given. That set is on the project page only; no file of it is on this machine."),
-    ("The paper's UniEgoMotion row", "A UniEgoMotion retrained by the paper's authors on Nymeria and Ego-Exo4D without text. Ours (<code>uem-mix-v1</code>) is retrained the same way by us; it lands near the paper's generation rows and far from its reconstruction and forecasting rows."),
-    ("† Floor on Nymeria", "On our conversion of Nymeria the recorded bodies themselves score Air 0.378 and Slide 0.86 (Ego-Exo4D: 0.131 and 4.36). Air and Slide of our Nymeria rows are therefore not comparable with anything printed."),
+    ("The paper's UniEgoMotion row", "A UniEgoMotion retrained by the paper's authors on Nymeria and Ego-Exo4D without text. Ours (<code>uem-mix-v1</code>) is retrained the same way by us; it lands near the paper's generation rows and far from its reconstruction and forecasting rows. "
+     "<code>uem-text-v1</code> is our own addition (a text input, Nymeria only); the released model was never trained on Nymeria."),
+    ("† Floor on Nymeria", "Our conversion of Nymeria has no scanned floor; against the one it stores the recorded bodies themselves score Air 0.378 and Slide 0.86 (Ego-Exo4D: 0.131 and 4.36). "
+     "Air and Slide of the Nymeria rows therefore use a floor per clip, taken from the recorded body (5th percentile of its lowest point over the clip, plus 2.9 cm; <code>tables/foot_floor.py</code>): the recorded bodies then score 0.138 and 2.11. "
+     "A generated body that stands on the stored floor instead counts as floating or sunk; against the stored floor, in generation (Slide / contact distance / Air): " + stored_floor("gen") + ". Not comparable with anything printed."),
     ("Slide and the frame rate", "Slide is a distance per frame, so it grows with the time between frames. Ours is at 10 frames a second; the paper does not state its rate for this measure (it names 15, 20 and 30 elsewhere)."),
     ("§", "The Ego-Exo4D chain's exported body stands about 2 cm low; with its height set from the ankles its Slide is 3.55 and its Air 0.020."),
 ]
@@ -224,16 +323,16 @@ E1 = {
             ("UniEgoMotion", ["0.3890", "0.1114", "1.0626", "1.8229"], PAPER_E, "ref"),
             ("EgoPriMo", ["0.1760", "0.0754", "0.4260", "0.8104"], PAPER_E, "ref"),
         ]),
-        ("Ours: 3,663 held-out Nymeria clips of 8 s, 10 frames a second, 22 joints", [
-            ("<code>steerv1</code>", e1("steerv1"), TODAY, ""),
-            ("<code>steerv2</code> (the training in use since 10 Dec)", e1("steerv2-expect80"), TODAY, ""),
-            ("<code>steerv2</code>, first training (9 Dec)", e1("steerv2-first"), TODAY, ""),
-            ("EgoPriMo, our reimplementation (the paper's own row is printed above: 0.1760 / 0.0754 / 0.4260 / 0.8104)", e1("egoprimo-reimplementation"), TODAY, ""),
-            ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["needs its prediction file (on the cluster)", "0.0794", "needs its prediction file", "needs its prediction file"], FILE, ""),
-            ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["needs its prediction file (on the cluster)", "0.1026", "needs its prediction file", "needs its prediction file"], FILE, ""),
-            ("UniEgoMotion as released", [span(4, "not run on Nymeria")], "", ""),
-            ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", [span(4, "still training; scored by queued jobs tonight (PA-MPJPE from its log, the others from its prediction file)")], "", ""),
+        ("Ours: 3,663 held-out Nymeria clips of 8 s, 10 frames a second, 22 joints; our bodies written with the recorded person's shape",
+         listed(NYM, lambda key, hands: cells_e1(key), 4, ("EgoPriMo as printed (the row above; its own 3,000 sequences)", ["0.1760", "0.0754", "0.4260", "0.8104"], PAPER_E, "ref"),
+                "computed 17 Dec from the stored predictions") + [
             ("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(4, "never written out in this format")], "", ""),
+        ]),
+        ("The same clips, our rows as first written: average body shape (until 16 Dec)", [
+            ("<code>steerv1</code>, drawn as the planner draws", e1("steerv1"), TODAY, ""),
+            ("<code>steerv2</code>, drawn as the planner draws", e1("steerv2-expect80"), TODAY, ""),
+            ("<code>steerv2</code>, first training (9 Dec)", e1("steerv2-first"), TODAY, ""),
+            ("EgoPriMo, our reimplementation (the paper's own row: 0.1760 / 0.0754 / 0.4260 / 0.8104)", e1("egoprimo-reimplementation"), TODAY, ""),
         ]),
     ],
     "notes": [],  # filled below, needs the unfitted numbers
@@ -252,31 +351,26 @@ E2 = {
         ]),
         ("EgoExo4D, ours: UniEgoMotion's 4,405 validation clips", [
             ("UniEgoMotion as released, scored here", ["0.376", "0.074", "0.129", "0.044", "0.817", "2.87"], FILE + "; MPJPE, PA-MPJPE also notes of 2 and 4 Dec", ""),
-            ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["0.467", "0.084", CL, PV, PV, CL], "notes of 4 Dec", ""),
             ("Earlier two-model chain, trained on Ego-Exo4D (<code>ee-v2</code>)", ["0.351", "0.076", "0.092", "0.079", "0.812", "11.28 §"], FILE + "; MPJPE also notes of 2 Dec", ""),
-            ("<code>steerv1</code>, <code>steerv2</code>, the chain trained on Nymeria", [span(6, "not run on these clips: trained on Nymeria; the image features they read do not exist for Ego-Exo4D")], "", ""),
+        ] + listed(EE, lambda key, hands, feet: cells_e(key, "gen", floor=False, feet=feet), 6) + [
+            ("<code>steerv1</code>, <code>steerv2</code>, the chain trained on Nymeria", [span(6, "not run on these clips: trained with sentences, which these clips do not have")], "", ""),
             ("EgoPriMo, our reimplementation (the paper's row: 0.452 / 0.106 / 0.041 / 0.035 / 0.852 / 1.42)", [span(6, "not run on these clips: the reimplementation in use saw Nymeria only")], "", ""),
         ]),
         ("Nymeria, printed in the paper", [
             ("UniEgoMotion", ["1.168", "0.127", "0.091", "0.086", "0.689", "4.37"], PAPER_E, "ref"),
             ("EgoPriMo", ["0.477", "0.113", "0.024", "0.032", "0.855", "1.26"], PAPER_E, "ref"),
         ]),
-        ("Nymeria, ours: 3,663 held-out clips of 8 s", [
-            ("<code>steerv1</code> (two windows chained)", ["0.506", "0.083", "0.306 †", "0.391", "0.779", "4.69 †"], FILE + "; MPJPE, PA-MPJPE also notes of 8 Dec", ""),
-            ("<code>steerv2</code> (the training in use since 10 Dec)", ["0.514", "0.087", "0.360 †", "0.233", "0.791", "6.79 †"], FILE + "; MPJPE, PA-MPJPE also notes of 10 Dec", ""),
-            ("<code>steerv2</code>, first training (9 Dec)", ["0.519", "0.086", "0.358 †", "0.320", "0.784", "6.13 †"], FILE + "; MPJPE, PA-MPJPE also notes of 9 Dec", ""),
-            ("EgoPriMo, our reimplementation (the paper's row: 0.477 / 0.113 / 0.024 / 0.032 / 0.855 / 1.26)", ["0.614", "0.092", "0.343 †", "0.120", "0.797", "4.29 †"], FILE + "; MPJPE, PA-MPJPE also notes of 10 Dec", ""),
-            ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["1.060", "0.110", "0.350 †", PV, PV, "1.71 †"], FILE + "; MPJPE, PA-MPJPE also notes of 8 Dec", ""),
-            ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["0.772", "0.109", "0.381 †", PV, PV, "10.30 †"], FILE + "; MPJPE, PA-MPJPE also notes of 8 Dec", ""),
-            ("The recorded bodies themselves", ["", "", "0.378 †", "", "", "0.86 †"], FILE, "ref"),
-            ("UniEgoMotion as released", [span(6, "not run on Nymeria")], "", ""),
-            ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", [span(6, "still training; scored by queued jobs tonight")], "", ""),
+        ("Nymeria, ours: 3,663 held-out clips of 8 s; our bodies written with the recorded person's shape",
+         listed(NYM, lambda key, hands: cells_e(key, "gen"), 6, ("EgoPriMo as printed (the row above; its own clips)", ["0.477", "0.113", "0.024", "0.032", "0.855", "1.26"], PAPER_E, "ref")) + [
+            recorded("gen", ((2, "floor_air_truth", 3), (5, "floor_slide_truth", 2)), 6),
+            STILL(lambda key: cells_e(key, "gen"), 6),
             ("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(6, "never written out in this format")], "", ""),
         ]),
+        ("Nymeria, our rows as first written: average body shape (until 16 Dec)", listed(OLD, lambda key, hands: cells_e(key, "gen"), 6)),
     ],
     "notes": [("As for reconstruction", "The lines under the reconstruction table hold here too."),
-              ("All 4,909 clips", "<code>uem-mix-v1</code> has no text, so it is also scored on all 4,909 held-out clips: 1.049 / 0.109, Air 0.344, Slide 1.75. The chain trained on Ego-Exo4D: 0.759 / 0.108."),
-              ("Holding the last pose", "<code>steerv1</code> with one window of 5 s and its last pose held to 8 s scores 0.496, lower than the 0.506 of two chained windows. The second window does not beat standing still on this measure.")],
+              ("All 4,909 clips", "<code>uem-mix-v1</code> has no text, so it is also scored on all 4,909 held-out clips: 1.049 / 0.109. The chain trained on Ego-Exo4D: 0.759 / 0.108."),
+              ("Holding the last pose", "<code>steerv1</code> with one window of 5 s and its last pose held to 8 s scores 0.496, lower than the 0.506 of two chained windows (average-shape rows). The second window does not beat standing still on this measure.")],
 }
 
 E3 = {
@@ -290,11 +384,12 @@ E3 = {
             ("UniEgoMotion", ["0.888", "0.124", "0.079", "0.066", "0.801", "2.72"], PAPER_E, "ref"),
             ("EgoPriMo", ["0.456", "0.111", "0.026", "0.029", "0.860", "1.24"], PAPER_E, "ref"),
         ]),
-        ("Ours: 3,663 held-out Nymeria clips of 8 s", "FORE"),
+        ("Ours: 3,663 held-out Nymeria clips of 8 s; our bodies written with the recorded person's shape", "FORE"),
+        ("Our rows as first written: average body shape (until 16 Dec)", listed(OLD, lambda key, hands: cells_e(key, "fore"), 6)),
     ],
     "notes": [("As for reconstruction", "The lines under the reconstruction table hold here too."),
               ("All 4,909 clips", "<code>uem-mix-v1</code> on all 4,909 held-out clips: 0.713 (0.571) / 0.107 (0.102). The chain trained on Ego-Exo4D: 0.640 (0.520) / 0.108 (0.106)."),
-              ("Holding the last pose", "<code>steerv1</code> with one window and its last pose held from 5 s on scores 0.397 (0.324), lower than the chained 0.415 (0.337).")],
+              ("Holding the last pose", "<code>steerv1</code> with one window and its last pose held from 5 s on scores 0.397 (0.324), lower than the chained 0.415 (0.337) (average-shape rows).")],
 }
 
 # ---------------------------------------------------------------------------------------------------------------- Replica
@@ -315,7 +410,7 @@ R = {
             ("EgoPriMo as printed in its paper", ["", span(7, "no such test in the paper; its printed numbers are joint errors (second table): reconstruction 0.1760 / 0.0754, generation 0.477 / 0.113, forecasting 0.456 / 0.111 m")], "paper (read 16 Dec)", "ref"),
             ("UniEgoMotion as released", ["no (it reads no text)", "6", "0", "0.79", "16", "0", "1.82", "not measured (stored walks hold joints only)"], "notes of 2 and 10 Dec; stored result file", ""),
             ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["no", span(7, "not run")], "", ""),
-            ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", ["yes", span(7, "still training; planned after tonight's scoring")], "", ""),
+            ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", ["yes", span(7, "trained and scored on Nymeria (17 Dec); not yet run in the apartments")], "", ""),
         ]),
     ],
     "notes": [
@@ -330,25 +425,19 @@ R = {
 
 
 def fore_rows():
-    S = FILE + "; MPJPE, PA-MPJPE also notes of "
-    return [
-        ("<code>steerv1</code> (two windows chained)", ["0.415 (0.337)", "0.082 (0.079)", "0.320 †", "0.310", "0.810", "5.21 †"], S + "8 Dec", ""),
-        ("<code>steerv2</code> (the training in use since 10 Dec)", ["0.424 (0.345)", "0.086 (0.082)", "0.367 †", "0.196", "0.819", "6.96 †"], S + "10 Dec", ""),
-        ("<code>steerv2</code>, first training (9 Dec)", ["0.426 (0.346)", "0.085 (0.081)", "0.363 †", "0.271", "0.813", "6.59 †"], S + "9 Dec", ""),
-        ("EgoPriMo, our reimplementation (the paper's row: 0.456 / 0.111 / 0.026 / 0.029 / 0.860 / 1.24)", ["0.464 (0.373)", "0.090 (0.085)", "0.397 †", "0.114", "0.832", "4.57 †"], S + "10 Dec", ""),
-        ("UniEgoMotion retrained by us (<code>uem-mix-v1</code>)", ["0.727 (0.583)", "0.108 (0.103)", "0.420 †", PV, PV, "1.62 †"], S + "10 Dec", ""),
-        ("Earlier two-model chain trained on Ego-Exo4D only (<code>ee-v2</code>)", ["0.653 (0.531)", "0.109 (0.107)", "0.405 †", PV, PV, "9.39 †"], FILE + "; the notes have 0.656 from an earlier way of counting clips that end early", ""),
-        ("The recorded bodies themselves", ["", "", "0.378 †", "", "", "0.86 †"], FILE, "ref"),
-        ("UniEgoMotion as released", [span(6, "not run on Nymeria")], "", ""),
-        ("UniEgoMotion with a sentence (<code>uem-text-v1</code>)", [span(6, "still training; scored by queued jobs tonight")], "", ""),
+    return listed(NYM, lambda key, hands: cells_e(key, "fore"), 6, ("EgoPriMo as printed (the row above; its own clips)", ["0.456", "0.111", "0.026", "0.029", "0.860", "1.24"], PAPER_E, "ref")) + [
+        recorded("fore", ((2, "floor_air_truth", 3), (5, "floor_slide_truth", 2)), 6),
+        STILL(lambda key: cells_e(key, "fore"), 6),
         ("Earlier two-model chain trained on Nymeria (<code>head-v5</code>, <code>motion-v1</code>)", [span(6, "never written out in this format")], "", ""),
     ]
 
 
 E3["groups"][1] = (E3["groups"][1][0], fore_rows())
 E1["notes"] = [
-    ("Without any fit", "The joint error our notes and the page have shown beside the paper's 0.1760 so far is without a fit: <code>steerv1</code> " + raw("steerv1") + ", <code>steerv2</code> " + raw("steerv2-expect80") +
-     " (first training " + raw("steerv2-first") + "), our EgoPriMo " + raw("egoprimo-reimplementation") + ", <code>uem-mix-v1</code> 0.1887, the Ego-Exo4D chain 0.1982 m. The paper's MPJPE has one fit per sequence; the first column above is ours by that definition."),
+    ("Without any fit", "The joint error our notes and the page show beside the paper's 0.1760 is without a fit: " + ", ".join(f"{label} {val(C[P + key]['recon'], 'mpjpe')}" for label, key in (
+        ("<code>steerv1</code>", "steerv1, person's shape, planner"), ("<code>steerv2</code>", "steerv2-expect80, person's shape, planner"), ("our EgoPriMo", "EgoPriMo reimplementation, person's shape"),
+        ("<code>uem-text-v1</code>", "uem-text-v1"), ("<code>uem-mix-v1</code>", "uem-mix-v1"), ("UniEgoMotion as released", "uem-released"), ("the Ego-Exo4D chain", "ee-v2"))) +
+     " m. The paper's MPJPE has one fit per sequence; the first column above is ours by that definition. With the average body shape the unfitted errors were " + raw("steerv1") + ", " + raw("steerv2-expect80") + " and " + raw("egoprimo-reimplementation") + "."),
     ("The root columns", "Every row of ours is given the recorded head path, which nearly fixes where the body is; the paper's root errors of 0.43 to 1.8 m are of another order, so its methods were either not given the path "
      "in this comparison or scored over much longer sequences. The root columns are not comparable. Of our 3,663 clips, 250 end before 8 s (4 to 6 s)."),
 ] + E_NOTES
@@ -365,7 +454,8 @@ A = {
             ("EgoAllo, in the EgoPriMo paper's table", ["3,000 sequences of that paper's split", "head path", "18.9", "12.3 (one fit per sequence)"], "arXiv 2606.08495, as read 16 Dec", "ref"),
             ("EgoAllo, in a second paper", ["828 clips of 8 s", "the true head path", "14.9", "10.8"], "arXiv 2611.01627, as read 16 Dec", "ref"),
             ("EgoPriMo as printed", ["3,000 sequences", "images, head path, sentences", "17.6 (one fit per sequence)", "7.5"], "arXiv 2606.08495", "ref"),
-            ("<code>steerv1</code> (ours)", ["3,663 held-out clips of 8 s", "images, head path, one sentence", "13.1 (no fit)", "6.9 (a fit per frame)"], "the tables above", ""),
+            ("<code>steerv1</code> (ours)", ["3,663 held-out clips of 8 s", "images, head path, one sentence", f"{100 * C[P + "steerv1, person's shape, planner"]['recon']['mpjpe']:.1f} (no fit)", f"{100 * C[P + "steerv1, person's shape, planner"]['recon']['mpjpe_pa']:.1f} (a fit per frame)"], "the tables above", ""),
+            ("UniEgoMotion as released, run by us", ["the same clips", "images, head path", f"{100 * C[P + 'uem-released']['recon']['mpjpe']:.1f} (no fit)", f"{100 * C[P + 'uem-released']['recon']['mpjpe_pa']:.1f} (a fit per frame)"], "the tables above", ""),
         ]),
         ("Aria Digital Twin, models never trained on it", [
             ("EgoAllo, its own table, windows of 32 frames", ["not stated", "head path", "17.4", "14.6"], "arXiv 2410.03665, Table 2, as read 16 Dec", "ref"),
@@ -378,7 +468,7 @@ A = {
         ]),
     ],
     "notes": [
-        ("How to read it", "No two rows share clips, joints and fit, so none ranks against another. On Nymeria EgoAllo, which is given the head path only, is printed at 14.9 to 18.9 cm; ours and EgoPriMo, which also see images and text, at 13.1 and 17.6 cm."),
+        ("How to read it", "No two rows share clips, joints and fit, so none ranks against another. On Nymeria EgoAllo, which is given the head path only, is printed at 14.9 to 18.9 cm; ours and EgoPriMo, which also see images and text, at " + f"{100 * C[P + "steerv1, person's shape, planner"]['recon']['mpjpe']:.1f}" + " and 17.6 cm."),
         ("Where the printed numbers come from", "Read from the papers' pages by a research agent on 16 Dec 2026, not checked against the PDFs by a person; check before quoting. Millimetres in the papers are given in cm here."),
         ("What a comparison of our own needs", "The owner accepts the licence of Aria Digital Twin (it binds the employer) and registers for SMPL-H; then a 10 s sample, EgoAllo as released on our Nymeria clips, and the 34 single-person recordings (100 to 200 GB)."),
     ],
@@ -394,8 +484,9 @@ def md_text(s: str) -> str:
 
 def to_md() -> str:
     out = ["# Comparison tables in the layout of the two papers", "",
-           "Built 16 Dec 2026 from numbers that already existed, plus the reconstruction measures of the EgoPriMo paper computed today on the CPU from stored predictions. "
-           "No model was run. A cell without a number says what it needs. Semantic similarity and FID were added on the evening of 16 Dec, after the TMR model was fetched (`semantic.py`).", ""]
+           "Built 16 and 17 Dec 2026. Our Nymeria rows were written again in the night of 16 Dec with the recorded person's body shape, each steer model with both samplings, "
+           "and scored with the paper's script, `semantic.py` (similarity and FID, TMR) and `foot_floor.py` (the foot measures with a floor per clip). "
+           "`uem_columns.py` gathers the numbers of our rows into `uem_columns.json`, which this file is built from; the printed rows are typed in from the papers.", ""]
     for t in TABLES:
         out += [f"## {md_text(t['title'])}", "", md_text(t["sub"]), "", md_text(t["lead"]), ""]
         n = len(t["cols"])
