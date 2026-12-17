@@ -1,0 +1,21 @@
+<section id="t-gen" data-transition="fade">
+<p class="eyebrow">Tables · generation</p>
+<h2>Generation: only the first frame is given</h2>
+<table class="t" style="width:1664px">
+<tr><th class="m" style="width:470px">Ego-Exo4D · UniEgoMotion paper · 0 to 2 s</th><th>MPJPE ↓</th><th>MPJPE-PA ↓</th><th>MPJPE-H ↓</th><th>Foot slide ↓</th><th>Foot contact ↓</th><th>Sem. sim. ↑</th><th>FID ↓</th></tr>
+<tr><td class="m">Two-stage</td><td>0.222</td><td>0.072</td><td>0.323</td><td>4.35</td><td>0.026</td><td>0.822</td><td class="best">0.037</td></tr>
+<tr><td class="m">UniEgoMotion</td><td>0.226</td><td>0.070</td><td class="best">0.321</td><td class="best">2.89</td><td class="best">0.025</td><td>0.817</td><td>0.043</td></tr>
+<tr class="ours"><td class="m">Ours, trained on Ego-Exo4D</td><td class="best">0.179</td><td class="best">0.062</td><td>0.268 ‡</td><td>3.39</td><td>0.042</td><td class="best">0.824</td><td>0.326</td></tr>
+</table>
+<table class="t" style="width:1664px">
+<tr><th class="m" style="width:470px">EgoPriMo paper · whole clip</th><th>MPJPE ↓</th><th>MPJPE-PA ↓</th><th>Foot slide ↓</th><th>Air ↓</th><th>Sem. sim. ↑</th><th>FID ↓</th></tr>
+<tr><td class="m">UniEgoMotion · Ego-Exo4D</td><td>0.488</td><td>0.116</td><td>1.84</td><td>0.055</td><td>0.836</td><td>0.041</td></tr>
+<tr><td class="m">EgoPriMo · Ego-Exo4D</td><td>0.452</td><td>0.106</td><td class="top">1.42</td><td>0.041</td><td class="top">0.852</td><td class="top">0.035</td></tr>
+<tr class="ours"><td class="m">Ours · Ego-Exo4D</td><td class="top">0.281</td><td class="top">0.063</td><td>3.39</td><td class="top">0.029</td><td>0.824</td><td>0.326</td></tr>
+<tr><td class="m">UniEgoMotion · Nymeria</td><td>1.168</td><td>0.127</td><td>4.37</td><td>0.091</td><td>0.689</td><td>0.086</td></tr>
+<tr><td class="m">EgoPriMo · Nymeria</td><td class="top">0.477</td><td>0.113</td><td class="top">1.26</td><td class="top">0.024</td><td class="top">0.855</td><td class="top">0.032</td></tr>
+<tr class="ours"><td class="m">Ours · Nymeria</td><td>0.505</td><td class="top">0.079</td><td>2.63 †</td><td>0.111 †</td><td>0.788</td><td>0.358</td></tr>
+</table>
+<p class="note">Green: the best of the rows shown, all on the same clips. Pale green: the best number where the clips are not the same. ‡ flat hands, not ranked. For scale: a body that holds its starting pose scores MPJPE 0.132 in the upper table.</p>
+<aside>Metres. Upper table: the UniEgoMotion paper’s Table 2, errors over 0 to 2 s. Lower table: the EgoPriMo paper’s Table II, errors over the whole clip, on Ego-Exo4D and on Nymeria. † floor per clip. Ours is drawn as the planner draws; with 20 steps and full noise its FID is 0.061 on Ego-Exo4D and 0.110 on Nymeria, its MPJPE over 0 to 2 s 0.216 on Ego-Exo4D and over the whole clip 0.609 on Nymeria. For scale: a body that holds its starting pose scores MPJPE 0.132 over 0 to 2 s on Ego-Exo4D and 0.521 over the whole clip on Nymeria.</aside>
+</section>
