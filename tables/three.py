@@ -13,8 +13,8 @@ from pathlib import Path
 HERE = Path(__file__).parent
 EE, NY = "ee4d/steer-ee-v1 planner", "nym3663/steerv1, person's shape, planner"
 EE_FULL, NY_FULL = "ee4d/steer-ee-v1", "nym3663/steerv1, person's shape, 20 steps full noise"
-OURS_EE = "Ours: <code>steerv1</code>'s network trained on Ego-Exo4D"
-OURS_NY = "Ours: <code>steerv1</code>"
+OURS_EE = "<code>steerv1</code>, trained on Ego-Exo4D"
+OURS_NY = "<code>steerv1</code>"
 RECON = ("Head Rot. Err.", "Head Trans. Err.", "MPJPE", "MPJPE-PA", "MPJPE-H", "Root Mean", "Root Final", "Foot Slide", "Foot Contact", "Sem. Sim. ↑", "FID")
 LATER = ("MPJPE", "MPJPE-PA", "MPJPE-H", "Foot Slide", "Foot Contact", "Air", "Sem. Sim. ↑", "FID")
 UP = "Sem. Sim. ↑"  # the one column where higher is better
@@ -55,9 +55,10 @@ def tables(C: dict) -> list[dict]:
                 ("EgoPriMo", "", ["", "", "0.176", "0.075", "", "0.426", "0.810", "", "", "", ""]),
                 (OURS_NY, "ours", ours_ny)]),
         ],
-        "notes": ["Empty: the paper does not report that measure. Bold: the best of the block whose rows are all on the same clips (never the flat hands).",
+        "notes": ["Empty: the paper does not report that measure. The flat hands are never marked as best.",
                   f"MPJPE: mean joint error; in the Nymeria block after one fit over the whole sequence, as that paper defines it (ours without a fit: {f(n['recon'], 'mpjpe')}). "
-                  "MPJPE-PA: after a fit per frame. Root: the pelvis after matching the first frame, mean and at the end. Foot Slide in mm per frame.",
+                  "MPJPE-PA: after a fit per frame. Root: the pelvis after matching the first frame, mean and at the end; the paper's 0.4 to 1.8 m point to longer sequences than our 8 s, "
+                  "so those two columns do not compare in size. Foot Slide in mm per frame.",
                   "‡ ours has no fingers; flat hands are written out. † with a floor per clip: our Nymeria conversion has no scanned floor.",
                   f"Ours is drawn as the planner draws, 4 steps and reduced noise. With 20 steps and full noise: MPJPE {f(ef['recon'], 'mpjpe')} and FID {f(ef['recon'], 'fid')} on Ego-Exo4D, "
                   f"FID {f(nf['recon'], 'fid')} on Nymeria."],
@@ -74,7 +75,7 @@ def tables(C: dict) -> list[dict]:
         return [f(r, "mpjpe" + tail), f(r, "mpjpe_pa" + tail), f(r, "mpjpe_h" + tail, 3, " ‡"), f(r, "floor_slide", 2, " †"), f(r, "floor_contact", 3, " †"), f(r, "floor_air", 3, " †"),
                 f(r, "semantic"), f(r, "fid")]
 
-    common = ["Empty: the paper does not report that measure. Bold: the best of the block whose rows are all on the same clips (never the flat hands). Foot Slide in mm per frame; Air: share of frames with the body off the floor.",
+    common = ["Empty: the paper does not report that measure. The flat hands are never marked as best. Foot Slide in mm per frame; Air: share of frames with the body off the floor.",
               "‡ ours has no fingers; flat hands are written out. † with a floor per clip: our Nymeria conversion has no scanned floor."]
     still_ee, still_ny = C["ee4d/hold the starting pose"], C["nym3663/hold the starting pose"]
     out.append({
@@ -115,34 +116,63 @@ def tables(C: dict) -> list[dict]:
                            f"its MPJPE over 0 to 2 s {f(ef['gen'], 'mpjpe')} on Ego-Exo4D and over the whole clip {f(nf['gen'], 'mpjpe_clip')} on Nymeria.",
                            f"For scale: a body that holds its starting pose scores MPJPE {f(still_ee['gen'], 'mpjpe')} over 0 to 2 s on Ego-Exo4D and {f(still_ny['gen'], 'mpjpe_clip')} over the whole clip on Nymeria."],
     })
-    for t in out:  # bold: the best of each column in the blocks that share clips and script
-        made = []
+    for t in out:  # per block and column: the best value, the second best, and who has the best
+        made, said = [], []
         for name, same, rows in t["blocks"]:
-            best = {}
-            if same:
-                for c, col in enumerate(t["cols"]):
-                    nums = [float(cells[c].split()[0]) for _, _, cells in rows if cells[c] not in ("", "–") and "‡" not in cells[c]]
-                    if len(nums) > 1:
-                        best[c] = max(nums) if col == UP else min(nums)
-            made.append((name, [(label, kind, cells, [c in best and cells[c] not in ("", "–") and "‡" not in cells[c] and float(cells[c].split()[0]) == best[c] for c in range(len(cells))])
-                                for label, kind, cells in rows]))
-        t["blocks"] = made
+            marks = [[""] * len(t["cols"]) for _ in rows]
+            wins, ranked = {}, 0  # method -> the columns it is best in; columns with two values or more
+            for c, col in enumerate(t["cols"]):
+                got = [(float(cells[c].split()[0]), i) for i, (_, _, cells) in enumerate(rows) if cells[c] not in ("", "–") and "‡" not in cells[c]]
+                if len(got) < 2:
+                    continue
+                ranked += 1
+                order = sorted({v for v, _ in got}, reverse=col == UP)
+                for v, i in got:
+                    if v == order[0]:
+                        marks[i][c] = "best" if same else "low"
+                        wins.setdefault(i, []).append(col.replace(" ↑", ""))
+                    elif len(order) > 2 and v == order[1]:
+                        marks[i][c] = "second"
+            made.append((name, [(label, kind, cells, mark) for (label, kind, cells), mark in zip(rows, marks)]))
+            ours = next(i for i, row in enumerate(rows) if row[1])
+            where = name.split(" · ")[0] + (", same clips" if same else ", not the same clips") + (", whole clip" if "whole clip" in name and t["task"] == "gen" else "")
+            mine = wins.get(ours, [])
+            parts = [f"ours is best in {len(mine)} of {ranked} measures" + (f" ({', '.join(mine)})" if mine else "")]
+            parts += [f"{plain_name(rows[i][0])} in {len(cols)}" for i, cols in wins.items() if i != ours]
+            said.append(f"<b>{where}:</b> " + "; ".join(parts) + ".")
+        t["blocks"], t["lead"] = made, said
     return out
 
 
+def plain_name(label: str) -> str:
+    return label.replace("<code>", "").replace("</code>", "")
+
+
+def head(col: str) -> str:
+    return col if col == UP else col + " ↓"
+
+
+LEGEND = ('  <div class="legend"><span><span class="key best">0.093</span>best, rows on the same clips</span>'
+          '<span><span class="key low">0.089</span>best number, but the rows are not on the same clips</span>'
+          '<span><span class="key second">0.100</span>second best</span>'
+          '<span><span class="key ours">ours</span>our row</span><span>↓ lower is better · ↑ higher is better</span></div>')
+
+
 def to_html(C: dict) -> str:
-    out = []
+    out = [LEGEND, ""]
     for t in tables(C):
         n = len(t["cols"])
         out.append('  <div class="panel">')
         out.append(f'    <header><h2>{t["title"]}</h2><span>{t["sub"]}</span></header>')
-        out.append('    <div class="scroll"><table class="cmp papers">')
-        out.append("      <tr><th>Method</th>" + "".join(f'<th class="n">{c}</th>' for c in t["cols"]) + "</tr>")
+        out.append('    <div class="pad">' + "".join(f'<p class="wins">{line}</p>' for line in t["lead"]) + "</div>")
+        out.append('    <div class="scroll" style="border-top:1px solid var(--line)"><table class="cmp papers">')
+        out.append("      <tr><th>Method</th>" + "".join(f'<th class="n">{head(c)}</th>' for c in t["cols"]) + "</tr>")
         for name, rows in t["blocks"]:
             out.append(f'      <tr class="grp"><th colspan="{n + 1}">{name}</th></tr>')
-            for label, kind, cells, bold in rows:
-                tds = "".join(f'<td class="n">{"<b>" + c + "</b>" if b else c}</td>' for c, b in zip(cells, bold))
-                out.append(f'      <tr{" class=" + chr(34) + "ours" + chr(34) if kind else ""}><td>{label}</td>{tds}</tr>')
+            for label, kind, cells, marks in rows:
+                tds = "".join(f'<td class="n{" " + m if m else ""}">{c}</td>' for c, m in zip(cells, marks))
+                chip = ' <span class="chip">ours</span>' if kind else ""
+                out.append(f'      <tr{" class=" + chr(34) + "ours" + chr(34) if kind else ""}><td>{label}{chip}</td>{tds}</tr>')
         out.append("    </table></div>")
         out.append('    <p class="note">' + " ".join(t["notes"]) + "</p>")
         out.append("  </div>")
@@ -154,14 +184,16 @@ def to_md(C: dict) -> str:
     plain = lambda s: s.replace("<code>", "`").replace("</code>", "`")  # noqa: E731
     out = ["# Three tables: the papers' measures, the papers' rows, and ours", "",
            "One table per task. Columns: every measure the UniEgoMotion paper (arXiv 2508.01126) and the EgoPriMo paper (arXiv 2606.08495) report, in their units. "
-           "Rows: what each paper prints for its methods, then ours in that paper's definitions. Built by `three.py`; ours from `uem_columns.json`. "
+           "Rows: what each paper prints for its methods, then ours in that paper's definitions. Bold: the best of its block (in the EgoPriMo paper's blocks the rows are on different clips). "
+           "Built by `three.py`; ours from `uem_columns.json`. "
            "More rows of ours and the baselines we scored ourselves: `summary.md`, `tables.md`.", ""]
     for t in tables(C):
-        out += [f"## {t['title']}", "", t["sub"], "", "| Method | " + " | ".join(t["cols"]) + " |", "|---|" + "---:|" * len(t["cols"])]
+        out += [f"## {t['title']}", "", t["sub"], "", *[plain(line).replace("<b>", "**").replace("</b>", "**") + "  " for line in t["lead"]], "",
+                "| Method | " + " | ".join(head(c) for c in t["cols"]) + " |", "|---|" + "---:|" * len(t["cols"])]
         for name, rows in t["blocks"]:
             out.append(f"| **{plain(name)}** |" + " |" * len(t["cols"]))
-            for label, kind, cells, bold in rows:
-                out.append(f"| {plain(label)} | " + " | ".join(f"**{c}**" if b else c for c, b in zip(cells, bold)) + " |")
+            for label, kind, cells, marks in rows:
+                out.append(f"| {plain(label)}{' (ours)' if kind else ''} | " + " | ".join(f"**{c}**" if m in ("best", "low") else c for c, m in zip(cells, marks)) + " |")
         out += [""] + [f"- {plain(note)}" for note in t["notes"]] + [""]
     return "\n".join(out)
 
