@@ -3973,11 +3973,11 @@ Table 2. FID and semantic similarity (TMR), reconstruction / forecasting / gener
 | steerv2, 20 steps, full noise | 0.110 / 0.128 / 0.131 | 0.872 / 0.821 / 0.795 |
 | our EgoPriMo reimplementation | 0.078 / 0.081 / 0.087 | 0.889 / 0.840 / 0.805 |
 | UniEgoMotion with a sentence (`uem-text-v1`) | 0.030 / 0.046 / 0.034 | 0.892 / 0.809 / 0.787 |
-| the same, sentence withheld | 0.034 / 0.071 / – | 0.861 / 0.739 / – |
+| the same, sentence withheld | 0.034 / 0.071 / 0.046 | 0.861 / 0.739 / 0.674 |
 | UniEgoMotion retrained, no text (`uem-mix-v1`) | 0.057 / 0.108 / 0.089 | 0.847 / 0.724 / 0.667 |
 | UniEgoMotion as released | 0.345 / 0.398 / 0.441 | 0.753 / 0.680 / 0.634 |
 | chain trained on Ego-Exo4D (`ee-v2`) | 0.251 / 0.272 / 0.291 | 0.753 / 0.702 / 0.663 |
-| a body that holds its starting pose (recorded; no model) | n/a / – / – | n/a / – / – |
+| a body that holds its starting pose (recorded; no model) | n/a / 0.090 / 0.290 | n/a / 0.899 / 0.824 |
 
 Table 3. The foot measures with a floor per clip, and in brackets with the floor as stored: reconstruction / generation.
 
@@ -4010,8 +4010,6 @@ Table 4. Reconstruction by the EgoPriMo paper's definitions, cm (the paper, on i
 | UniEgoMotion retrained, no text (`uem-mix-v1`) | 11.3 | 7.9 | 12.7 | 22.0 |
 | UniEgoMotion as released | 12.9 | 9.6 | 12.7 | 21.1 |
 | chain trained on Ego-Exo4D (`ee-v2`) | 13.4 | 10.3 | 16.9 | 20.4 |
-
-– : being computed when this was written.
 <!-- /night17 -->
 
 **1. Joint error: ours is ahead in every task, and the lead grows with what is left to the model.** Against UniEgoMotion
@@ -4034,6 +4032,9 @@ by which definition ours scores 8.9 (table 4).
   sentence 79.1. In forecasting, the pose at 2 s held scores 19.7 cm over 2 to 4 s (ours 19.5) and 44.2 over the 6 s not given (ours 41.3). The held pose is the recorded one, which no model is given, so its error after the fit
   (4.4 cm over 2 s) is not attainable; but the plain error says what the 2 s window measures: mostly how far a body has
   gone somewhere else. Generation over 2 s does not show that a model generates something better than standing.
+  The similarity column rewards it as well: 0.824 in generation, above every model's (0.79 to 0.81), and 0.899 in
+  forecasting. FID does not: 0.290 in generation, worse than every model's except steerv1 as the planner draws (0.358),
+  which by this measure is further from the recorded motion than a frozen pose; 0.090 in forecasting.
 - *Full noise* costs steerv1 1 cm in reconstruction and 4 cm in forecasting and generation, steerv2 the same.
 
 **2. FID: UniEgoMotion given the sentence is at 0.03, a third of ours and below what our decoder alone costs.** Its FID is
@@ -4133,8 +4134,8 @@ Joint error in cm, plain / after a fit per frame; FID and similarity as reconstr
 | UniEgoMotion as released, scored here | 10.0 / 5.3 | 20.5 / 7.0 | 22.5 / 7.0 | 37.6 / 7.4 | 5.8 | 3.58 / 2.7 | 0.028 / 0.047 / 0.044 | 0.918 / 0.849 / 0.817 |
 | `steer-ee-v1`, as the planner draws | 9.3 / 5.3 | 15.4 / 6.0 | 17.9 / 6.2 | 28.1 / 6.3 | 4.7 | 7.57 / 3.7 | 0.103 / 0.176 / 0.326 | 0.907 / 0.868 / 0.824 |
 | `steer-ee-v1`, 20 steps, full noise | 10.1 / 6.1 | 18.4 / 6.9 | 21.6 / 7.2 | 35.2 / 7.4 | 5.1 | 9.17 / 3.5 | 0.050 / 0.057 / 0.061 | 0.898 / 0.858 / 0.822 |
-| `steer-ee-dino3`, as the planner draws | 10.3 / 5.9 | 16.5 / 6.4 | 19.6 / 6.7 | 29.9 / 6.8 | 4.9 | 7.46 / 4.2 | – / – / – | – / – / – |
-| `steer-ee-dino3`, 20 steps, full noise | 11.2 / 6.9 | 19.6 / 7.6 | 25.0 / 7.9 | 39.6 / 8.1 | 5.2 | 9.17 / 3.6 | – / – / – | – / – / – |
+| `steer-ee-dino3`, as the planner draws | 10.3 / 5.9 | 16.5 / 6.4 | 19.6 / 6.7 | 29.9 / 6.8 | 4.9 | 7.46 / 4.2 | 0.158 / 0.237 / 0.502 | 0.887 / 0.848 / 0.800 |
+| `steer-ee-dino3`, 20 steps, full noise | 11.2 / 6.9 | 19.6 / 7.6 | 25.0 / 7.9 | 39.6 / 8.1 | 5.2 | 9.17 / 3.6 | 0.056 / – / – | 0.873 / – / – |
 | our earlier chain `ee-v2` | 10.4 / 6.1 | 19.6 / 7.1 | 21.8 / 7.3 | 35.1 / 7.6 | 6.2 | 11.72 / 5.2 | 0.070 / 0.075 / 0.079 | 0.889 / 0.847 / 0.812 |
 | our earlier chain `ee-v3` | 9.9 / 5.7 | 19.3 / 6.9 | 20.3 / 7.1 | 33.7 / 7.5 | 6.2 | 12.14 / 5.3 | 0.069 / 0.074 / 0.076 | 0.899 / 0.851 / 0.817 |
 | UniEgoMotion retrained (`uem-mix-v1`) | 17.2 / 6.4 | 26.0 / 8.0 | 26.5 / 7.9 | 46.7 / 8.4 | 14.6 | 5.34 / 5.7 | 0.049 / 0.083 / 0.080 | 0.886 / 0.818 / 0.787 |
@@ -4235,3 +4236,64 @@ Replica views may be sent out.
 
 Files: `local/replica_env/runs/agent/` (walks, `agent.json`, the choices, two picture sheets); the page's picture is cut
 from `steer_every15_seen30_oracle30_16s_sheet.jpg`.
+
+## A critic that picks among drawn plans without seeing a map (17 Dec 2026, `replica/critic.py`, `blind_steer.py --by critic`, workstation)
+
+For "reward fine-tuning (RL) for reaching objects" (item 12, with the list's VGGRPO). Step 0 (16 Dec) had shown the room:
+of 8 plans steerv2 draws each second, walking the one the map and the object's place favour gives 78 arrivals of 216 for
+58 and 26 walks into something for 36. Step 1 asks whether something that sees no map can pick like that: a critic
+trained on the maps of other places, given only the plans at test time. On the assumptions stated to the owner and not
+yet answered (maps for reward and scoring only; the first thing trained is a critic). Written and CPU-tested by an agent
+on 16 Dec; ran 02:07 to 06:26 as the announced user service `critic-night`, about 88 min of GPU; the main session
+reviewed and committed the code.
+
+**Data: 9,529 looks of 8 plans, labelled on maps the test does not use.** 3,905 looks from 511 walks of steerv2-expect80
+in the 9 Replica scenes that are not test apartments (1,042 starts made for this), and 5,624 held-out Nymeria moments of 5
+homes on their ground maps. Per plan: for each frame of its first 3 s whether a head cannot be there (Replica: a blocked
+cell or more than 0.6 m from walkable floor; Nymeria: a blocked cell), and, in Replica only, by how much the walking
+distance to the named object has dropped after 2 s. In the collected looks a plan has 4.5 to 5.1 forbidden frames of 45,
+about 70 % of plans have none, and the 8 plans of a look differ in that count in 45 % of the looks (Nymeria: 30 %); the
+gain differs by 0.08 m within a look.
+
+**The critic** (1.08 M weights). Four variants were fitted, 4,000 steps each, with `hotel_0`, `room_1` and Nymeria's
+`Loc_39` held out; the one that ranks best there was fitted again on everything. That is the variant that reads only the
+plan's positions and the 7 × 7 DINOv3 grid of the last view. Reading what steerv2's own frame tokens end as made it
+worse, so this is a small net beside the model, not a head on it.
+
+| held-out looks | rank correlation with the map's count, among the 8 plans | forbidden frames: the critic's pick / the first plan / the map's pick |
+|---|---:|---:|
+| Replica, the chosen variant | 0.36 | 3.49 / 4.47 / 2.53 |
+| Replica, the variant on the model's tokens | 0.16 | 4.04 / 4.47 / 2.53 |
+| Nymeria, the chosen variant | 0.29 | 3.44 / 4.20 / 2.60 |
+
+The gain is predicted weakly: rank correlation 0.21, and its pick gains +0.19 m where the first plan gains +0.16 m and
+the best +0.29 m.
+
+**In the loop** (the 216 starts in the 9 test apartments, steerv2-expect80, 8 plans drawn each second, 8 s, one run):
+
+| of 8 plans drawn each second, walked is | into something | within 1 m | still there at the end | object behind (107) | ahead (109) |
+|---|---:|---:|---:|---:|---:|
+| the first | 36 | 58 | 50 | 5 | 53 |
+| the fewest forbidden frames, by the map | 19 | 60 | 53 | 4 | 56 |
+| among those, the nearest to the object, by the map | 26 | 78 | 72 | 8 | 70 |
+| the critic: the fewest predicted forbidden frames | 24 | 50 | 45 | 4 | 46 |
+| the critic: predicted gain minus 0.2 m per predicted forbidden frame | 28 | 67 | 62 | 6 | 61 |
+
+- **Without a map, most of the map's saving in collisions**: 36 → 24, where the map itself gives 19. It walks less doing
+  so (3.71 m for 4.03) and arrives less (50 for 58).
+- **With the gain in the rule, about half of the map's gain in arrivals**: 58 → 67, ceiling 78, at 28 walks into
+  something.
+- **The object behind stays out of reach** (4 and 6 of 107): the 8 plans drawn hardly ever hold a turn, as step 0 said.
+  That part needs other proposals (another sentence, as the chooser of the section above gives), not a better judge.
+- One run: under about 10 of 216 is noise, so only the drop in collisions of the first rule is clearly beyond it. The
+  agent's own mark for this step (25 or fewer into something with 55 or more arriving, in one rule) is missed: 24 with
+  50, and 28 with 67.
+
+What it means for the item: a judge of plans learned from other places' maps recovers a good part of what the map would
+give, with the model untouched, and it is the thing a reward-tuned model would be trained against. Step 2 (tuning the
+head path against it, on Viper) waits for the owner's answers on the training scenes and the licence.
+
+Left: one seed; the weight 0.2 was set on two small held-out rooms; the share of the body inside the scene was not
+measured on these walks; the critic was not combined with the sentence chooser. Files outside the repository:
+`local/data/runs/critic-v1/` (`critic.pt`, `critic.json`), `local/replica_env/runs/critic/` (the plans, 4 GB), the two
+walks and `critic_score.json` in `runs/blind/`, logs `local/data/runs/critic-night-{a,b}.log`.

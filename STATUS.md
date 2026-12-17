@@ -256,6 +256,10 @@ our maps. Every second the planner (head-v5) sees the rendered view, plans 5 s, 
   every 2 s one of five sentences the model follows is chosen while steerv1 walks. With a chooser that reads the map, the
   ceiling for any agent: in 16 s 121 of 216 walks reach the object (one fixed sentence: 90), 47 of 107 with the object
   behind (17), 35 walk into something (65). In 8 s it reaches no more (44 and 44) and halves the collisions (16 for 33).
+- **A critic that picks among drawn plans** (17 Dec, `replica/critic.py`; first step of the reward item, the model untouched):
+  trained on maps of places the test never uses, given only the plans and the view. Of 8 plans steerv2 draws each second,
+  walking its pick goes into something in 24 of 216 starts for 36 (the map's pick: 19), or, with the predicted gain towards
+  the object in the rule, arrives in 67 for 58 (map and object: 78). With the object behind nothing changes. One run.
 - **How much of the body is inside the scene** (15 Dec, `replica/penetration.py`; the measure of LINGO and COINS on the
   stored Replica walks, with an inside-test built for scans): steerv1 5.6 % of the body's vertices (4.4 % 0.10 m or deeper),
   steerv2 5.4 %, our EgoPriMo 23.9 % (paper: no such number; its joint errors 17.60 / 47.7 / 45.6 cm, ours 10.4 / 66.1 /

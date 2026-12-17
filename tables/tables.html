@@ -16,8 +16,8 @@
       <tr><td>The same with V-JEPA 2 (<code>ee-v3</code>)</td><td class="n">0.354</td><td class="n">0.062</td><td class="n">0.099</td><td class="n">0.057</td><td class="n">0.179 ‡</td><td class="n">12.14 §</td><td class="n">0.053 §</td><td class="n">0.899</td><td class="n">0.069</td></tr>
       <tr><td><code>steerv1</code>'s model trained here (<code>steer-ee-v1</code>), full noise</td><td class="n">0.348</td><td class="n">0.051</td><td class="n">0.101</td><td class="n">0.061</td><td class="n">0.208 ‡</td><td class="n">9.17</td><td class="n">0.035</td><td class="n">0.898</td><td class="n">0.050</td></tr>
       <tr><td><code>steer-ee-v1</code>, as the planner draws</td><td class="n">0.286</td><td class="n">0.047</td><td class="n">0.093</td><td class="n">0.053</td><td class="n">0.175 ‡</td><td class="n">7.57</td><td class="n">0.037</td><td class="n">0.907</td><td class="n">0.103</td></tr>
-      <tr><td>… with DINOv3 (<code>steer-ee-dino3</code>), full noise</td><td class="n">0.347</td><td class="n">0.052</td><td class="n">0.112</td><td class="n">0.069</td><td class="n">0.246 ‡</td><td class="n">9.17</td><td class="n">0.036</td><td class="n">being computed</td><td class="n">being computed</td></tr>
-      <tr><td><code>steer-ee-dino3</code>, as the planner draws</td><td class="n">0.283</td><td class="n">0.049</td><td class="n">0.103</td><td class="n">0.059</td><td class="n">0.204 ‡</td><td class="n">7.46</td><td class="n">0.042</td><td class="n">being computed</td><td class="n">being computed</td></tr>
+      <tr><td>… with DINOv3 (<code>steer-ee-dino3</code>), full noise</td><td class="n">0.347</td><td class="n">0.052</td><td class="n">0.112</td><td class="n">0.069</td><td class="n">0.246 ‡</td><td class="n">9.17</td><td class="n">0.036</td><td class="n">0.873</td><td class="n">0.056</td></tr>
+      <tr><td><code>steer-ee-dino3</code>, as the planner draws</td><td class="n">0.283</td><td class="n">0.049</td><td class="n">0.103</td><td class="n">0.059</td><td class="n">0.204 ‡</td><td class="n">7.46</td><td class="n">0.042</td><td class="n">0.887</td><td class="n">0.158</td></tr>
       <tr><td><code>steerv1</code>, <code>steerv2</code>, our EgoPriMo (Nymeria)</td><td colspan="9">not run on these clips: they have no sentences</td></tr>
       <tr><th colspan="10">Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data); our bodies written with the recorded person's shape</th></tr>
       <tr><td><code>steerv1</code>, as the planner draws</td><td class="n">0.527</td><td class="n">0.064</td><td class="n">0.126</td><td class="n">0.065</td><td class="n">0.269 ‡</td><td class="n">2.68 †</td><td class="n">0.040 †</td><td class="n">0.870</td><td class="n">0.193</td></tr>
@@ -69,7 +69,7 @@
       <tr><td><code>steerv1</code>'s model trained here (<code>steer-ee-v1</code>), full noise</td><td class="n">0.184</td><td class="n">0.069</td><td class="n">0.297 ‡</td><td class="n">9.01</td><td class="n">0.035</td><td class="n">0.858</td><td class="n">0.057</td></tr>
       <tr><td><code>steer-ee-v1</code>, as the planner draws</td><td class="n">0.154</td><td class="n">0.060</td><td class="n">0.242 ‡</td><td class="n">5.25</td><td class="n">0.040</td><td class="n">0.868</td><td class="n">0.176</td></tr>
       <tr><td>… with DINOv3 (<code>steer-ee-dino3</code>), full noise</td><td class="n">0.196</td><td class="n">0.076</td><td class="n">0.323 ‡</td><td class="n">9.13</td><td class="n">0.038</td><td class="n">being computed</td><td class="n">being computed</td></tr>
-      <tr><td><code>steer-ee-dino3</code>, as the planner draws</td><td class="n">0.165</td><td class="n">0.064</td><td class="n">0.264 ‡</td><td class="n">5.05</td><td class="n">0.046</td><td class="n">being computed</td><td class="n">being computed</td></tr>
+      <tr><td><code>steer-ee-dino3</code>, as the planner draws</td><td class="n">0.165</td><td class="n">0.064</td><td class="n">0.264 ‡</td><td class="n">5.05</td><td class="n">0.046</td><td class="n">0.848</td><td class="n">0.237</td></tr>
       <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.142</td><td class="n">0.040</td><td class="n">0.213</td><td class="n">1.26</td><td class="n">0.031</td><td class="n">0.928</td><td class="n">0.056</td></tr>
       <tr><td><code>steerv1</code>, <code>steerv2</code>, our EgoPriMo (Nymeria)</td><td colspan="7">not run on these clips: they have no sentences</td></tr>
       <tr><th colspan="8">Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data); our bodies written with the recorded person's shape</th></tr>
@@ -85,7 +85,7 @@
       <tr><td>UniEgoMotion as released</td><td class="n">0.432</td><td class="n">0.110</td><td class="n">0.577</td><td class="n">9.08 †</td><td class="n">0.104 †</td><td class="n">0.680</td><td class="n">0.398</td></tr>
       <tr><td>Earlier chain, Ego-Exo4D (<code>ee-v2</code>)</td><td class="n">0.355</td><td class="n">0.107</td><td class="n">0.528 ‡</td><td class="n">15.39 †</td><td class="n">0.104 †</td><td class="n">0.702</td><td class="n">0.272</td></tr>
       <tr class="ref"><td>The recorded bodies themselves</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n">2.11 †</td><td class="n">0.038 †</td><td class="n"></td><td class="n"></td></tr>
-      <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.197</td><td class="n">0.046</td><td class="n">0.283</td><td class="n">0.56 †</td><td class="n">0.036 †</td><td class="n">being computed</td><td class="n">being computed</td></tr>
+      <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.197</td><td class="n">0.046</td><td class="n">0.283</td><td class="n">0.56 †</td><td class="n">0.036 †</td><td class="n">0.899</td><td class="n">0.090</td></tr>
       <tr><td>Earlier chain, Nymeria (<code>head-v5</code> + <code>motion-v1</code>)</td><td colspan="7">never written out in this format</td></tr>
     </table></div>
     <details class="more foot"><summary>Numbers</summary><div class="in">
@@ -112,7 +112,7 @@
       <tr><td><code>steerv1</code>'s model trained here (<code>steer-ee-v1</code>), full noise</td><td class="n">0.216</td><td class="n">0.072</td><td class="n">0.328 ‡</td><td class="n">9.03</td><td class="n">0.037</td><td class="n">0.822</td><td class="n">0.061</td></tr>
       <tr><td><code>steer-ee-v1</code>, as the planner draws</td><td class="n">0.179</td><td class="n">0.062</td><td class="n">0.268 ‡</td><td class="n">3.39</td><td class="n">0.042</td><td class="n">0.824</td><td class="n">0.326</td></tr>
       <tr><td>… with DINOv3 (<code>steer-ee-dino3</code>), full noise</td><td class="n">0.250</td><td class="n">0.079</td><td class="n">0.368 ‡</td><td class="n">8.91</td><td class="n">0.041</td><td class="n">being computed</td><td class="n">being computed</td></tr>
-      <tr><td><code>steer-ee-dino3</code>, as the planner draws</td><td class="n">0.196</td><td class="n">0.067</td><td class="n">0.290 ‡</td><td class="n">2.37</td><td class="n">0.051</td><td class="n">being computed</td><td class="n">being computed</td></tr>
+      <tr><td><code>steer-ee-dino3</code>, as the planner draws</td><td class="n">0.196</td><td class="n">0.067</td><td class="n">0.290 ‡</td><td class="n">2.37</td><td class="n">0.051</td><td class="n">0.800</td><td class="n">0.502</td></tr>
       <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.132</td><td class="n">0.039</td><td class="n">0.202</td><td class="n">0.00</td><td class="n">0.031</td><td class="n">0.859</td><td class="n">0.212</td></tr>
       <tr><td><code>steerv1</code>, <code>steerv2</code>, our EgoPriMo (Nymeria)</td><td colspan="7">not run on these clips: they have no sentences</td></tr>
       <tr><th colspan="8">Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data); our bodies written with the recorded person's shape</th></tr>
@@ -123,12 +123,12 @@
       <tr><td>EgoPriMo, our reimplementation</td><td class="n">0.304</td><td class="n">0.087</td><td class="n">0.452 ‡</td><td class="n">4.12 †</td><td class="n">0.061 †</td><td class="n">0.805</td><td class="n">0.087</td></tr>
       <tr class="ref"><td>EgoPriMo as printed in its paper</td><td colspan="7">over its own 8 s clips: 0.477 / 0.113</td></tr>
       <tr><td>UniEgoMotion with a sentence (<code>uem-text-v1</code>)</td><td class="n">0.406</td><td class="n">0.089</td><td class="n">0.542</td><td class="n">6.30 †</td><td class="n">0.160 †</td><td class="n">0.787</td><td class="n">0.034</td></tr>
-      <tr><td>… sentence withheld</td><td class="n">0.577</td><td class="n">0.110</td><td class="n">0.697</td><td class="n">5.84 †</td><td class="n">0.218 †</td><td class="n">being computed</td><td class="n">being computed</td></tr>
+      <tr><td>… sentence withheld</td><td class="n">0.577</td><td class="n">0.110</td><td class="n">0.697</td><td class="n">5.84 †</td><td class="n">0.218 †</td><td class="n">0.674</td><td class="n">0.046</td></tr>
       <tr><td>UniEgoMotion retrained (<code>uem-mix-v1</code>)</td><td class="n">0.580</td><td class="n">0.109</td><td class="n">0.704</td><td class="n">7.00 †</td><td class="n">0.233 †</td><td class="n">0.667</td><td class="n">0.089</td></tr>
       <tr><td>UniEgoMotion as released</td><td class="n">0.465</td><td class="n">0.107</td><td class="n">0.602</td><td class="n">9.05 †</td><td class="n">0.114 †</td><td class="n">0.634</td><td class="n">0.441</td></tr>
       <tr><td>Earlier chain, Ego-Exo4D (<code>ee-v2</code>)</td><td class="n">0.373</td><td class="n">0.107</td><td class="n">0.536 ‡</td><td class="n">16.38 †</td><td class="n">0.106 †</td><td class="n">0.663</td><td class="n">0.291</td></tr>
       <tr class="ref"><td>The recorded bodies themselves</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n">2.11 †</td><td class="n">0.038 †</td><td class="n"></td><td class="n"></td></tr>
-      <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.185</td><td class="n">0.044</td><td class="n">0.267</td><td class="n">0.00 †</td><td class="n">0.040 †</td><td class="n">being computed</td><td class="n">being computed</td></tr>
+      <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.185</td><td class="n">0.044</td><td class="n">0.267</td><td class="n">0.00 †</td><td class="n">0.040 †</td><td class="n">0.824</td><td class="n">0.290</td></tr>
       <tr><td>Earlier chain, Nymeria (<code>head-v5</code> + <code>motion-v1</code>)</td><td colspan="7">never written out in this format</td></tr>
     </table></div>
     <details class="more foot"><summary>Numbers</summary><div class="in">
@@ -196,7 +196,7 @@
       <tr><td><code>steerv1</code>'s model trained here (<code>steer-ee-v1</code>), full noise</td><td class="n">0.352</td><td class="n">0.074</td><td class="n">0.073</td><td class="n">0.061</td><td class="n">0.822</td><td class="n">9.03</td></tr>
       <tr><td><code>steer-ee-v1</code>, as the planner draws</td><td class="n">0.281</td><td class="n">0.063</td><td class="n">0.029</td><td class="n">0.326</td><td class="n">0.824</td><td class="n">3.39</td></tr>
       <tr><td>… with DINOv3 (<code>steer-ee-dino3</code>), full noise</td><td class="n">0.396</td><td class="n">0.081</td><td class="n">0.079</td><td class="n">being computed</td><td class="n">being computed</td><td class="n">8.91</td></tr>
-      <tr><td><code>steer-ee-dino3</code>, as the planner draws</td><td class="n">0.299</td><td class="n">0.068</td><td class="n">0.017</td><td class="n">being computed</td><td class="n">being computed</td><td class="n">2.37</td></tr>
+      <tr><td><code>steer-ee-dino3</code>, as the planner draws</td><td class="n">0.299</td><td class="n">0.068</td><td class="n">0.017</td><td class="n">0.502</td><td class="n">0.800</td><td class="n">2.37</td></tr>
       <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.249</td><td class="n">0.054</td><td class="n">0.133</td><td class="n">0.212</td><td class="n">0.859</td><td class="n">0.00</td></tr>
       <tr><td><code>steerv1</code>, <code>steerv2</code>, the chain trained on Nymeria</td><td colspan="6">not run on these clips: they have no sentences</td></tr>
       <tr><td>EgoPriMo, our reimplementation (the paper's row: 0.452 / 0.106 / 0.041 / 0.035 / 0.852 / 1.42)</td><td colspan="6">not run on these clips: the reimplementation in use saw Nymeria only</td></tr>
@@ -211,12 +211,12 @@
       <tr><td>EgoPriMo, our reimplementation</td><td class="n">0.613</td><td class="n">0.089</td><td class="n">0.287 †</td><td class="n">0.087</td><td class="n">0.805</td><td class="n">4.12 †</td></tr>
       <tr class="ref"><td>EgoPriMo as printed (own clips)</td><td class="n">0.477</td><td class="n">0.113</td><td class="n">0.024</td><td class="n">0.032</td><td class="n">0.855</td><td class="n">1.26</td></tr>
       <tr><td>UniEgoMotion with a sentence (<code>uem-text-v1</code>)</td><td class="n">0.791</td><td class="n">0.092</td><td class="n">0.310 †</td><td class="n">0.034</td><td class="n">0.787</td><td class="n">6.30 †</td></tr>
-      <tr><td>… sentence withheld</td><td class="n">1.068</td><td class="n">0.111</td><td class="n">0.300 †</td><td class="n">being computed</td><td class="n">being computed</td><td class="n">5.84 †</td></tr>
+      <tr><td>… sentence withheld</td><td class="n">1.068</td><td class="n">0.111</td><td class="n">0.300 †</td><td class="n">0.046</td><td class="n">0.674</td><td class="n">5.84 †</td></tr>
       <tr><td>UniEgoMotion retrained (<code>uem-mix-v1</code>)</td><td class="n">1.060</td><td class="n">0.110</td><td class="n">0.278 †</td><td class="n">0.089</td><td class="n">0.667</td><td class="n">7.00 †</td></tr>
       <tr><td>UniEgoMotion as released</td><td class="n">0.849</td><td class="n">0.107</td><td class="n">0.089 †</td><td class="n">0.441</td><td class="n">0.634</td><td class="n">9.05 †</td></tr>
       <tr><td>Earlier chain, Ego-Exo4D (<code>ee-v2</code>)</td><td class="n">0.772</td><td class="n">0.109</td><td class="n">0.253 †</td><td class="n">0.291</td><td class="n">0.663</td><td class="n">16.38 †</td></tr>
       <tr class="ref"><td>The recorded bodies themselves</td><td class="n"></td><td class="n"></td><td class="n">0.138 †</td><td class="n"></td><td class="n"></td><td class="n">2.11 †</td></tr>
-      <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.521</td><td class="n">0.064</td><td class="n">0.136 †</td><td class="n">being computed</td><td class="n">being computed</td><td class="n">0.00 †</td></tr>
+      <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.521</td><td class="n">0.064</td><td class="n">0.136 †</td><td class="n">0.290</td><td class="n">0.824</td><td class="n">0.00 †</td></tr>
       <tr><td>Earlier chain, Nymeria (<code>head-v5</code> + <code>motion-v1</code>)</td><td colspan="6">never written out in this format</td></tr>
     </table></div>
     <details class="more foot"><summary>Numbers</summary><div class="in">
@@ -247,7 +247,7 @@
       <tr><td>UniEgoMotion as released</td><td class="n">0.695 (0.568)</td><td class="n">0.112 (0.109)</td><td class="n">0.106 †</td><td class="n">0.398</td><td class="n">0.680</td><td class="n">9.08 †</td></tr>
       <tr><td>Earlier chain, Ego-Exo4D (<code>ee-v2</code>)</td><td class="n">0.653 (0.531)</td><td class="n">0.109 (0.107)</td><td class="n">0.268 †</td><td class="n">0.272</td><td class="n">0.702</td><td class="n">15.39 †</td></tr>
       <tr class="ref"><td>The recorded bodies themselves</td><td class="n"></td><td class="n"></td><td class="n">0.138 †</td><td class="n"></td><td class="n"></td><td class="n">2.11 †</td></tr>
-      <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.442 (0.323)</td><td class="n">0.061 (0.045)</td><td class="n">0.137 †</td><td class="n">being computed</td><td class="n">being computed</td><td class="n">0.56 †</td></tr>
+      <tr class="ref"><td>A body that holds the pose it starts from (the recorded one)</td><td class="n">0.442 (0.323)</td><td class="n">0.061 (0.045)</td><td class="n">0.137 †</td><td class="n">0.090</td><td class="n">0.899</td><td class="n">0.56 †</td></tr>
       <tr><td>Earlier chain, Nymeria (<code>head-v5</code> + <code>motion-v1</code>)</td><td colspan="6">never written out in this format</td></tr>
     </table></div>
     <details class="more foot"><summary>Numbers</summary><div class="in">

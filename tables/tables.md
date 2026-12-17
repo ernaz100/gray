@@ -28,8 +28,8 @@ The paper's columns, its printed rows, and our rows beneath. Cells without a num
 | The same with V-JEPA 2 image features (`ee-v3`) | 0.354 | 0.062 | 0.099 | 0.057 | 0.179 ‡ | 12.14 § | 0.053 § | 0.899 | 0.069 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steerv1`'s model trained on these data, no text (`steer-ee-v1`), 20 steps and full noise | 0.348 | 0.051 | 0.101 | 0.061 | 0.208 ‡ | 9.17 | 0.035 | 0.898 | 0.050 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steer-ee-v1`, drawn as the planner draws | 0.286 | 0.047 | 0.093 | 0.053 | 0.175 ‡ | 7.57 | 0.037 | 0.907 | 0.103 | metric files, read 17 Dec (`uem_columns.py`) |
-| The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.347 | 0.052 | 0.112 | 0.069 | 0.246 ‡ | 9.17 | 0.036 | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
-| `steer-ee-dino3`, drawn as the planner draws | 0.283 | 0.049 | 0.103 | 0.059 | 0.204 ‡ | 7.46 | 0.042 | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
+| The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.347 | 0.052 | 0.112 | 0.069 | 0.246 ‡ | 9.17 | 0.036 | 0.873 | 0.056 | metric files, read 17 Dec (`uem_columns.py`) |
+| `steer-ee-dino3`, drawn as the planner draws | 0.283 | 0.049 | 0.103 | 0.059 | 0.204 ‡ | 7.46 | 0.042 | 0.887 | 0.158 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steerv1`, `steerv2`, our EgoPriMo, as trained on Nymeria | not run on these clips: trained with sentences, which these clips do not have (the paper has no EgoPriMo reconstruction number on Ego-Exo4D either) |  |  |  |  |  |  |  |  |  |
 | **Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data); our bodies written with the recorded person's shape** | | | | | | | | | | |
 | `steerv1`, drawn as the planner draws | 0.527 | 0.064 | 0.126 | 0.065 | 0.269 ‡ | 2.68 † | 0.040 † | 0.870 | 0.193 | metric files, read 17 Dec (`uem_columns.py`) |
@@ -94,7 +94,7 @@ The paper scores the joint errors over the first 2 s that are predicted (2 to 4 
 | `steerv1`'s model trained on these data, no text (`steer-ee-v1`), 20 steps and full noise | 0.184 | 0.069 | 0.297 ‡ | 9.01 | 0.035 | 0.858 | 0.057 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steer-ee-v1`, drawn as the planner draws | 0.154 | 0.060 | 0.242 ‡ | 5.25 | 0.040 | 0.868 | 0.176 | metric files, read 17 Dec (`uem_columns.py`) |
 | The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.196 | 0.076 | 0.323 ‡ | 9.13 | 0.038 | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
-| `steer-ee-dino3`, drawn as the planner draws | 0.165 | 0.064 | 0.264 ‡ | 5.05 | 0.046 | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
+| `steer-ee-dino3`, drawn as the planner draws | 0.165 | 0.064 | 0.264 ‡ | 5.05 | 0.046 | 0.848 | 0.237 | metric files, read 17 Dec (`uem_columns.py`) |
 | A body that holds the pose it starts from (the recorded one) | 0.142 | 0.040 | 0.213 | 1.26 | 0.031 | 0.928 | 0.056 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steerv1`, `steerv2`, our EgoPriMo, as trained on Nymeria | not run on these clips: trained with sentences, which these clips do not have |  |  |  |  |  |  |  |
 | **Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data); our bodies written with the recorded person's shape** | | | | | | | | |
@@ -110,7 +110,7 @@ The paper scores the joint errors over the first 2 s that are predicted (2 to 4 
 | UniEgoMotion as released (never trained on Nymeria) | 0.432 | 0.110 | 0.577 | 9.08 † | 0.104 † | 0.680 | 0.398 | metric files, read 17 Dec (`uem_columns.py`) |
 | Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.355 | 0.107 | 0.528 ‡ | 15.39 † | 0.104 † | 0.702 | 0.272 | metric files, read 17 Dec (`uem_columns.py`) |
 | The recorded bodies themselves |  |  |  | 2.11 † | 0.038 † |  |  | `foot_floor.py`, 17 Dec |
-| A body that holds the pose it starts from (the recorded one) | 0.197 | 0.046 | 0.283 | 0.56 † | 0.036 † | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
+| A body that holds the pose it starts from (the recorded one) | 0.197 | 0.046 | 0.283 | 0.56 † | 0.036 † | 0.899 | 0.090 | metric files, read 17 Dec (`uem_columns.py`) |
 | Earlier two-model chain trained on Nymeria (`head-v5`, `motion-v1`) | never written out in this format |  |  |  |  |  |  |  |
 | **The same Nymeria clips, our rows as first written: average body shape (the rows of these tables until 16 Dec)** | | | | | | | | |
 | `steerv1`, drawn as the planner draws | 0.198 | 0.078 | 0.341 ‡ | 8.04 † | 0.068 † | 0.810 | 0.310 | metric files, read 17 Dec (`uem_columns.py`) |
@@ -148,7 +148,7 @@ The paper scores the joint errors over the first 2 s and the other measures over
 | `steerv1`'s model trained on these data, no text (`steer-ee-v1`), 20 steps and full noise | 0.216 | 0.072 | 0.328 ‡ | 9.03 | 0.037 | 0.822 | 0.061 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steer-ee-v1`, drawn as the planner draws | 0.179 | 0.062 | 0.268 ‡ | 3.39 | 0.042 | 0.824 | 0.326 | metric files, read 17 Dec (`uem_columns.py`) |
 | The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.250 | 0.079 | 0.368 ‡ | 8.91 | 0.041 | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
-| `steer-ee-dino3`, drawn as the planner draws | 0.196 | 0.067 | 0.290 ‡ | 2.37 | 0.051 | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
+| `steer-ee-dino3`, drawn as the planner draws | 0.196 | 0.067 | 0.290 ‡ | 2.37 | 0.051 | 0.800 | 0.502 | metric files, read 17 Dec (`uem_columns.py`) |
 | A body that holds the pose it starts from (the recorded one) | 0.132 | 0.039 | 0.202 | 0.00 | 0.031 | 0.859 | 0.212 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steerv1`, `steerv2`, our EgoPriMo, as trained on Nymeria | not run on these clips: trained with sentences, which these clips do not have |  |  |  |  |  |  |  |
 | **Ours, on other clips: 3,663 held-out Nymeria clips, same script (not the paper's data); our bodies written with the recorded person's shape** | | | | | | | | |
@@ -159,12 +159,12 @@ The paper scores the joint errors over the first 2 s and the other measures over
 | EgoPriMo, our reimplementation | 0.304 | 0.087 | 0.452 ‡ | 4.12 † | 0.061 † | 0.805 | 0.087 | metric files, read 17 Dec (`uem_columns.py`) |
 | EgoPriMo as printed in its paper | not reported in this window; over its own 8 s clips: MPJPE 0.477, PA-MPJPE 0.113 (second table) |  |  |  |  |  |  | paper (read 16 Dec) |
 | UniEgoMotion with a sentence, trained by us on Nymeria (`uem-text-v1`) | 0.406 | 0.089 | 0.542 | 6.30 † | 0.160 † | 0.787 | 0.034 | metric files, read 17 Dec (`uem_columns.py`) |
-| The same model, the sentence withheld | 0.577 | 0.110 | 0.697 | 5.84 † | 0.218 † | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
+| The same model, the sentence withheld | 0.577 | 0.110 | 0.697 | 5.84 † | 0.218 † | 0.674 | 0.046 | metric files, read 17 Dec (`uem_columns.py`) |
 | UniEgoMotion retrained by us (`uem-mix-v1`) | 0.580 | 0.109 | 0.704 | 7.00 † | 0.233 † | 0.667 | 0.089 | metric files, read 17 Dec (`uem_columns.py`) |
 | UniEgoMotion as released (never trained on Nymeria) | 0.465 | 0.107 | 0.602 | 9.05 † | 0.114 † | 0.634 | 0.441 | metric files, read 17 Dec (`uem_columns.py`) |
 | Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.373 | 0.107 | 0.536 ‡ | 16.38 † | 0.106 † | 0.663 | 0.291 | metric files, read 17 Dec (`uem_columns.py`) |
 | The recorded bodies themselves |  |  |  | 2.11 † | 0.038 † |  |  | `foot_floor.py`, 17 Dec |
-| A body that holds the pose it starts from (the recorded one) | 0.185 | 0.044 | 0.267 | 0.00 † | 0.040 † | being computed | being computed | metric files, read 17 Dec (`uem_columns.py`) |
+| A body that holds the pose it starts from (the recorded one) | 0.185 | 0.044 | 0.267 | 0.00 † | 0.040 † | 0.824 | 0.290 | metric files, read 17 Dec (`uem_columns.py`) |
 | Earlier two-model chain trained on Nymeria (`head-v5`, `motion-v1`) | never written out in this format |  |  |  |  |  |  |  |
 | **The same Nymeria clips, our rows as first written: average body shape (the rows of these tables until 16 Dec)** | | | | | | | | |
 | `steerv1`, drawn as the planner draws | 0.229 | 0.080 | 0.364 ‡ | 7.25 † | 0.068 † | 0.779 | 0.391 | metric files, read 17 Dec (`uem_columns.py`) |
@@ -242,7 +242,7 @@ Our MPJPE is without a fit over the whole clip of up to 8 s; the paper does not 
 | `steerv1`'s model trained on these data, no text (`steer-ee-v1`), 20 steps and full noise | 0.352 | 0.074 | 0.073 | 0.061 | 0.822 | 9.03 | metric files, read 17 Dec (`uem_columns.py`) |
 | `steer-ee-v1`, drawn as the planner draws | 0.281 | 0.063 | 0.029 | 0.326 | 0.824 | 3.39 | metric files, read 17 Dec (`uem_columns.py`) |
 | The same model with DINOv3 image features (`steer-ee-dino3`), 20 steps and full noise | 0.396 | 0.081 | 0.079 | being computed | being computed | 8.91 | metric files, read 17 Dec (`uem_columns.py`) |
-| `steer-ee-dino3`, drawn as the planner draws | 0.299 | 0.068 | 0.017 | being computed | being computed | 2.37 | metric files, read 17 Dec (`uem_columns.py`) |
+| `steer-ee-dino3`, drawn as the planner draws | 0.299 | 0.068 | 0.017 | 0.502 | 0.800 | 2.37 | metric files, read 17 Dec (`uem_columns.py`) |
 | A body that holds the pose it starts from (the recorded one) | 0.249 | 0.054 | 0.133 | 0.212 | 0.859 | 0.00 |  |
 | `steerv1`, `steerv2`, the chain trained on Nymeria | not run on these clips: trained with sentences, which these clips do not have |  |  |  |  |  |  |
 | EgoPriMo, our reimplementation (the paper's row: 0.452 / 0.106 / 0.041 / 0.035 / 0.852 / 1.42) | not run on these clips: the reimplementation in use saw Nymeria only |  |  |  |  |  |  |
@@ -257,12 +257,12 @@ Our MPJPE is without a fit over the whole clip of up to 8 s; the paper does not 
 | EgoPriMo, our reimplementation | 0.613 | 0.089 | 0.287 † | 0.087 | 0.805 | 4.12 † | metric files, read 17 Dec (`uem_columns.py`) |
 | EgoPriMo as printed (the row above; its own clips) | 0.477 | 0.113 | 0.024 | 0.032 | 0.855 | 1.26 | paper (read 16 Dec) |
 | UniEgoMotion with a sentence, trained by us on Nymeria (`uem-text-v1`) | 0.791 | 0.092 | 0.310 † | 0.034 | 0.787 | 6.30 † | metric files, read 17 Dec (`uem_columns.py`) |
-| The same model, the sentence withheld | 1.068 | 0.111 | 0.300 † | being computed | being computed | 5.84 † | metric files, read 17 Dec (`uem_columns.py`) |
+| The same model, the sentence withheld | 1.068 | 0.111 | 0.300 † | 0.046 | 0.674 | 5.84 † | metric files, read 17 Dec (`uem_columns.py`) |
 | UniEgoMotion retrained by us (`uem-mix-v1`) | 1.060 | 0.110 | 0.278 † | 0.089 | 0.667 | 7.00 † | metric files, read 17 Dec (`uem_columns.py`) |
 | UniEgoMotion as released (never trained on Nymeria) | 0.849 | 0.107 | 0.089 † | 0.441 | 0.634 | 9.05 † | metric files, read 17 Dec (`uem_columns.py`) |
 | Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.772 | 0.109 | 0.253 † | 0.291 | 0.663 | 16.38 † | metric files, read 17 Dec (`uem_columns.py`) |
 | The recorded bodies themselves |  |  | 0.138 † |  |  | 2.11 † | `foot_floor.py`, 17 Dec |
-| A body that holds the pose it starts from (the recorded one) | 0.521 | 0.064 | 0.136 † | being computed | being computed | 0.00 † | metric files, read 17 Dec (`uem_columns.py`) |
+| A body that holds the pose it starts from (the recorded one) | 0.521 | 0.064 | 0.136 † | 0.290 | 0.824 | 0.00 † | metric files, read 17 Dec (`uem_columns.py`) |
 | Earlier two-model chain trained on Nymeria (`head-v5`, `motion-v1`) | never written out in this format |  |  |  |  |  |  |
 | **Nymeria, our rows as first written: average body shape (until 16 Dec)** | | | | | | | |
 | `steerv1`, drawn as the planner draws | 0.506 | 0.083 | 0.113 † | 0.391 | 0.779 | 7.25 † | metric files, read 17 Dec (`uem_columns.py`) |
@@ -298,7 +298,7 @@ Ours: the first 2 s of images and head path are given; MPJPE and PA-MPJPE over t
 | UniEgoMotion as released (never trained on Nymeria) | 0.695 (0.568) | 0.112 (0.109) | 0.106 † | 0.398 | 0.680 | 9.08 † | metric files, read 17 Dec (`uem_columns.py`) |
 | Earlier two-model chain trained on Ego-Exo4D only (`ee-v2`) | 0.653 (0.531) | 0.109 (0.107) | 0.268 † | 0.272 | 0.702 | 15.39 † | metric files, read 17 Dec (`uem_columns.py`) |
 | The recorded bodies themselves |  |  | 0.138 † |  |  | 2.11 † | `foot_floor.py`, 17 Dec |
-| A body that holds the pose it starts from (the recorded one) | 0.442 (0.323) | 0.061 (0.045) | 0.137 † | being computed | being computed | 0.56 † | metric files, read 17 Dec (`uem_columns.py`) |
+| A body that holds the pose it starts from (the recorded one) | 0.442 (0.323) | 0.061 (0.045) | 0.137 † | 0.090 | 0.899 | 0.56 † | metric files, read 17 Dec (`uem_columns.py`) |
 | Earlier two-model chain trained on Nymeria (`head-v5`, `motion-v1`) | never written out in this format |  |  |  |  |  |  |
 | **Our rows as first written: average body shape (until 16 Dec)** | | | | | | | |
 | `steerv1`, drawn as the planner draws | 0.415 (0.337) | 0.082 (0.079) | 0.130 † | 0.310 | 0.810 | 8.04 † | metric files, read 17 Dec (`uem_columns.py`) |

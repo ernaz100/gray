@@ -96,9 +96,14 @@ comparisons, UniEgoMotion matters most (a released model); EgoPriMo is not taken
       glasses data with the scene reconstructed; ADT seems to be used for evaluation only. "Could we also run our method on
       this dataset and compare?" Research started 16 Dec: what the data holds, how to get it, which comparison is possible.
 - [ ] **Reward fine-tuning (RL) for reaching objects** (the list's "RL for image generation", VGGRPO, and the owner's wish for
-      ObjectNav): which scenes, what is trained, the reward. Designed 16 Dec (DESIGN.md); nothing is trained before the owner
-      has answered the assumptions. A check without training: of 8 plans drawn each second, the one the map and the
-      object's place favour arrives in 78 of 216 (the first drawn: 58), but in 8 of 107 with the object behind (5).
+      ObjectNav): which scenes, what is trained, the reward. Designed 16 Dec (DESIGN.md). A check without training: of 8
+      plans drawn each second, the one the map and the object's place favour arrives in 78 of 216 (the first drawn: 58),
+      but in 8 of 107 with the object behind (5).
+      Step 1, night of 16 Dec (DESIGN.md, 17 Dec; `replica/critic.py`, `blind_steer.py --by critic`): a critic trained on
+      maps of other places, given only plans and view. On the 216 test starts its pick walks into something in 24 for 36
+      (the map: 19), or with the predicted gain arrives in 67 for 58 (map and object: 78); the object behind unchanged.
+      One run. Step 2, tuning the head path against it on Viper, waits for the owner: training scenes (Habitat-Matterport
+      needs an access request), what is trained, the licence of weights trained there.
 - [x] **HumanML3D for turning around** (the list of 14 Dec): closed 16 Dec by the owner with the counts ("lets say HML3D is
       done just with the statistics"): the motion is already in Nymeria (4,462 training windows turn round and then walk on;
       HumanML3D would add 2,810 without a picture), the wording is rare (4 % of sentences); first test: "turns around" is
