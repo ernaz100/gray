@@ -34,3 +34,8 @@ Until then everything runs on Viper.
 4. `jobs/submit.sh ask ...` then lists the cluster with a start time.
 
 A run that started on one cluster continues there: its saved state is in that cluster's `runs` folder.
+
+## A parked training
+
+The models in `archive/README.md` are not on `main`. On the cluster, `jobs/parked.sh` makes `gray-full` beside the repository
+from the tag `full-2026-12-17`, with its job files pointed there; submit from that folder, with its own `jobs/`.

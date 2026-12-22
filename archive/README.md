@@ -3,7 +3,7 @@
 Nothing here is needed to understand or run the current models. The code of all of it was taken out of the tree on 22 Dec
 2026 and is complete, and runs, in the tag `full-2026-12-17`:
 
-    git worktree add ../full full-2026-12-17
+    jobs/parked.sh        # makes ../gray-full from the tag; on a cluster, submit parked trainings from there
 
 | Parked | What came out | Code in the tag |
 |---|---|---|
@@ -24,4 +24,4 @@ Nothing here is needed to understand or run the current models. The code of all 
 search it), `STATUS.md` the results, `BACKLOG.md` what was open, `ABLATIONS.md`, `HANDOFF.md`.
 
 Files that have a new name since: `replica/blind_steer.py` is `walk.py`, `blind_starts.py` is `starts.py`, `blind_score.py` is
-`walk_score.py`, `blind_render.py` is `walk_render.py`, and `replica/loop.py` is `scene.py` without its old planner.
+`walk_score.py`, `blind_render.py` is `walk_render.py`, `blind_blender.py` is `walk_blender.py`, and `replica/loop.py` is `scene.py` without its old planner.

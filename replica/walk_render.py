@@ -46,7 +46,7 @@ def font(size: int, bold: bool = False):
 
 
 def from_above(spec: dict) -> np.ndarray:
-    """The camera of blind_blender.py as world-from-camera (right, down, forward), and its focal length in pixels."""
+    """The camera of walk_blender.py as world-from-camera (right, down, forward), and its focal length in pixels."""
     eye, centre = np.array(spec["eye"]), np.array(spec["centre"])
     look = (centre - eye) / np.linalg.norm(centre - eye)
     right = np.cross(look, [0, 0, 1.0])
@@ -167,7 +167,7 @@ def main() -> None:
             "eye": eye, "centre": [float(centre[0]), float(centre[1]), scene.floor + 0.6], "colour": COLOUR[args.model], "colour_in": (0.85, 0.05, 0.05)}
         (work / "scene.json").write_text(json.dumps(spec))
         if not (args.keep and len(list((work / "frames").glob("*.png"))) == len(verts)):
-            subprocess.run(["blender", "-b", "-P", str(Path(__file__).with_name("blind_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(["blender", "-b", "-P", str(Path(__file__).with_name("walk_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
 
         # what a camera on the head would show: the head joint, looking where the hips face, pitched as at the start
         renderer = Wide(name)
@@ -223,7 +223,7 @@ def main() -> None:
                 if is_uem:
                     draw.text((24 + draw.textlength("\u201c" + sentence + "\u201d", font=font(36, True)) + 20, 34), "(this model takes no text)", font=font(20), fill=(110, 110, 110))
             else:
-                draw.text((24, 6), TITLE.get(args.model, args.model), font=font(30, True), fill=tuple(int(c * 255) for c in COLOUR[args.model]))
+                draw.text((24, 6), args.model, font=font(30, True), fill=tuple(int(c * 255) for c in COLOUR[args.model]))
                 said = " and the sentence " + repr(sentence)
                 line = {"EgoPriMo": f"generates {args.seconds:g} s once, from the first view" + said, "UniEgoMotion": f"generates {args.seconds:g} s once, from the first view (no text)",
                         "Ours, looks again": "plans 5 s from the view" + said + ", walks 1 s, looks and plans again", "Ours, one look": "plans 5 s once, from the first view" + said}[args.model]

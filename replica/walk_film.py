@@ -160,7 +160,7 @@ def main() -> None:
             if with_box:
                 renderer.boxes = [box] if box is not None else []
             if not (args.keep and len(list((work / "frames").glob("*.png"))) == count):
-                subprocess.run(["blender", "-b", "-P", str(Path(__file__).with_name("blind_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
+                subprocess.run(["blender", "-b", "-P", str(Path(__file__).with_name("walk_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
             said = panel["said"][str(i)] if panel["said"] else [{"frame": 0, "kind": "towards", "sentence": str(starts["sentence"][i])}]
             track = panel["track"]
             scans, views, now = [], [], []

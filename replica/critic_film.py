@@ -105,7 +105,7 @@ def main() -> None:
             np.save(work / "inside.npy", one["inside"])
             (work / "scene.json").write_text(json.dumps(spec))
             if not (args.keep and len(list((work / "frames").glob("*.png"))) == count):
-                subprocess.run(["blender", "-b", "-P", str(Path(__file__).with_name("blind_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
+                subprocess.run(["blender", "-b", "-P", str(Path(__file__).with_name("walk_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
             row = one["row"]
             made_at, track = p["made_at"][row], p["track"][row].astype(np.float64)
             tried, pick, predicted = p["tried"][row].astype(np.float64), p["tried_pick"][row], p["tried_predicted"][row]
