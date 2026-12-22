@@ -69,6 +69,7 @@ Read in this order: `gray/steer.py` (its first 45 lines explain the model), `rep
 | **The closed loop** | [`replica/README.md`](replica/README.md) |
 | `replica/walk.py` | walks a model through an apartment |
 | `replica/agent_score.py` | the numbers of the table above |
+| `scenes/` | HSSD houses for training the waypoint actor; keeps the HumanCLAW benchmark houses out |
 | **Scoring on recordings** | |
 | `gray/score.py` | are the head paths possible, and do they follow the sentence? |
 | **Preparing Nymeria** | [`gray/README.md`](gray/README.md) |
