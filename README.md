@@ -53,7 +53,7 @@ Read in this order: `gray/steer.py` (its first 45 lines explain the model), `rep
 | `gray/score.py` | are the head paths possible, and do they follow the sentence? |
 | **Preparing Nymeria** | [`gray/README.md`](gray/README.md) |
 | **Running on a cluster** | [`jobs/clusters/README.md`](jobs/clusters/README.md) |
-| `docs/index.html`, `slides/` | the project page and the slides of past meetings; both also show parked work |
+| `docs/index.html`, `slides/` | the project page (parked work under "Archive") and the slides of past meetings |
 | `archive/` | what was parked, and the lab notebook up to 17 Dec 2026 |
 
 "gray" is only the name of the Python package.
