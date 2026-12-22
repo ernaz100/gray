@@ -32,6 +32,12 @@ and returns {"kind": one of the five, ...what it wants logged}.
                        within 30 degrees: towards; up to 135 degrees to a side: left or right; beyond: around
     oracle-once   the same, but "around" is said at most once in a walk; afterwards left or right, by the side
     oracle-sides  the same, never "around": left or right, by the side
+    waypoint      not a sentence but a point to be at (for steerv3, gray/steer.py --head-levels frames): the same map and object, the
+                  answer is where the head should be in 1 to 2 s, by how far it is and how much it has to turn, and which way it should look. The point lies on the same
+                  shortest way, at most 1.4 m ahead (less when the way is to the side or behind: turning takes time), and never
+                  round a corner: the straight line to it keeps 0.2 m from anything blocked. Only the place and the direction are chosen;
+                  height and tilt are always those of an ordinary upright person. The sentence stays "walks towards"; within
+                  0.8 m of the object it is "stops", and the point is where the head is, looking at the object.
     astra         a vision-language model behind an HTTP API, given the task, the view and its earlier choices (no map). The
                   request is built and written to the walk's folder; it is sent only with --allow-api and a key in the
                   environment. Without those it is a dry run that answers "towards" (the walk is then the fixed one).
@@ -54,6 +60,9 @@ from scipy import ndimage
 
 SENTENCES = {"towards": "C walks towards the {x}.", "left": "C turns to the left.", "right": "C turns to the right.",
              "around": "C turns around and walks towards the {x}.", "stop": "C walks towards the {x} and stops in front of it."}
+RATE, SOON, IN = 15, 15, 30  # frames from a plan to its waypoint: 1 s (the next plan) to 2 s
+PACE, TURNING, CLEAR = 0.9, 150.0, 0.2  # what sets them: metres a second, degrees a second; metres the straight line to a waypoint keeps from anything blocked
+FAR, SLOWER, LEAST = 1.4, 1.0, 0.3  # metres to a waypoint straight ahead, what a way straight behind takes off that, and the least
 THERE, AHEAD, STRAIGHT, BEHIND = 0.8, 1.5, 30.0, 135.0  # metres from the head to the object at which it says stop; metres looked ahead along the way; degrees
 
 
@@ -135,6 +144,90 @@ class Oracle:
         return {"kind": kind_said, "bearing_deg": round(angle, 1), "to_object_m": round(gap, 2), "walking_m": round(walk, 2) if np.isfinite(walk) else None, "aimed_at": aim}
 
 
+class Waypoint(Oracle):
+    """Reads the map and the object's place, and answers with a head pose to be at in ``SOON`` to ``IN`` frames (the module's text has the rule)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        from scene import upright_starts
+
+        real = upright_starts()  # poses of upright people, each in its own frame
+        self.height, self.six = float(np.median(real[:, 1])), real[:, 3:].mean(0)
+
+    def field(self, scene, kind: str) -> np.ndarray:
+        """Walking distance to the floor nearest to an object of the class: within 0.6 m of it, or as near as the floor gets (up to 1 m)."""
+        key = (scene.name, kind)
+        if key not in self.fields:
+            rows, cols = np.indices(scene.main.shape)
+            centres = scene.origin + (np.stack([cols, rows], axis=-1) + 0.5) * scene.cell
+            gap = np.where(scene.main, scene.to_object(centres, kind), np.inf)
+            labels, count = ndimage.label(gap <= 1.0, structure=np.ones((3, 3)))  # one patch of floor per object, roughly
+            nearest = ndimage.minimum(gap, labels, index=np.arange(count + 1))
+            far = scene.walking_distance((labels > 0) & (gap <= np.maximum(0.6, nearest[labels] + 0.05)))
+            self.fields[key] = (far, *ndimage.distance_transform_edt(~np.isfinite(far), return_indices=True)[1])
+        return self.fields[key]
+
+    def route(self, scene, kind: str, xy: np.ndarray) -> np.ndarray:
+        """The shortest walkable way from ``xy`` to the object, cell by cell (N, 2)."""
+        far, rows, cols = self.field(scene, kind)
+        row, col = scene.cell_of(xy)
+        row, col = int(np.clip(row, 0, far.shape[0] - 1)), int(np.clip(col, 0, far.shape[1] - 1))
+        row, col = int(rows[row, col]), int(cols[row, col])
+        way = [(col, row)]
+        while far[row, col] > 0:
+            near = [(far[row + dr, col + dc] + math.hypot(dr, dc) * scene.cell, row + dr, col + dc) for dr in (-1, 0, 1) for dc in (-1, 0, 1)
+                    if (dr or dc) and 0 <= row + dr < far.shape[0] and 0 <= col + dc < far.shape[1] and far[row + dr, col + dc] < far[row, col]]
+            if not near:
+                break
+            _, row, col = min(near)
+            way.append((col, row))
+        return scene.origin + (np.array(way) + 0.5) * scene.cell
+
+    def __call__(self, look: dict) -> dict:
+        scene, kind, pose = look["scene"], look["object"], look["pose"]
+        xy = np.array([pose[0], -pose[2]])
+        gap, way = float(scene.to_object(xy, kind)), self.route(scene, kind, xy)
+        which = scene.names == kind
+        angles = 2 * np.arctan2(scene.turns[which][:, 2], scene.turns[which][:, 3])
+        things = np.array([[math.cos(a) * c[0] - math.sin(a) * c[1], math.sin(a) * c[0] + math.cos(a) * c[1]] for c, a in zip(scene.centres[which], angles)])
+        thing = things[np.linalg.norm(things - way[-1], axis=1).argmin()]
+        gone = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))])
+        there = gap <= THERE
+        if there:
+            point, towards = xy, thing - xy
+        else:
+            soon = way[min(int(np.searchsorted(gone, 0.6)), len(way) - 1)] - xy  # which way it sets off
+            angle = bearing(pose, soon if np.linalg.norm(soon) > 0.2 else thing - xy)
+            reach = max(FAR - SLOWER * abs(angle) / 180, LEAST)
+            at, clear = 0, scene.walkable | (scene.inside & (scene.clear >= CLEAR))
+            for k in range(len(way)):  # as far along the way as it can be reached in a straight line
+                if gone[k] > reach:
+                    break
+                line = way[0] + np.linspace(0, 1, 2 + int(np.linalg.norm(way[k] - way[0]) / scene.cell))[:, None] * (way[k] - way[0])
+                if gone[k] > LEAST and not all(scene.at(clear, q) for q in line):
+                    break
+                at = k
+            point = way[at]
+            on = way[min(int(np.searchsorted(gone, gone[at] + 0.5)), len(way) - 1)]  # looking along the way from there, at its end at the object
+            towards = on - point if np.linalg.norm(on - point) > 0.25 else thing - point
+        turn = abs(bearing(pose, towards))
+        when = int(np.clip(RATE * (np.linalg.norm(point - xy) / PACE + turn / TURNING), SOON, IN))
+        yaw = math.atan2(-towards[0], -towards[1])  # the track's frame: a heading psi points along (-sin psi, cos psi) in (x, z), and z is the scan's -y
+        return {"kind": "stop" if there else "towards", "waypoint": [round(float(v), 3) for v in point], "yaw": round(yaw, 4), "in": when,
+                "way": way[::3].round(2).tolist() + [way[-1].round(2).tolist()], "to_object_m": round(gap, 2), "walking_m": round(float(gone[-1]), 2)}
+
+    def pose(self, choice: dict) -> np.ndarray:
+        """The waypoint as a head pose (9) in the track's ground frame, with the ordinary height and tilt."""
+        from scene import place
+
+        first = self.six[:3] / np.linalg.norm(self.six[:3])
+        second = self.six[3:] - first * (first @ self.six[3:])
+        own = np.concatenate([[0.0, self.height, 0.0], first, second / np.linalg.norm(second)])
+        from scene import heading
+
+        return place(own[None], choice["yaw"] - heading(own), choice["waypoint"][0], -choice["waypoint"][1])[0]
+
+
 SYSTEM = ("You guide a person who wears a head camera through a home. About every {every:g} seconds you are shown what the camera sees "
           "and you choose what the person does next. The person can only follow one of these sentences:\n{options}\n"
           "Answer with exactly one of these sentences and nothing else.")
@@ -196,6 +289,8 @@ def make(args):
     """The chooser walk.py asked for (``--sentences``)."""
     if args.sentences.startswith("oracle"):
         return Oracle({"oracle": "always", "oracle-once": "once", "oracle-sides": "never"}[args.sentences])
+    if args.sentences == "waypoint":
+        return Waypoint()
     if args.sentences == "astra":
         return Astra(args.api_model, args.api_url, args.api_key_env, args.allow_api, args.sentence_every / 15)
     raise SystemExit(f"no chooser called {args.sentences}")

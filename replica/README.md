@@ -11,9 +11,9 @@ walks the first second of the plan, and looks again. Runs on the workstation; th
 | `scene.py` | an apartment's map and objects, and the 216 starts; `starts.py` draws their first views |
 | `view_tests.py`, `free_probe.py` | what steerv2's expected view is good for (finding 2) |
 | `scan.py`, `scan_score.py`, `box_kind.py` | harder conditions: a poorer scan, a box or a wardrobe in the way |
-| `chooser.py` | a sentence chosen every 2 s by something above the model |
+| `chooser.py` | a sentence chosen every 2 s by something above the model, or a waypoint every second (`--sentences waypoint`, for `steerv3`) |
 | `penetration.py` | how much of the body is inside the scene |
-| `walk_film.py`, `critic_film.py`, `walk_render.py` | videos (`walk_blender.py` draws the body in the scan for all three) |
+| `walk_film.py`, `waypoint_film.py`, `critic_film.py`, `walk_render.py` | videos (`walk_blender.py` draws the body in the scan for all of them) |
 | `walk_score.py`, `prompt_score.py`, `paths.py` | shared: the collision rule, the measures, where the data is |
 | `real_poses.py`, `render_set.py`, `export_scenes.py`, `flat_server.py`, `render_poses.cpp` | set-up, once per scan; all but the first and the last run in the Habitat environment |
 

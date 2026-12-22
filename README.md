@@ -9,7 +9,7 @@ out from training, and in a closed loop in nine 3D-scanned Replica apartments th
 
 ## What we know so far
 
-The closed-loop test is the same for every row: 216 starts, each with a named object 2 to 6 m of walking away, 8 s, a new
+The closed-loop test is the same for every row of this table: 216 starts, each with a named object 2 to 6 m of walking away, 8 s, a new
 plan every second from the last 2 s of views. Differences of about 10 starts are within noise; every row is one run.
 
 | | walks into something | comes within 1 m of the object | ... when the object is behind at the start (107) |
@@ -37,8 +37,20 @@ labelled by whether a head could be there).
 `steerv1` trained with a noise level of its own on every head pose it has to produce. Given one head pose 2 s ahead, turned 60
 degrees away from where the person went, its path goes through it: 4 cm from it one frame before and after (`steerv1` 52,
 recorded walking 4), largest step 5 cm (`steerv1` 54, recorded 5). Without a point it is as good as `steerv1` (head path 62.3
-for 62.2 cm from 1 frame, 35.9 for 36.8 from 30). Not tested yet: in the closed loop, points in or behind furniture, and points
-that only say where and which way (here head height and tilt were given too).
+for 62.2 cm from 1 frame, 35.9 for 36.8 from 30).
+
+In the closed loop (16 s, 216 starts; what leads the walk is read off the map, so this shows steering, not navigation):
+
+| | within 1 m of the object | ... object behind (107) | walks into something |
+|---|---:|---:|---:|
+| `steerv3`, a waypoint every second (place and direction only) | 212 | 104 | 1 |
+| `steerv3`, a sentence every 2 s | 62 | 16 | 12 |
+| `steerv1`, a sentence every 2 s | 121 | 47 | 35 |
+| `steerv1`, one sentence | 90 | 17 | 65 |
+
+"Into something" follows the hips; by the whole body 51 waypoint walks touch something (`steerv1` with sentences 51), as the
+points pass nearer to furniture than a body is wide. Led by sentences alone `steerv3` is clearly worse than `steerv1`; why is
+open. Missing: an actor that sets the points from the camera view.
 
 What was tried and parked (comparisons with published models, other image and text encoders, HumanML3D, earlier models) is one
 page: [`archive/README.md`](archive/README.md).

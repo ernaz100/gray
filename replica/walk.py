@@ -2,6 +2,7 @@
 
     env/bin/python walk.py --out runs/blind --every 75    # one look: the first view and the sentence, 5 s, made once
     env/bin/python walk.py --out runs/blind --every 15    # looks again every second (also 30, 45, 60), 8 s
+    env/bin/python walk.py --out runs/agent --every 15 --seen 30 --seconds 16 --run steerv3 --sentences waypoint    # a point to be at, chosen each second (chooser.py)
     env/bin/python walk.py --out runs/blind --every 1     # streaming: a new view and a new plan at every frame, 8 s
 
 Every plan is made from one frame: the model is given the camera's pose and view at that frame (N = 1) and the sentence,
@@ -63,6 +64,8 @@ def main() -> None:
     parser.add_argument("--run", default="steerv1")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--part", default=None, help="<k>/<n>: only the k-th of n equal stretches of the starts (k from 0), so that n processes can share the work; the last one to finish "
+                        "puts the parts together. A start's walk does not depend on which part it is in")
     parser.add_argument("--handover", action="store_true", help="looking again: the second window of the body keeps the first window's body on the 2 s they share (files end in _handover)")
     parser.add_argument("--mismatch", type=float, default=None, help="steerv2: a new plan as soon as the view differs from the one expected along the plan by more than this "
                         "(squared error per number, standardized), and at the latest after --every frames; inf only records the mismatches (files end in _mismatch<value>)")
@@ -88,8 +91,8 @@ def main() -> None:
     parser.add_argument("--views", action="store_true", help="steerv2 with --mismatch: keep for every walked frame the picture, its class token, the token the plan expected there "
                         "and the one it drew (in 20 steps from full noise, not 1) (<file>_views.npz). "
                         "Use a folder of its own with --plans: the record file of the same name is written too")
-    parser.add_argument("--sentences", choices=("fixed", "oracle", "oracle-once", "oracle-sides", "astra"), default="fixed", help="who says the sentence when a plan is made (chooser.py): "
-                        "fixed: the start's own sentence throughout; oracle...: by the map and the object's place, the ceiling for any chooser; astra: a vision-language model "
+    parser.add_argument("--sentences", choices=("fixed", "oracle", "oracle-once", "oracle-sides", "waypoint", "astra"), default="fixed", help="who says the sentence when a plan is made (chooser.py): "
+                        "fixed: the start's own sentence throughout; oracle...: by the map and the object's place, the ceiling for any chooser; waypoint: by the map as well, but a point to be at in 2 s and where to look there, for steerv3 (a new one with every plan); astra: a vision-language model "
                         "behind an API, a dry run unless --allow-api. Files end in _<who><frames>; <file>_log/<start>/ holds the views and choices")
     parser.add_argument("--sentence-every", type=int, default=30, help="with --sentences: frames between two choices (a choice is made when a plan is made)")
     parser.add_argument("--allow-api", action="store_true", help="--sentences astra: really send the views to the API (needs the key in the environment); without it nothing leaves the machine")
@@ -192,6 +195,9 @@ def main() -> None:
         from scene import PHRASE
 
         assert not once and args.plans is None, "--sentences is for walks that look again"
+        if args.sentences == "waypoint":
+            args.sentence_every = args.every
+            assert args.seen + chooser.IN <= FRAMES and args.every <= chooser.IN and not v2
         say, say_label = chooser.make(args), f"_{args.sentences}{args.sentence_every}"
     longer = f"_{args.seconds}s" if not once and args.seconds != 8 else ""  # walks of another length than 8 s say so in their file name
     said_out = {}  # start -> the choices of its walk
@@ -204,7 +210,10 @@ def main() -> None:
     kept = {}  # start -> (the frame each plan was made at, the plans (P, 75, 9) in the track's frame, NaN where a plan has ended, the walked track)
     fields = {}  # --by reward: (scene, object class) -> metres of walking to the object from every cell
     looked = []  # --views, per walked frame: start, frame, frames into its plan, the plan's number, picture, its class token, the token expected, the token drawn
-    for i in range(count) if args.plans is None else args.plans:
+    part, of = map(int, args.part.split("/")) if args.part else (0, 1)
+    assert args.part is None or (args.plans is None and args.box is None and not v2), "--part is for plain walks"
+    mine = range(count * part // of, count * (part + 1) // of)
+    for i in mine if args.plans is None else args.plans:
         name, pose0 = str(starts["scene"][i]), starts["pose"][i].astype(np.float64)
         text = words(str(starts["sentence"][i]))
         said, shown, log = [], starts["picture"][i], None  # --sentences: this walk's choices, the picture last drawn, the walk's folder
@@ -285,8 +294,16 @@ def main() -> None:
             recent = np.stack(track[-k:])
             batch = given(as_tensor(np.concatenate([recent, np.repeat(here[None], FRAMES - k, 0)])), torch.stack(tokens[-k:] + [tokens[-1]] * (FRAMES - k)), grids[-1], text, k)
             if not v2:
-                path = steer.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True)[0]  # anchored at the last seen frame; the body of a plan is not used here
+                known = None
+                if args.sentences == "waypoint":  # the head pose to be at in 2 s, given among those the model has to produce
+                    goal, given_at = batch["pose"].clone(), torch.zeros(1, FRAMES, dtype=torch.bool, device=device)
+                    at = k - 1 + said[-1]["in"]
+                    goal[0, at], given_at[0, at] = as_tensor(say.pose(said[-1])), True
+                    known = (goal, given_at)
+                path = steer.sample(model, batch, stats, 4, 1, 0.5, 0.3, generator, True, known_head=known)[0]  # anchored at the last seen frame; the body of a plan is not used here
                 plan = place(proper(path)[0, k:].cpu().numpy().astype(np.float64), heading(here), here[0], here[2])
+                if known is not None:
+                    said[-1]["plan"] = np.stack([plan[: said[-1]["in"], 0], -plan[: said[-1]["in"], 2]], axis=-1).round(3).tolist()  # up to the waypoint, the scan's (x, y)
             else:  # steerv2: with each plan, the view to expect at each of its frames (one pass along the generated head path)
                 several = {key: value.expand(args.choose, *value.shape[1:]) for key, value in batch.items()}
                 # the plan's own views are not used for walking; with --views they are drawn properly (the same random numbers are used up either way)
@@ -421,6 +438,23 @@ def main() -> None:
                             plans=np.stack([v[1] for v in kept.values()]), track=np.stack([v[2] for v in kept.values()]), **more)
         print(f"wrote {stem}_{label}_plans.npz: {len(kept)} starts, {len(made_at)} plans each")
         return
+    if args.part:  # leave this part; whoever finds all of them there puts them together
+        import fcntl
+        import json
+
+        piece = lambda j: args.out / f"{stem}_{label}_part{j}of{of}.npz"  # noqa: E731
+        with open(args.out / f"{stem}_{label}.lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            np.savez(piece(part), joints=joints_out[mine], skin=skin_out[mine], track=track_out[mine], said=json.dumps({str(start): choices for start, choices in said_out.items()}))
+            if not all(piece(j).exists() for j in range(of)):
+                print(f"part {part} of {of} done")
+                return
+            pieces = [np.load(piece(j)) for j in range(of)]
+            joints_out, skin_out, track_out = (np.concatenate([p[key] for p in pieces]) for key in ("joints", "skin", "track"))
+            said_out = {int(start): choices for p in pieces for start, choices in json.loads(str(p["said"])).items()}
+            assert len(joints_out) == count
+            for j in range(of):
+                piece(j).unlink()
     np.savez_compressed(args.out / f"{stem}_{label}.npz", joints=joints_out, skin=skin_out, track=track_out, vertices=mesh.vertices.astype(np.float32), faces=mesh.faces,
                         joints4=mesh.joints4, weights4=mesh.weights4.astype(np.float32), fps=30)
     if say is not None:
