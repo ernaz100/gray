@@ -35,7 +35,7 @@ import numpy as np
 import torch
 
 from gray import frames
-from gray.features import CACHE, RATE
+from gray.common import CACHE, RATE
 from gray.layout import VIDEO_OFFSET, camera_on_glasses, trajectory
 from gray.rectify import SEQUENCES
 

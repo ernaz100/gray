@@ -1,11 +1,11 @@
 """A plan critic for steerv2: a small head on the frozen model that reads a finished head path and says how much of it lies
-where a head cannot be, and how much nearer to the named object it gets (torch env; step 1 of the reward design, DESIGN.md).
+where a head cannot be, and how much nearer to the named object it gets (torch env; a first experiment of 17 Dec 2026: one run, on improvised training data; archive/notes/DESIGN.md).
 
     env/bin/python critic.py starts  --out runs/critic                    # starts in the Replica scenes that are not test apartments
     env/bin/python critic.py collect --out runs/critic --minutes 17       # walks there: 8 plans drawn each second, each labelled on the map
     env/bin/python critic.py nymeria --out runs/critic --moments 4000     # held-out Nymeria moments with a ground map: 8 plans each
     env/bin/python critic.py train   --data runs/critic --save <data>/runs/critic-v1
-    env/bin/python blind_steer.py --out runs/blind --run steerv2-expect80 --every 15 --seen 30 --choose 8 --by critic   # or criticmap
+    env/bin/python walk.py --out runs/blind --run steerv2-expect80 --every 15 --seen 30 --choose 8 --by critic   # or criticmap
     env/bin/python critic.py score   --out runs/blind
 
 What it reads. steerv2 makes a plan's head path and then runs once along it for the views to expect (gray/steer2.py); what
@@ -15,7 +15,7 @@ positions in the frame it is anchored in. The model's weights are not touched.
 
 What it predicts, per plan:
 
-    forbidden   per frame, whether a head cannot be there; summed over the 3 s it is the count blind_steer.py's --by oracle
+    forbidden   per frame, whether a head cannot be there; summed over the 3 s it is the count walk.py's --by oracle
                 reads off the map (Replica: a blocked cell or more than 0.6 m from walkable floor; Nymeria: a blocked cell
                 of gray/ground.py, frames over cells nobody walked and nothing blocks are not used)
     gain        metres by which the walking distance to the named object drops from the plan's start to its frame at 2 s,
@@ -46,7 +46,7 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(L / "dinov3"))
 sys.path.insert(0, str(L / "steer"))
 
-AHEAD = 45  # frames of a plan that are judged: its first 3 s, as blind_steer.py counts forbidden frames
+AHEAD = 45  # frames of a plan that are judged: its first 3 s, as walk.py counts forbidden frames
 REACH = 29  # the frame of a plan whose walking distance to the object counts (2 s), as --by reward
 DRAWN = 8  # plans per look
 RATE = 15
@@ -91,7 +91,7 @@ class Critic(nn.Module):
 
 
 class Judge:
-    """The trained critic at a look of blind_steer.py: which of the drawn plans to walk."""
+    """The trained critic at a look of walk.py: which of the drawn plans to walk."""
 
     def __init__(self, folder: Path, device: str) -> None:
         saved = torch.load(folder / "critic.pt", map_location=device)
@@ -121,12 +121,12 @@ def load(folder: Path, device: str) -> Judge:
 
 
 class Walker:
-    """steerv2 as blind_steer.py runs it: a view's features, a sample to plan from, the plans with what their frame tokens end as."""
+    """steerv2 as walk.py runs it: a view's features, a sample to plan from, the plans with what their frame tokens end as."""
 
     def __init__(self, run: str, device: str) -> None:
         from dinov3.hub.backbones import dinov3_vits16
         from gray import steer
-        from gray.scene_worker import Text
+        from gray.text import Text
 
         self.device, self.amp = device, device == "cuda"
         self.model, self.stats, config = steer.load(D / "runs" / run, device)
@@ -138,7 +138,7 @@ class Walker:
 
     @torch.no_grad()
     def encode(self, pictures: np.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
-        """(N, 224, 224, 3) 0..255 -> class token (N, 384), grid (N, 49, 384); as blind_steer.py."""
+        """(N, 224, 224, 3) 0..255 -> class token (N, 384), grid (N, 49, 384); as walk.py."""
         f = self.backbone.forward_features((torch.from_numpy(np.asarray(pictures, dtype=np.float32)).to(self.device).permute(0, 3, 1, 2) / 255 - self.mean) / self.std)
         grid = torch.nn.functional.avg_pool2d(f["x_norm_patchtokens"].float().reshape(-1, 14, 14, 384).permute(0, 3, 1, 2), 2).flatten(2).permute(0, 2, 1)
         return f["x_norm_clstoken"].float(), grid
@@ -153,7 +153,7 @@ class Walker:
 
     @torch.no_grad()
     def plans(self, batch: dict, count: int, generator: torch.Generator) -> tuple[torch.Tensor, torch.Tensor]:
-        """``count`` plans from one sample, drawn as blind_steer.py --choose does -> head paths (count, 75, 9) anchored at the
+        """``count`` plans from one sample, drawn as walk.py --choose does -> head paths (count, 75, 9) anchored at the
         last seen frame, with proper rotations, and what the frame tokens end as (count, 75, 512)."""
         from gray import frames, steer2
 
@@ -179,8 +179,8 @@ def field_of(scene, kind: str) -> np.ndarray:
 def starts(args) -> None:
     from PIL import Image
 
-    from blind_starts import Wide
-    from loop import PHRASE, Scene, camera_of, place, upright_starts
+    from starts import Wide
+    from scene import PHRASE, Scene, camera_of, place, upright_starts
 
     args.out.mkdir(parents=True, exist_ok=True)
     real = upright_starts()
@@ -228,8 +228,8 @@ def starts(args) -> None:
 def collect(args) -> None:
     from PIL import Image
 
-    from blind_starts import Wide
-    from loop import Scene, camera_of, heading, place
+    from starts import Wide
+    from scene import Scene, camera_of, heading, place
 
     device = args.device
     began = time.time()
@@ -340,7 +340,7 @@ def nymeria(args) -> None:
 
     from gray import frames, steer, steer2
     from gray.ground import Ground
-    from gray.joint import to_device
+    from gray.common import to_device
     from gray.tracks import to_world
 
     device, began = args.device, time.time()

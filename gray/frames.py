@@ -70,3 +70,11 @@ def anchor_root(root: torch.Tensor, head: torch.Tensor, now: torch.Tensor) -> to
     # sin(psi - yaw) and cos(psi - yaw)
     return torch.stack([cosine * x + sine * z, -sine * x + cosine * z,
                         root[..., 2] * cosine - root[..., 3] * sine, root[..., 3] * cosine + root[..., 2] * sine], dim=-1)
+
+
+def to_ground(channels: torch.Tensor, here: torch.Tensor) -> torch.Tensor:
+    """A root path (B, T, 4) in the frame anchored at the pose ``here`` (B, 9) -> the track's ground frame (the inverse of anchor_root)."""
+    yaw = heading(here[:, 3:])
+    c, s = torch.cos(yaw)[:, None], torch.sin(yaw)[:, None]
+    return torch.stack([c * channels[..., 0] - s * channels[..., 1] + here[:, None, 0], s * channels[..., 0] + c * channels[..., 1] + here[:, None, 2],
+                        channels[..., 2] * c + channels[..., 3] * s, channels[..., 3] * c - channels[..., 2] * s], dim=-1)

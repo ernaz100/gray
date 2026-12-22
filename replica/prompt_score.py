@@ -2,11 +2,11 @@
 
     env/bin/python prompt_score.py --out runs/prompts [--base runs/blind/steer_every15_seen30.npz]
 
-Each folder <out>/<kind>/ holds starts.npz (the starts of runs/blind with another sentence) and the walk blind_steer.py made
+Each folder <out>/<kind>/ holds starts.npz (the starts of runs/blind with another sentence) and the walk walk.py made
 from it (steer_every15_seen30.npz): the same starts, first views and random numbers as the base, so a difference is the sentence's.
 Per kind, and for the base, of the 216 starts:
 
-    into something    the pelvis is in a blocked cell for 0.3 s while moving (blind_score.py's rule)
+    into something    the pelvis is in a blocked cell for 0.3 s while moving (walk_score.py's rule)
     within 1 m        of the object the base sentence names, at any time; "stays": also at the end
     passes            comes within 1.5 m of it and is then 1 m or more further from it than at its nearest
     stops             moves under 0.2 m/s in the last second
@@ -25,8 +25,8 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from blind_score import first_hit, to_scan_track
-from loop import Scene
+from walk_score import first_hit, to_scan_track
+from scene import Scene
 from paths import WORK
 
 RATE = 15

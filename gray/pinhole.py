@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from gray.features import CACHE
+from gray.common import CACHE
 from gray.rectify import SEQUENCES, calibration, lookup, mounting, rectify
 
 OUT = Path("/ptmp/enazaren/gray/pinhole")

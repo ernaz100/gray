@@ -3,7 +3,7 @@
     env/bin/python scan.py --out runs/scan --show            # a sheet of one view at every kind and level, to look at
     env/bin/python scan.py --out runs/scan --features        # how alike each kind's views are to the clean ones (scan_views.json)
 
-Used by blind_steer.py (``--scan``, ``--box``). The collisions of a walk are always judged on the clean map; only the
+Used by walk.py (``--scan``, ``--box``). The collisions of a walk are always judged on the clean map; only the
 pictures change. Replica's renderer gives the picture and, with the "depth" argument added for this (render_poses.cpp),
 the distance of every pixel, so every change sits at a fixed place in the room and looks the same from wherever it is seen.
 
@@ -32,7 +32,7 @@ import numpy as np
 import torch
 from PIL import Image
 
-from loop import BRIGHT, EXPOSURE, VIEW, Scene, camera_of
+from scene import BRIGHT, EXPOSURE, VIEW, Scene, camera_of
 from paths import LOCAL as L
 
 D = L / "data"
@@ -44,7 +44,7 @@ CARDBOARD = (0.62, 0.47, 0.33)
 
 
 class Deep:
-    """Replica's renderer as blind_starts.Wide, also giving the distance of every pixel along the camera's forward axis (0: nothing there)."""
+    """Replica's renderer as starts.Wide, also giving the distance of every pixel along the camera's forward axis (0: nothing there)."""
 
     def __init__(self, scene: str, view: float = VIEW) -> None:
         folder = D / "replica" / scene
@@ -147,7 +147,7 @@ class Box:
 
 
 def other_box(box: Box, scene, ahead: np.ndarray, way: np.ndarray, size: str | None, side: float, rng) -> tuple[Box, str]:
-    """Another kind of box at a start where the standard one counts (blind_steer.py --box-size, --box-side): the box, and why the start does not count ('' if it does).
+    """Another kind of box at a start where the standard one counts (walk.py --box-size, --box-side): the box, and why the start does not count ('' if it does).
 
     ``size``: "<along>:<across>:<height>" in metres, at the same place and turned the same way; the start counts as for the standard box, whether or not
     the larger footprint is free (box_kind.py says for how many it is). ``side``: the box stands that many metres beside the way (``way``: the walk's

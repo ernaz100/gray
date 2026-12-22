@@ -1,9 +1,9 @@
 """How much of the generated body is inside the scene, as the human-scene interaction papers measure it (torch env, CPU).
 
     env/bin/python penetration.py --show apartment_0 --out runs/penetration        # the solid space of one scene as pictures, to look at first
-    env/bin/python penetration.py --out runs/penetration <walks.npz> ...           # the numbers for stored walks (blind_steer.py's files)
+    env/bin/python penetration.py --out runs/penetration <walks.npz> ...           # the numbers for stored walks (walk.py's files)
 
-blind_score.py's "into something" follows the pelvis on a map seen from above. LINGO and COINS measure the whole body: the
+walk_score.py's "into something" follows the pelvis on a map seen from above. LINGO and COINS measure the whole body: the
 share of body vertices inside scene objects, and how deep. Their scenes are closed solids; a scan is a surface with holes,
 so "inside" has to be built. On the 5 cm grid of the scene's maps, from 0.15 m to 2.2 m above the floor:
 
@@ -25,7 +25,7 @@ and what it closes off count. The pictures of --show are for judging that scene 
 Per walk (every second stored frame, every fourth body vertex): the share of vertex samples inside and deep, the deepest
 and the mean depth of those inside, and the share inside for the first frame alone (the start stands in free room, so this
 is what standing next to things gives). A walk "goes into something" by this measure when 5 % or more of the body is deep
-for 0.3 s or longer; unlike blind_score.py's rule it does not ask that the body moves. Writes <out>/penetration.json.
+for 0.3 s or longer; unlike walk_score.py's rule it does not ask that the body moves. Writes <out>/penetration.json.
 """
 from __future__ import annotations
 
@@ -36,8 +36,8 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from blind_score import to_scan_track
-from loop import Scene
+from walk_score import to_scan_track
+from scene import Scene
 from paths import DATA, WORK
 
 LOW, HIGH, DEEP = 0.15, 2.2, 0.10
@@ -126,7 +126,7 @@ def show(name: str, out: Path) -> None:
     Image.fromarray(np.concatenate(tiles, axis=1)).resize((len(tiles) * scene.blocked.shape[1] * 2, scene.blocked.shape[0] * 2), Image.NEAREST).save(out / f"solid-{name}.png")
     band = solid.free.shape[0] * solid.free.shape[1] * solid.free.shape[2]
     print(f"{name}: {solid.surface.sum() / band:.1%} of the voxels are surface, {solid.free.sum() / band:.1%} free; slices at 0.3, 0.6, 0.9, 1.2 and 1.5 m "
-          f"(grey solid, red the scan's surface, green free over walkable floor), then the map of blind_score.py -> {out / f'solid-{name}.png'}")
+          f"(grey solid, red the scan's surface, green free over walkable floor), then the map of walk_score.py -> {out / f'solid-{name}.png'}")
 
 
 def main() -> None:

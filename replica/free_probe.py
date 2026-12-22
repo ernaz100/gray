@@ -19,8 +19,8 @@ import numpy as np
 import torch
 from PIL import Image
 
-from blind_starts import Wide
-from loop import Scene, camera_of, place, upright_starts
+from starts import Wide
+from scene import Scene, camera_of, place, upright_starts
 from paths import LOCAL as L, REPO, WORK
 
 D = L / "data"

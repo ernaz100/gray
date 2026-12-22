@@ -1,9 +1,9 @@
-"""Scores the walks of blind_steer.py --scan and --box (torch env, CPU): the supervisor's two tests of 14 Dec.
+"""Scores the walks of walk.py --scan and --box (torch env, CPU): the supervisor's two tests of 14 Dec.
 
     env/bin/python scan_score.py --out runs/scan [--stem steer] [--base every15_seen30]
 
 A cheaper scan: per kind and level, of the 216 starts how many go into something and how many come within 1 m of the named
-object (both by blind_score.py's rules, on the clean map), how far they walk, and for how many starts each differs from the
+object (both by walk_score.py's rules, on the clean map), how far they walk, and for how many starts each differs from the
 clean walk. With scan_views.json (scan.py --features) next to them: how alike the changed view is to the clean one.
 
 A box that is suddenly there: per file, over the starts that count (<file>_boxes.npz). The head path is held against the
@@ -21,8 +21,8 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from blind_score import first_hit, to_scan_track
-from loop import Scene
+from walk_score import first_hit, to_scan_track
+from scene import Scene
 from scan import Box
 
 MARGIN, AWAY = 0.20, 0.30

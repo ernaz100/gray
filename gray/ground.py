@@ -4,7 +4,7 @@
     python -m gray.ground --out <folder>
 
 The furniture boxes of the room maps (gray/layout.py) are too rough to judge at close range
-(gray/cloud.py). Two things are known far better, per location, from all its recordings together:
+(checked against Aria's points; archive/README.md). Two things are known far better, per location, from all its recordings together:
 
     free      where somebody walked. Every cell within 0.2 m of a recorded pelvis position at which the pelvis moved
               faster than 0.4 m/s and the head was more than 1.2 m above the floor, in any recording of the location,
@@ -28,7 +28,7 @@ origin, levels, free, blocked, wall, steady (the measured part of blocked), reco
     blocked    the distance to the first blocked cell       (never too short, except for what the points missed)
 
 The true free distance lies between the two. Where they agree within 0.3 m the truth is known
-to that accuracy ("sure"); features are compared on those directions (gray/probe.py).
+to that accuracy ("sure"); features are compared on those directions.
 """
 
 from __future__ import annotations
@@ -44,11 +44,11 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
-from gray.cloud import MAX_DISTANCE, MAX_INVERSE
 from gray.layout import BAND, CELL, HEAD, UNMAPPED
 from gray.rectify import SEQUENCES
 
 OUT = Path("/ptmp/enazaren/gray/ground")
+MAX_INVERSE, MAX_DISTANCE = 0.005, 0.05  # the limits Project Aria recommends for inv_dist_std and dist_std
 BODY = 0.2  # metres around a walked position that are free
 WALKING = 0.4  # metres per second
 UPRIGHT = 1.2  # metres of head height above the floor

@@ -1,4 +1,4 @@
-"""What kind of thing is walked round? Other boxes at the starts of the box test (scan.py, blind_steer.py --box; torch env).
+"""What kind of thing is walked round? Other boxes at the starts of the box test (scan.py, walk.py --box; torch env).
 
     env/bin/python box_kind.py --out runs/boxkind              # CPU: the table and box_kind.json
     env/bin/python box_kind.py --out runs/boxkind --views      # GPU: the box in the picture and the free distance read off the view, where plans are made
@@ -6,7 +6,7 @@
     env/bin/python box_kind.py --out runs/boxkind --sheet      # GPU, before any run: a few starts, the view at 2 s with each kind of box, to look at
     env/bin/python box_kind.py --out runs/boxkind --picture --from-sheet    # CPU: the pictures from that sheet's views and the walks that were run
 
-The walks are blind_steer.py's with --box 1.5:30 [--box-always] and one of
+The walks are walk.py's with --box 1.5:30 [--box-always] and one of
 
     --box-size 0.6:1:2   a wardrobe: 0.6 m along the way, 1.0 m across, 2.0 m high, in the standard box's place
     --box-look scan      the standard box (0.4 x 0.4 x 0.9 m) painted with a piece of the scan itself (scan.py, Scan.own_look)
@@ -22,7 +22,7 @@ larger footprint is free too):
     without a box    the same place and footprint held against the walk without a box, and against the walks whose views were
                      changed with nothing in the way (blur 1 cm, debris 1 and 4): what "through" is worth, as in scan_after.py
     apart            metres between this walk and the walk without a box at the end; the same for the changed views
-    arrives          within 1 m of the named object (blind_score.py's rule), with the box and without
+    arrives          within 1 m of the named object (walk_score.py's rule), with the box and without
     in view          of the plans made from the frame the box appears until the head path enters it (one a second), those at
                      whose last seen frame the box takes 1 % of the picture or more (rays through the box, the room hiding
                      nothing; --views draws it, room included); and the same for the last plan before it is entered
@@ -42,7 +42,7 @@ from pathlib import Path
 
 import numpy as np
 
-from loop import Scene, camera_of
+from scene import Scene, camera_of
 from paths import LOCAL as L
 from scan import FOCAL, SIZE, Box
 from scan_score import AWAY, MARGIN, walks
@@ -293,7 +293,7 @@ def save_small(sheet, name: str, folders: list) -> None:
 
 
 def placed(args, i: int, scene: Scene, stored, clean: np.ndarray) -> dict:
-    """The kinds of box at start ``i``, placed as blind_steer.py places them (seed 0): kind -> (box, why it does not count or '')."""
+    """The kinds of box at start ``i``, placed as walk.py places them (seed 0): kind -> (box, why it does not count or '')."""
     from scan import other_box
 
     since, ref = 30, xy(clean[i])
@@ -387,7 +387,7 @@ def picture(args) -> None:
 
 
 def sheet(args) -> None:
-    """Needs no run: at the frame the box appears in the walk without it, the view without a box and with each kind, placed as blind_steer.py places them."""
+    """Needs no run: at the frame the box appears in the walk without it, the view without a box and with each kind, placed as walk.py places them."""
     from PIL import Image, ImageDraw
 
     from scan import Scan

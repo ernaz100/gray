@@ -3,9 +3,9 @@
 #
 #   jobs/submit.sh <cluster|fastest|ask> <hours> <module> <run name> [arguments of the training script]
 #
-#   jobs/submit.sh fastest 4 motion ee-motion-v1 --ee4d @data/ee4d
-#   jobs/submit.sh ask     4 motion ee-motion-v1 --ee4d @data/ee4d     # only says when each cluster would start it
-#   jobs/submit.sh viper   4 head   ee-head-v1   --ee4d @data/ee4d
+#   jobs/submit.sh fastest 9 steer  steerv1-new  --patches @data/grids
+#   jobs/submit.sh ask     9 steer  steerv1-new  --patches @data/grids     # only says when each cluster would start it
+#   jobs/submit.sh viper   9 steer  steerv1-new  --patches @data/grids
 #
 # The training runs as <hours> jobs of 1 h that resume one another (jobs/run.sbatch). "@data" stands for the cluster's
 # data folder, so the same command works everywhere. A cluster is asked only if it is connected (hpc status), has the

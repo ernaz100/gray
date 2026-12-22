@@ -6,8 +6,7 @@
 Nymeria's narration describes a recording in consecutive pieces of 5 s, one sentence each. A
 moment is one such piece: "now" is the frame where the sentence begins, the text is that one
 sentence, and the head path to predict is the 5 s it describes. The model is given the 2 s
-before now. This differs from the 8 s windows of gray/joint.py, whose text is every sentence
-overlapping the window, wherever "now" happens to fall in it.
+before now.
 
     past     HISTORY = 30 frames up to and including now (2 s)
     future   FUTURE = 75 frames after now (5 s)
@@ -22,10 +21,10 @@ The list (moments.npz) has one row per sentence that has enough frames around it
     destination          the places it says the person goes to (gray.census.destinations), joined by "; "
     has_map, floor       a room map exists (gray/layout.py); share of the future path over annotated floor
     wall                 share of the future path inside a wall of the map (a check: should be 0)
-    held                 the recording's location is held out (the same locations as in gray.features.split)
+    held                 the recording's location is held out (the same locations as in gray.common.split)
     subset               the navigation subset: indoor, every going moment and 12 % of the others
 
-``Moments`` is the dataset on top of the list, the tracks (gray/tracks.py), the image features
+``Moments`` is the base of the dataset on top of the list, the tracks (gray/tracks.py), the image features
 (gray/pinhole.py) and the cache's text features.
 """
 
@@ -42,20 +41,17 @@ import torch
 from torch.utils.data import Dataset
 
 from gray.census import WALK, destinations
-from gray.features import CACHE
+from gray.common import CACHE
 from gray.layout import Layout
 from gray.tracks import to_world
 
 HISTORY, FUTURE = 30, 75
-DEPTH_SCALE = 0.42  # measured / estimated depth, the mean over the held-out recordings (gray/cloud.py)
 EARLY, LATE = 5, 15  # in training now is moved by up to 5 frames before and 15 after the start of the sentence
 OUT = Path("/ptmp/enazaren/gray/moments")
-# for gray/vjepa.py clips (frames now - 30, now - 28, ..., now in 8 slices of two): past frame j (now - 29 + j) lies in slice (j + 1) // 4
-SLICE_OF_PAST = np.minimum((np.arange(HISTORY) + 1) // 4, 7)
 
 
 def held_locations(cache: Path, holdout: float = 0.15) -> set[str]:
-    """The locations held out for evaluation: every k-th by name, as in gray.features.split."""
+    """The locations held out for evaluation: every k-th by name, as in gray.common.split."""
     locations = sorted({m["location"] for m in json.loads((cache / "index.json").read_text())["sequences"]})
     every = max(2, round(1 / holdout))
     return set(locations[every - 1 :: every])
@@ -124,158 +120,34 @@ def build(args) -> None:
 
 
 class Moments(Dataset):
-    """Moments of the navigation subset, for training (``held`` False) or evaluation (True).
+    """The moments of the navigation subset, for training (``held`` False) or evaluation (True): which rows of the list, and the
+    folders their inputs are read from. gray/steer.py's ``Clips`` makes the items.
 
-    An item holds the poses of the 30 frames up to now and the 75 after it in the track's ground
-    frame (105, 9), the image feature of the 30 past frames (30, 384), the text features of the
-    sentence, and its row in the list. ``jitter`` moves now by -5 to +15 frames at random.
-    ``patches``: a folder of gray/patches.py; the item then has the image grid of the frame at now.
-    ``images`` may be a folder of gray/vjepa.py (it has slices.npy): the 30 past image features are then the V-JEPA time
-    slice each frame falls in, from the one clip of the 2 s up to now (pass the same folder as ``patches`` for its grid).
-    With such ``images`` and another folder as ``patches`` (a DINOv3 grid) the item also has "clip_grid" (49, 1024), the clip's own grid.
-    ``everything``: all moments of the split, not only the navigation subset. ``wide``: with jitter, now is moved by up to this
-    many frames either way instead of -5 to +15 (37 covers a whole sentence, so any frame of a narrated recording can be now).
-    ``future``: the item also has "target" (75, 384), the image feature of the 75 frames after now (for gray/compare.py).
-    ``body``: a folder of gray/body.py; the item then has "body" (105, 36): the pose latent (32) and the root path (pelvis x and z,
-    sine and cosine of the root yaw) of the same frames in the track's ground frame, and "body_known": whether all of it exists.
-    ``revisits``: a folder of gray/revisits.py. Each frame of "target" and "grid_target" is then, with probability
-    ``revisit_share`` and where one exists, taken from a revisit of that frame: the same place seen again later in the recording.
-    ``future_grid``: the item also has "grid_target" (15, 49, 384), the image grid of every fifth frame after now (needs ``patches``).
-    ``depth``: a folder of gray/depth.py; the item then has, for the frame at now, "depth" (49,): the estimated depth in metres
-    of each cell of the 7 x 7 image grid, and "rays" (16,): how far the nearest thing at body height is in 16 directions as read
-    off that depth with the camera's tilt and height (5 m where the depth shows nothing; directions outside the view are 5 m).
-    Both are scaled by 0.42, the mean factor between this depth and Aria's measured points (gray/cloud.py).
-    ``ground``: a folder of gray/ground.py; the item then has "free" (32,): how far the way is free from the camera at now
-    along 16 directions (0 is where it looks, counted to the left), first as far as people are known to have walked, then up
-    to the first blocked cell, in metres up to 5; nan where the location has no such map or the head is on a storey without one.
-    ``text``: "tokens" gives CLIP's output per word piece (up to 77, 768); "sentence" gives CLIP's one vector per sentence as a
-    single token (1, 768), the cache's text_sentence.npy; "t5" gives the T5 encoder's output per word piece (768, nothing cut)
-    from the folder ``t5`` of gray/t5.py.
+    ``jitter`` moves the start by -5 to +15 frames at random. ``patches``: a folder of gray/patches.py (image grids). ``body``: a
+    folder of gray/body.py. ``only``: a further choice of rows. ``everything``: all moments of the split, not only the navigation
+    subset. ``text``: "tokens" gives CLIP's output per word piece (up to 77, 768); "sentence" one CLIP vector per sentence; "t5"
+    the T5 encoder's output per word piece, from the folder ``t5`` (both tried and parked, archive/README.md).
     """
 
     def __init__(self, listing: Path, tracks: Path, images: Path, cache: Path = CACHE, held: bool = False, jitter: bool = False,
-                 patches: Path | None = None, only: np.ndarray | None = None, ground: Path | None = None, depth: Path | None = None, future: bool = False, everything: bool = False, wide: int | None = None,
-                 future_grid: bool = False, revisits: Path | None = None, revisit_share: float = 0.5, body: Path | None = None,
+                 patches: Path | None = None, only: np.ndarray | None = None, everything: bool = False, body: Path | None = None,
                  text: str = "tokens", t5: Path | None = None) -> None:
         self.table = dict(np.load(listing))
         keep = (self.table["subset"] | everything) & (self.table["held"] == held)
-        self.wide = wide
         self.rows = np.flatnonzero(keep if only is None else keep & only)
-        self.tracks, self.images, self.cache, self.jitter, self.patches, self.ground = tracks, images, cache, jitter, patches, ground
-        self.depth, self.future, self.future_grid = depth, future, future_grid
-        self.revisits, self.revisit_share, self.body = revisits, revisit_share, body
+        self.tracks, self.images, self.cache, self.jitter, self.patches, self.body = tracks, images, cache, jitter, patches, body
         if text not in ("tokens", "sentence", "t5"):
             raise ValueError(f"text is 'tokens', 'sentence' or 't5', not {text!r}")
         if text == "t5" and t5 is None:
-            raise ValueError("text 't5' needs the folder of gray/t5.py")
+            raise ValueError("text 't5' needs a folder of T5 features")
         self.text, self.t5 = text, t5
         self._open: dict[str, dict] = {}
-        self._grounds: dict[str, object] = {}
-        if ground is not None:
-            self.location = {m["sequence_id"]: m["location"] for m in json.loads((cache / "index.json").read_text())["sequences"]}
 
     def __len__(self) -> int:
         return len(self.rows)
 
     def __getitem__(self, index: int) -> dict[str, torch.Tensor]:
         return self.item(index)
-
-    def item(self, index: int, shift: int = 0) -> dict[str, torch.Tensor]:
-        """The moment; with ``shift`` the same with now moved by that many frames (the caller sees to it that the track reaches that far)."""
-        row = int(self.rows[index])
-        name, sentence, now = str(self.table["sequence"][row]), int(self.table["sentence"][row]), int(self.table["now"][row])
-        if name not in self._open:
-            folder = self.cache / name
-            track = np.load(self.tracks / f"{name}.npz")
-            clips = (self.images / name / "slices.npy").exists()  # gray/vjepa.py: one clip per now, not one vector per frame
-            self._open[name] = {"pose": track["pose"], "floor": track["floor"], "valid": track["valid"],
-                                "image": np.load(self.images / name / ("slices.npy" if clips else "dino.npy"), mmap_mode="r"),
-                                "text": np.load((self.t5 / name if self.text == "t5" else folder) / ("text_sentence.npy" if self.text == "sentence" else "text_tokens.npy"), mmap_mode="r"),
-                                "length": np.load((self.t5 / name if self.text == "t5" else folder) / "text_lengths.npy")}
-            if clips:
-                self._open[name]["clip_rows"] = np.load(self.images / name / "rows.npy")
-                if self.patches is not None and self.patches != self.images:  # the grid is another encoder's: the clip's own grid is given as well
-                    self._open[name]["clip_grid"] = np.load(self.images / name / "patches.npy", mmap_mode="r")
-            if self.revisits is not None:
-                self._open[name]["again"] = np.load(self.revisits / f"{name}.npy")
-            if self.body is not None:
-                self._open[name]["body"] = dict(np.load(self.body / f"{name}.npz"))
-            if self.depth is not None:
-                self._open[name]["depth"] = np.load(self.depth / name / "depth.npy", mmap_mode="r")
-            if self.patches is not None:
-                self._open[name]["rows"] = np.load(self.patches / name / "rows.npy")
-                self._open[name]["grid"] = np.load(self.patches / name / "patches.npy", mmap_mode="r")
-        a = self._open[name]
-        if self.jitter and self.wide is None:
-            now += int(torch.randint(-EARLY, LATE + 1, (1,)))
-        elif self.jitter:
-            moved = now + int(torch.randint(-self.wide, self.wide + 1, (1,)))
-            if moved - HISTORY + 1 >= 0 and moved + FUTURE < len(a["pose"]) and a["valid"][moved - HISTORY + 1 : moved + FUTURE + 1].all():
-                now = moved
-        now += shift
-        tensor = lambda values: torch.from_numpy(np.array(values, dtype=np.float32))  # noqa: E731
-        if "clip_rows" in a:  # the V-JEPA time slice each past frame falls in (8 slices of the 2 s, oldest first)
-            at = int(a["clip_rows"][now])
-            if at < 0:
-                raise KeyError(f"{name}, frame {now}: no V-JEPA clip in {self.images}")
-            if self.future:
-                raise ValueError("V-JEPA clips (gray/vjepa.py) have no per-frame features of the future")
-            past_image = a["image"][at][SLICE_OF_PAST]
-        else:
-            past_image = a["image"][now - HISTORY + 1 : now + 1]
-        out = {"pose": tensor(a["pose"][now - HISTORY + 1 : now + FUTURE + 1]), "image": tensor(past_image),
-               "text": tensor(a["text"][sentence][None] if self.text == "sentence" else a["text"][sentence, : a["length"][sentence]]), "row": torch.tensor(row), "now": torch.tensor(now)}
-        if "clip_grid" in a:
-            out["clip_grid"] = tensor(a["clip_grid"][int(a["clip_rows"][now])])
-        if self.patches is not None:
-            at = int(a["rows"][now])
-            if at < 0:
-                raise KeyError(f"{name}, frame {now}: no image grid in {self.patches}")
-            out["patches"] = tensor(a["grid"][at])
-            if self.future_grid:
-                out["grid_target"] = tensor(np.stack([a["grid"][int(a["rows"][f])] for f in self.maybe_again(a, np.arange(now + 5, now + FUTURE + 1, 5))]))
-        if self.future:
-            out["target"] = tensor(np.stack([a["image"][int(f)] for f in self.maybe_again(a, np.arange(now + 1, now + FUTURE + 1))]) if self.revisits is not None
-                                   else a["image"][now + 1 : now + FUTURE + 1])
-        out["foreign"], out["history_max"] = torch.tensor(False), torch.tensor(HISTORY)  # see gray/hml.py: samples without images or a real camera
-        if self.body is not None:
-            b, span = a["body"], slice(now - HISTORY + 1, now + FUTURE + 1)
-            out["body"] = tensor(np.concatenate([b["latent"][span], b["pelvis"][span][:, [0, 2]], np.sin(b["yaw"][span])[:, None], np.cos(b["yaw"][span])[:, None]], axis=1))
-            out["body_known"] = torch.tensor(bool(b["valid"][span].all()) and bool(a["valid"][span].all()) and len(b["latent"][span]) == HISTORY + FUTURE)
-        if self.depth is not None:
-            from gray.probe import from_depth
-
-            metres = tensor(a["depth"][now])[None] * DEPTH_SCALE  # (1, 28, 28)
-            tilt = torch.from_numpy(np.concatenate([a["pose"][now, 6:9], a["pose"][now, 1:2]]).astype(np.float32))[None]
-            out["depth"] = torch.nn.functional.avg_pool2d(metres[None], 4).flatten()
-            out["rays"] = from_depth(metres, tilt)[0]
-        if self.ground is not None:
-            out["free"] = tensor(self.free(name, a["pose"][now], float(a["floor"][now])))
-        return out
-
-    def maybe_again(self, a: dict, wanted: np.ndarray) -> np.ndarray:
-        """The frames to read for the wanted ones: some replaced by a revisit of themselves."""
-        if self.revisits is None:
-            return wanted
-        again = a["again"][wanted]
-        swap = (again >= 0) & (torch.rand(len(wanted)).numpy() < self.revisit_share)
-        return np.where(swap, again, wanted)
-
-    def free(self, name: str, pose: np.ndarray, floor: float) -> np.ndarray:
-        """Walkable and blocked distances (32,) from the camera pose of one frame; nan without a map."""
-        from gray import frames
-        from gray.ground import Ground
-
-        where = self.location.get(name)
-        if where not in self._grounds:
-            path = self.ground / f"{where}.npz"
-            self._grounds[where] = Ground(path) if path.exists() else None
-        ground = self._grounds[where]
-        if ground is None or name not in set(ground.data["recordings"].tolist()):
-            return np.full(32, np.nan, dtype=np.float32)
-        yaw = float(frames.heading(torch.from_numpy(pose[None, 3:])))
-        both = ground.distances(to_world(pose[None, :3].astype(np.float64), floor), np.array([np.arctan2(-np.cos(yaw), -np.sin(yaw))]))
-        return np.concatenate([both["walkable"][0], both["blocked"][0]]).astype(np.float32)
 
 
 def collate(items: list[dict[str, torch.Tensor]]) -> dict[str, torch.Tensor]:

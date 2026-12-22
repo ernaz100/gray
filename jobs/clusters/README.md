@@ -5,9 +5,9 @@ interpreter, the options a GPU job needs, the partitions to try, and settings fo
 `jobs/submit.sh` (run on the workstation) reads them, so a training is submitted with the same
 command anywhere:
 
-    jobs/submit.sh ask     4 motion ee-motion-v1 --ee4d @data/ee4d     # when would each cluster start it?
-    jobs/submit.sh fastest 4 motion ee-motion-v1 --ee4d @data/ee4d     # submit where it starts soonest
-    jobs/submit.sh viper   4 motion ee-motion-v1 --ee4d @data/ee4d
+    jobs/submit.sh ask     9 steer steerv1-new --patches @data/grids     # when would each cluster start it?
+    jobs/submit.sh fastest 9 steer steerv1-new --patches @data/grids     # submit where it starts soonest
+    jobs/submit.sh viper   9 steer steerv1-new --patches @data/grids
 
 `@data` is replaced by the cluster's data folder. Trainings run as chains of 1-hour jobs that
 resume one another; the run folder is `<data>/runs/<run name>` on the cluster that ran it.

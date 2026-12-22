@@ -1,27 +1,23 @@
-# Replica: views for the gap check, and the closed loop
+# The closed loop: walking through Replica apartments
 
-The planner (`gray/head.py`) put into the Replica scans (Straub et al. 2019; research licence, non-commercial): does it read
-rooms it was never trained on from rendered pictures, and does it get to a named object when its own steps decide what it
-sees next. Everything runs on the workstation; nothing here needs a cluster. Results are in `DESIGN.md`.
+A model is put somewhere in a scanned apartment and told "C walks towards the <object>.". It sees the rendered view, plans,
+walks the first second of the plan, and looks again. Runs on the workstation; the renderer needs a display.
 
-## What is where
+| File | Does |
+|---|---|
+| `walk.py` | **the loop**; `--run` which model, `--every` frames walked per plan, `--seen` frames of history, `--choose 8 --by critic` |
+| `critic.py` | the critic (a first experiment): `starts`, `collect`, `nymeria`, `train`, `score` |
+| `agent_score.py` | scores walk files: arrives, goes into something; for objects ahead and behind |
+| `scene.py` | an apartment's map and objects, and the 216 starts; `starts.py` draws their first views |
+| `view_tests.py`, `free_probe.py` | what steerv2's expected view is good for (finding 2) |
+| `scan.py`, `scan_score.py`, `box_kind.py` | harder conditions: a poorer scan, a box or a wardrobe in the way |
+| `chooser.py` | a sentence chosen every 2 s by something above the model |
+| `penetration.py` | how much of the body is inside the scene |
+| `walk_film.py`, `critic_film.py`, `walk_render.py` | videos |
+| `walk_score.py`, `prompt_score.py`, `paths.py` | shared: the collision rule, the measures, where the data is |
+| `real_poses.py`, `render_set.py`, `export_scenes.py`, `flat_server.py`, `render_poses.cpp` | set-up, once per scan; all but the first and the last run in the Habitat environment |
 
-| File | Runs in | Does |
-|---|---|---|
-| `paths.py` | | where data and tools are (`GRAY_LOCAL`) |
-| `real_poses.py` | torch env | head poses of held-out Nymeria moments at now (height, pitch, roll), reused as camera poses |
-| `export_scenes.py` | Habitat env | per scene: walkable floor (Habitat's navigation mesh), blocked cells (geometry 0.3 to 1.5 m above the floor), labelled objects |
-| `render_set.py` | Habitat env | 60 views per scene from those poses, drawn by Habitat (vertex colours only), and the true blocked distance in 16 directions |
-| `render_poses.cpp` | | Replica's own renderer (full HDR textures, mirrors) driven by camera poses: a file of poses, or one at a time on stdin |
-| `render_full.py` | Habitat env | the views of `render_set.py` again with `render_poses` |
-| `gap.py` | torch env | the planner's free-distance guess on those views against real Nymeria frames |
-| `loop.py` | torch env | the closed loop: render, plan 5 s, walk 1 s, again; "C walks towards the <object>." |
-| `baselines.py` | torch env | the same episodes walked blind: straight, a random wanderer, the shortest way |
-| `loop.py --compare <run> --pivot surprise\|bump\|random` | torch env | the comparator in the loop: surprise per second, and another plan after a trigger |
-| `film.py` | Habitat env | kept episodes as videos: the camera's view next to the map |
-| `viewer.py`, `viewer.html` | torch env | the loop to prompt by hand: a page with the scan, the generated body in it and the camera's view; `env/bin/python viewer.py`, then http://127.0.0.1:8772/ |
-
-Order: `real_poses`, `export_scenes`, then either `render_set`, `render_full`, `gap` (the gap check) or `loop`, `film`.
+`walk.py` has many switches, one per question that was asked; the first ten or so are the ones that matter.
 
 ## Setting up (done once on the workstation, 30 Nov 2026)
 
@@ -41,5 +37,5 @@ Order: `real_poses`, `export_scenes`, then either `render_set`, `render_full`, `
 - Replica is z-up. The tracks' frame (x, height, z) maps to the scan's (x, -z, height + floor).
 - The Aria camera's axes in a head pose are x down, y left, z forward (so the picture's right is -y, its down is x).
 - Habitat keeps the navigation mesh y-up but draws the scan as stored; `render_set.py` places the camera in the scan's frame.
-- The planner was trained on pictures with a mean brightness of 78 (of 255). Replica's renderer at its default exposure gives
-  157; each picture is scaled to 78, as a camera's exposure would do. The gap check does not depend on it (0.76 to 0.77 m at three exposures).
+- The models were trained on pictures with a mean brightness of 78 (of 255). Replica's renderer at its default exposure gives
+  157; each picture is scaled to 78, as a camera's exposure would do.

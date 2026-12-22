@@ -2,7 +2,7 @@
 
     python tests/smoke_steer.py
 
-The made-up world of tests/smoke_head.py (after a "go" sentence the head walks straight ahead for the 5 s, after a "stay"
+The made-up world (``make``; after a "go" sentence the head walks straight ahead for the 5 s, after a "stay"
 sentence it stands; only the text tells which), with a body whose pelvis is 0.3 m behind the camera. Checked after a short
 training: on the moments that go, the head path generated from one frame is far closer to the recorded one than staying;
 with every frame seen the pelvis is far closer than "straight under the camera" (30 cm). The run is stopped half way and resumed.
@@ -18,7 +18,43 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tests.smoke_head import make  # noqa: E402
+from gray.moments import FUTURE  # noqa: E402
+
+
+def make(folder: Path, recordings: int = 40, sentences: int = 14) -> dict[str, Path]:
+    rng = np.random.default_rng(0)
+    paths = {name: folder / name for name in ("tracks", "images", "cache")}
+    rows = {key: [] for key in ("sequence", "sentence", "now", "reach", "going", "held")}
+    word = rng.choice([-1.0, 1.0], size=768)  # "go" is this pattern, "stay" its negative
+    view = rng.normal(size=384)  # every frame looks the same, so the images cannot be used to tell moments apart
+    for r in range(recordings):
+        name = f"recording{r}"
+        yaw = rng.uniform(0, 2 * np.pi)
+        ahead, right = np.array([-np.sin(yaw), 0.0, np.cos(yaw)]), np.array([np.cos(yaw), 0.0, np.sin(yaw)])
+        axes = np.stack([np.cross(right, ahead), right, ahead], axis=1)  # camera axes in columns
+        goes = rng.random(sentences) < 0.5
+        count = 60 + sentences * FUTURE + 40
+        position = np.zeros((count, 3))
+        position[:, 1] = 1.6
+        for s in range(sentences):
+            begin = 60 + s * FUTURE
+            if goes[s]:
+                position[begin + 1 :] += ahead / 15 * np.minimum(np.arange(1, count - begin), FUTURE)[:, None]
+            for key, value in (("sequence", name), ("sentence", s), ("now", begin), ("reach", 5.0 * goes[s]), ("going", goes[s]), ("held", r % 4 == 0)):
+                rows[key].append(value)
+        pose = np.concatenate([position, np.tile(np.concatenate([axes[0], axes[1]]), (count, 1))], axis=1).astype(np.float32)
+        for path in paths.values():
+            (path / name).mkdir(parents=True, exist_ok=True)
+        np.savez(paths["tracks"] / f"{name}.npz", pose=pose, floor=np.zeros(count, np.float32), valid=np.ones(count, bool),
+                 sentences=np.array([[60 + s * FUTURE, 60 + (s + 1) * FUTURE] for s in range(sentences)], dtype=np.int32))
+        np.save(paths["images"] / name / "dino.npy", (view + 0.01 * rng.normal(size=(count, 384))).astype(np.float16))
+        tokens = rng.normal(size=(sentences, 77, 768)) * 0.1 + np.where(goes, 1.0, -1.0)[:, None, None] * word
+        np.save(paths["cache"] / name / "text_tokens.npy", tokens.astype(np.float16))
+        np.save(paths["cache"] / name / "text_lengths.npy", rng.integers(4, 12, size=sentences).astype(np.int16))
+    total = len(rows["now"])
+    np.savez(folder / "moments.npz", **{key: np.array(value) for key, value in rows.items()}, subset=np.ones(total, bool), walk=np.array(rows["going"]),
+             destination=np.array([""] * total), has_map=np.zeros(total, bool), floor=np.full(total, np.nan), wall=np.full(total, np.nan))
+    return paths
 
 
 def main() -> None:

@@ -20,7 +20,7 @@ import torch
 from torch.utils.data import DataLoader, Subset
 
 from gray import steer, steer2
-from gray.joint import to_device
+from gray.common import to_device
 
 EDGES = (0, 15, 30, 45, 75)
 

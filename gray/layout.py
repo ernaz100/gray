@@ -50,7 +50,7 @@ from pathlib import Path
 
 import numpy as np
 
-from gray.features import CACHE
+from gray.common import CACHE
 from gray.rectify import SEQUENCES, rotation
 
 OUT = Path("/ptmp/enazaren/gray/layout")

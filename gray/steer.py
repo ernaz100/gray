@@ -16,7 +16,7 @@ last seen frame. The body is never given: a robot's own past body is left for a 
 One transformer reads one token per frame, the text tokens and the 49 grid tokens. A frame token is the sum of its head
 pose (9), its body (36: the pose latent and the root path), the noise level of each, its image or a learned "no image", and its
 time since the first frame. The model predicts the clean head pose and the clean body of every frame (flow matching with a
-clean-value target, as gray/head.py; level 1 is clean, 0 is pure noise).
+clean-value target; level 1 is clean, 0 is pure noise).
 
 A training sample trains one part, so that the head path can never be read off a body that is cleaner than it:
 
@@ -58,8 +58,7 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from gray import frames
-from gray.features import CACHE, RATE, time_embedding
-from gray.joint import level_embedding, to_device
+from gray.common import CACHE, RATE, level_embedding, time_embedding, to_device
 from gray.moments import EARLY, LATE, Moments, collate
 
 FRAMES = 75
@@ -80,7 +79,7 @@ class Clips(Moments):
         super().__init__(*args, **keywords)
         self.seen, self.vjepa = seen, vjepa
         if (self.patches is None and vjepa is None) or self.body is None:
-            raise ValueError("steerv1 needs the image grids (gray/patches.py, or gray/vjepa_seen.py) and the body tracks (gray/body.py)")
+            raise ValueError("steerv1 needs the image grids (gray/patches.py, or V-JEPA grids) and the body tracks (gray/body.py)")
 
     def item(self, index: int, shift: int = 0) -> dict[str, torch.Tensor]:
         row = int(self.rows[index])
@@ -98,7 +97,7 @@ class Clips(Moments):
             self._open[name] = {"pose": track["pose"], "valid": track["valid"], "image": np.load(self.images / name / "dino.npy", mmap_mode="r"),
                                 "text": np.load(text / ("text_sentence.npy" if self.text == "sentence" else "text_tokens.npy"), mmap_mode="r"),
                                 "length": np.load(text / "text_lengths.npy"), "body": dict(np.load(self.body / f"{name}.npz"))}
-            if self.vjepa is not None:  # per moment a grid for each number of seen frames (gray/vjepa_seen.py)
+            if self.vjepa is not None:  # per moment a grid for each number of seen frames (V-JEPA grids)
                 self._open[name] |= {"nows": np.load(self.vjepa / name / "nows.npy"), "grid": np.load(self.vjepa / name / "grids.npy", mmap_mode="r")}
             else:
                 self._open[name] |= {"rows": np.load(self.patches / name / "rows.npy"), "grid": np.load(self.patches / name / "patches.npy", mmap_mode="r")}
@@ -384,11 +383,11 @@ def main() -> None:
     parser.add_argument("--images", type=Path, default=Path("/ptmp/enazaren/gray/pinhole"))
     parser.add_argument("--body", type=Path, default=Path("/ptmp/enazaren/gray/body"))
     parser.add_argument("--patches", type=Path, default=None, help="folder of gray/patches.py --all: the image grid of every frame")
-    parser.add_argument("--vjepa", type=Path, default=None, help="folder of gray/vjepa_seen.py: steerv1-vjepa, whose only picture input is the V-JEPA 2 grid "
+    parser.add_argument("--vjepa", type=Path, default=None, help="folder of V-JEPA grids: steerv1-vjepa, whose only picture input is the V-JEPA 2 grid "
                         "of the clip of the seen frames (no DINOv3; the starts are not shifted)")
     parser.add_argument("--fixed-starts", action="store_true", help="do not shift the start of a training window by -5 to +15 frames (the control for --vjepa)")
     parser.add_argument("--text", choices=("tokens", "sentence", "t5"), default="tokens", help="the sentence as CLIP's output per word piece, as CLIP's one sentence vector, or as T5's output per word piece (needs --t5)")
-    parser.add_argument("--t5", type=Path, default=None, help="folder of gray/t5.py, for --text t5")
+    parser.add_argument("--t5", type=Path, default=None, help="folder of T5 features, for --text t5")
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--save-dir", type=Path)
     parser.add_argument("--resume", action="store_true")

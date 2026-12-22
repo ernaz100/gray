@@ -23,7 +23,7 @@ from torch import nn
 from torch.utils.data import DataLoader, Subset
 
 from gray import steer, steer2
-from gray.joint import to_device
+from gray.common import to_device
 from gray.moments import collate
 
 

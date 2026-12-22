@@ -1,12 +1,12 @@
 """The plan critic at work, as a video in a Replica scan: every second 8 plans are sampled, one is walked (torch env, Blender, ffmpeg).
 
-    env/bin/python blind_steer.py --out runs/critic_film --run steerv2-expect80 --every 15 --seen 30 --choose 8 --by first     --plans 178 212
-    env/bin/python blind_steer.py --out runs/critic_film --run steerv2-expect80 --every 15 --seen 30 --choose 8 --by criticmap --plans 178 212
+    env/bin/python walk.py --out runs/critic_film --run steerv2-expect80 --every 15 --seen 30 --choose 8 --by first     --plans 178 212
+    env/bin/python walk.py --out runs/critic_film --run steerv2-expect80 --every 15 --seen 30 --choose 8 --by criticmap --plans 178 212
     env/bin/python critic_film.py --out runs/critic_film --walks runs/blind --starts 178 212 [--keep]
 
 Two walks from the same start side by side: left the first plan sampled is walked each second, right the plan the critic picks
 (critic.py; it sees the plans and the view, never the map). In each half: the scan from above with the body (red while it is in
-something, blind_score.py's rule) and the 8 sampled plans of the newest look on the floor, coloured by how many of their frames
+something, walk_score.py's rule) and the 8 sampled plans of the newest look on the floor, coloured by how many of their frames
 the critic predicts a head cannot be at, the walked one thick; the camera's view with the same paths; and the critic's
 prediction for each of the 8 as a bar. The walks are the stored ones of --walks (the --plans runs reproduce their paths and add
 every sampled plan); <out>/videos/critic-<start>.mp4.
@@ -23,10 +23,10 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-from blind_render import RATE, WALKED, font, from_above, path_on
-from blind_score import DEEP, to_scan_track
-from blind_starts import SIZE, Wide
-from loop import VIEW, Scene, camera_of
+from walk_render import RATE, WALKED, font, from_above, path_on
+from walk_score import DEEP, to_scan_track
+from starts import SIZE, Wide
+from scene import VIEW, Scene, camera_of
 from paths import LOCAL as L
 
 D = L / "data"

@@ -2,7 +2,7 @@
 # Submit a training as a chain of 1-hour jobs that resume one another (run on the login node).
 #
 #   jobs/chain_train.sh <count> <job file> <run name> [arguments of the training script]
-#   jobs/chain_train.sh 4 jobs/motion.sbatch motion-v2 --patches /ptmp/enazaren/gray/grids
+#   jobs/chain_train.sh 9 jobs/steer.sbatch steerv1-new --patches /ptmp/enazaren/gray/grids
 #
 # Why: on Viper's GPU partition short jobs are fitted into gaps between long ones, and a job that asks for
 # 8 hours rarely fits one (24 Nov 2026: 97 of 274 running jobs had a 1-hour limit; ours with 8 hours waited over a

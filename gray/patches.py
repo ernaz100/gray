@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from gray.features import CACHE
+from gray.common import CACHE
 from gray.pinhole import FINE, IMAGE, STEER, VIEW, frames_of
 from gray.rectify import SEQUENCES, calibration, lookup, mounting, rectify
 

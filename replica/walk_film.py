@@ -7,12 +7,12 @@
     # the office scan (office/): one walk, with what the recorded person did from the same spot
     env/bin/python walk_film.py --out runs/office --starts 3 40 --name office --flat --person \
         --mesh <data>/ireplica/hab/1M.ply --panel "Our model, a new plan every second;steer_every15_seen30.npz"
-    # a thing put in the way (blind_steer.py --box): the same start without it and with it
+    # a thing put in the way (walk.py --box): the same start without it and with it
     env/bin/python walk_film.py --out runs/boxkind --starts 12 40 --name wardrobe --panel "Nothing in the way;steer_every15_seen30.npz" \
         --panel "A wardrobe appears after 2 s;steer_every15_seen30_box1.5at30_size0.6x1x2.npz;;steer_every15_seen30_box1.5at30_size0.6x1x2_boxes.npz"
 
 Per start one MP4, <out>/videos/<name>-<start>.mp4, one half per --panel (title;walk file;choices;boxes). In a half: the scan
-from above with the ceiling cut away and the body walking (red while it is in something, blind_score.py's rule), the path
+from above with the ceiling cut away and the body walking (red while it is in something, walk_score.py's rule), the path
 walked so far in the colour of the sentence that was in force, the named thing's box in green and, with --person, the
 recorded person's path in orange; the camera's view; the sentence in force, the distance to the named thing and, with
 choices, a time line of them. With a boxes file the box stands in the scan and in the camera's view from its frame on, and
@@ -30,10 +30,10 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-from blind_render import RATE, font, from_above, path_on
-from blind_score import DEEP, to_scan_track
-from blind_starts import SIZE
-from loop import VIEW, Scene, camera_of
+from walk_render import RATE, font, from_above, path_on
+from walk_score import DEEP, to_scan_track
+from starts import SIZE
+from scene import VIEW, Scene, camera_of
 from paths import LOCAL as L
 
 D = L / "data"
@@ -145,7 +145,7 @@ def main() -> None:
 
             renderer = Flat(name, lit=True)
         else:
-            from blind_starts import Wide
+            from starts import Wide
 
             renderer = Wide(name)
         for panel in panels:

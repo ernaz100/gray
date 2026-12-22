@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Score a head-path model of gray/head.py on held-out moments: are its paths possible, and do they follow the text?
+"""Score the head paths of steerv1 or steerv2 on held-out moments: are they possible, and do they follow the text?
 
-    python -m gray.score --run <runs>/head-v3
+    python -m gray.score --run <runs>/steerv1 --steps 4 --temperature 0.5     # as the planner draws
 
 For held-out moments of the navigation subset that have a room map, the model draws several
-paths for the 5 s after now, from 2 s of history and the sentence that begins at now. No path is
+paths for the 5 s of a sentence, from the first ``--seen`` frames (default 1) and the sentence. No path is
 compared with the recorded one for these measures:
 
     walls        the path touches a wall of the room map (gray/layout.py)
@@ -18,27 +18,22 @@ compared with the recorded one for these measures:
                  within 1 m of it after starting 1.5 m or further away: the path ends within 1 m of it
 
 Because a robot would plan again every second or so, the blocked measure is also given for the first second and the
-first two seconds of the path alone. And because several paths can be drawn, two ways of choosing among the 8 draws are
-scored: the best that could be done (a draw that goes through nothing, if there is one: needs the truth, so it is a
-ceiling and not a method), and, for models trained with --ground, the draw that best stays inside the free distances
-the model itself predicts.
+first two seconds of the path alone. And because several paths can be drawn, the best choice among
+the 8 draws is scored too (a draw that goes through nothing, if there is one: needs the truth, so it is a ceiling and
+not a method).
 
 Each is also computed for paths drawn with the sentence of another moment, for the recorded path,
 and for the recorded path turned by 90 degrees about its start. The distance to the recorded
 path (one draw, the best draw, standing still) is reported as well. Writes <run>/score.json.
 
-The same measures for the models of gray/joint.py, on 8 s windows, are in gray/navigate.py.
-
-A run of gray/steer.py (steerv1) is scored the same way: it is given the first ``--seen`` frames from the start of the
-sentence (default 1) and the path it makes for the rest of the 5 s is checked. ``--history`` gives a head model fewer
-frames than its 2 s, so ``--history 1`` is the same setting as steerv1 from one frame. ``--temperature`` and ``--steps``
-are the head path's starting noise and steps in both.
+``--temperature`` and ``--steps`` are the starting noise and the steps of sampling.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import resource
 from pathlib import Path
 
@@ -47,18 +42,35 @@ import torch
 from torch.utils.data import DataLoader, Subset
 
 from gray import frames
-from gray.census import WALK
+from gray.census import WALK, destinations
 from gray import steer
-from gray.head import NOW, free_guess, load, sample
-from gray.joint import to_device
+from gray.common import to_device
 from gray.ground import Ground
-from gray.layout import Layout
-from gray.moments import HISTORY, Moments, collate
-from gray.navigate import AWAY, GOES, NEAR, targets
+from gray.layout import CELL, Layout
+from gray.moments import collate
 from gray.tracks import to_world
 
 
+GOES = 1.0  # metres
+NEAR = 1.0  # metres from the named object at the end of the path
+AWAY = 1.5  # metres from it at the start, for the destination test
 MOVING = 0.5  # metres per second
+
+
+def targets(layout: Layout, window: int, text: str) -> np.ndarray | None:
+    """World positions (N, 2) of the cells of the objects the text says the person goes to, on the storey the window starts on."""
+    d = layout.data
+    words = [phrase.split()[-1] for phrase, room in destinations(text) if not room]
+    if not words:
+        return None
+    names = [set(re.findall("[a-z]+", str(n).lower())) | {str(c).lower()} for n, c in zip(d["furniture_name"], d["furniture_category"])]
+    numbers = [i + 1 for i, known in enumerate(names) if any(w in known or w.rstrip("s") in known for w in words)]
+    if not numbers:
+        return None
+    rows, cols = np.nonzero(np.isin(d["furniture"][int(d["level"][window])], numbers))
+    if len(rows) == 0:
+        return None
+    return d["origin"] + (np.stack([cols, rows], axis=1) + 0.5) * CELL
 
 
 def turned(points: np.ndarray, start: np.ndarray, degrees: float = 90.0) -> np.ndarray:
@@ -75,17 +87,13 @@ def main() -> None:
     parser.add_argument("--ground", type=Path, default=Path("/ptmp/enazaren/gray/ground"))
     parser.add_argument("--moments", type=int, default=3000)
     parser.add_argument("--draws", type=int, default=8)
-    parser.add_argument("--steps", type=int, default=None, help="sampling steps; default 20, or 1 for a run trained with --one-step")
+    parser.add_argument("--steps", type=int, default=20, help="sampling steps")
     parser.add_argument("--temperature", type=float, default=1.0, help="factor on the starting noise of sampling; other than 1 the result goes to a file of its own")
-    parser.add_argument("--guidance", type=float, default=1.0, help="weight of the text in sampling (gray.head.sample); other than 1 the result goes to score-guidance-<value>.json")
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--data", type=Path, default=None, help="read the run's inputs from this data folder (moments/, tracks/, pinhole/, grids/, cache/, body/) "
                         "instead of the paths the run was trained with, for a run trained on another machine")
-    parser.add_argument("--history", type=int, default=HISTORY, help="frames of history a head model is given (1 to 30); other than 30 the result goes to a file of its own")
-    parser.add_argument("--seen", type=int, default=1, help="for a run of gray/steer.py: the frames it is given, counted from the start of the sentence")
-    parser.add_argument("--recall", type=Path, default=None, help="recall.npz of gray/recall.py: the measures are also given by when the place the person goes to was last in view; "
-                        "the result goes to a file of its own (...-recall.json)")
+    parser.add_argument("--seen", type=int, default=1, help="the frames the model is given, counted from the start of the sentence")
     args = parser.parse_args()
 
     if torch.version.hip:
@@ -94,34 +102,20 @@ def main() -> None:
     resource.setrlimit(resource.RLIMIT_NOFILE, (hard, hard))
     device = "cuda" if torch.cuda.is_available() else "cpu"
     amp = device == "cuda"
-    unified = "model" in (saved := torch.load(args.run / "last.pt", map_location="cpu")) and any(k.startswith("body_in.") for k in saved["model"])  # gray/steer.py
-    del saved
-    if unified:
-        model, stats, config = steer.load(args.run, device)
-        mean = std = None
-    else:
-        model, mean, std, config = load(args.run, device)
-    if args.steps is None:
-        args.steps = 1 if config.get("one_step") else 20
+    model, stats, config = steer.load(args.run, device)
     if args.data is not None:
         there = {"moments": "moments/moments.npz", "tracks": "tracks", "images": "pinhole", "patches": "grids", "cache": "cache", "body": "body"}
         config = {**config, **{key: str(args.data / value) for key, value in there.items() if config.get(key) not in (None, "None")}}
     cache = Path(config["cache"])
     listing = dict(np.load(config["moments"]))
     t5 = Path(config["t5"]) if config.get("t5") not in (None, "None") else None
-    if unified:
-        data = steer.Clips(Path(config["moments"]), Path(config["tracks"]), Path(config["images"]), cache, held=True, patches=Path(config["patches"]),
-                           only=listing["has_map"], body=Path(config["body"]), text=config.get("text", "tokens"), t5=t5, seen=args.seen)
-        at, first = args.seen - 1, args.seen  # in a sample's poses: the frame the path starts from, and the first frame that is generated
-    else:
-        data = Moments(Path(config["moments"]), Path(config["tracks"]), Path(config["images"]), cache, held=True,
-                       patches=Path(config["patches"]) if config.get("patches") else None, only=listing["has_map"],
-                       depth=Path(config["depth"]) if config.get("depth") and config["depth"] != "None" else None, text=config.get("text", "tokens"), t5=t5)
-        at, first = NOW, HISTORY
+    data = steer.Clips(Path(config["moments"]), Path(config["tracks"]), Path(config["images"]), cache, held=True, patches=Path(config["patches"]),
+                       only=listing["has_map"], body=Path(config["body"]), text=config.get("text", "tokens"), t5=t5, seen=args.seen)
+    at, first = args.seen - 1, args.seen  # in a sample's poses: the frame the path starts from, and the first frame that is generated
     picked = np.random.default_rng(0).permutation(len(data))[: args.moments]
     loader = DataLoader(Subset(data, picked.tolist()), batch_size=args.batch_size, num_workers=args.workers, collate_fn=collate)
-    print(f"{len(picked):,d} held-out moments of the navigation subset with a room map, {args.draws} draws each, {args.seen if unified else args.history} frame(s) given, "
-          f"text guidance {args.guidance:g}, {args.steps} sampling step(s), noise times {args.temperature:g}", flush=True)
+    print(f"{len(picked):,d} held-out moments of the navigation subset with a room map, {args.draws} draws each, {args.seen} frame(s) given, "
+          f"{args.steps} sampling step(s), noise times {args.temperature:g}", flush=True)
 
     layouts: dict[str, Layout] = {}
     grounds: dict[str, Ground] = {}
@@ -146,10 +140,6 @@ def main() -> None:
         hit = g["blocked"] & moving
         return (float(f["wall"].any()), float(hit.any()), walked, float((~f["floor"] & ~f["unmapped"]).mean()), float(hit[:5].any()), float(hit[:10].any()))
 
-    last_seen = {}
-    if args.recall is not None:
-        found = np.load(args.recall)
-        last_seen = {int(r): (int(e), int(o)) for r, e, o in zip(found["row"], found["end_ago"], found["object_ago"])}
     generator = torch.Generator(device=device)
     rows = []
     for batch in loader:
@@ -161,21 +151,16 @@ def main() -> None:
             paths = []
             for draw in range(args.draws):
                 generator.manual_seed(1000 + draw)
-                if unified:
-                    head = steer.sample(model, batch, stats, args.steps, 1, args.temperature, 1.0, generator, amp, text)[0][:, first:, :3]  # anchored at the last seen frame
-                    here = batch["pose"][:, at]
-                    turn = frames.heading(here[:, 3:])
-                    c, s = torch.cos(turn)[:, None], torch.sin(turn)[:, None]
-                    paths.append(torch.stack([c * head[..., 0] - s * head[..., 2] + here[:, None, 0], head[..., 1], s * head[..., 0] + c * head[..., 2] + here[:, None, 2]], dim=-1))
-                else:
-                    paths.append(sample(model, batch, mean, std, args.steps, generator, amp, text, history=args.history, guidance=args.guidance, temperature=args.temperature))
+                head = steer.sample(model, batch, stats, args.steps, 1, args.temperature, 1.0, generator, amp, text)[0][:, first:, :3]  # anchored at the last seen frame
+                here = batch["pose"][:, at]
+                turn = frames.heading(here[:, 3:])
+                c, s = torch.cos(turn)[:, None], torch.sin(turn)[:, None]
+                paths.append(torch.stack([c * head[..., 0] - s * head[..., 2] + here[:, None, 0], head[..., 1], s * head[..., 0] + c * head[..., 2] + here[:, None, 2]], dim=-1))
             drawn[name] = torch.stack(paths).double().cpu().numpy()  # (K, B, 75, 3) ground frame
         pose = batch["pose"].double().cpu().numpy()
-        guess = free_guess(model, batch, mean, std, amp).cpu().numpy() if hasattr(model, "free_token") and args.history == HISTORY else None  # (B, 32)
-        yaw = frames.heading(batch["pose"][:, at, 3:]).double().cpu().numpy()
         for b in range(size):
             row, other = int(batch["row"][b]), int(batch["row"][(b - 1) % size])
-            name, now = str(listing["sequence"][row]), int(batch["now"][b]) + (at if unified else 0)  # the frame of the recording the path starts from
+            name, now = str(listing["sequence"][row]), int(batch["now"][b]) + at  # the frame of the recording the path starts from
             if name not in layouts:
                 layouts[name] = Layout(args.maps / f"{name}.npz")
                 floors[name] = np.load(Path(config["tracks"]) / f"{name}.npz")["floor"]
@@ -190,20 +175,10 @@ def main() -> None:
             item = {"going": bool(listing["going"][row]), "walk": bool(WALK.search(text)), "walk_other": bool(WALK.search(text_other)), "recorded_reach": reach(truth),
                     "recorded": check(layout, ground, truth[::3]), "turned": check(layout, ground, turned(truth[::3], start)),
                     "stay_cm": float(np.linalg.norm(truth[:, :2] - start[:2], axis=1).mean() * 100)}
-            item["ago"], item["object_ago"] = last_seen.get(row, (-2, -2))
             item["end_m"] = {key: np.linalg.norm(paths[:, -1, :2] - truth[-1, :2], axis=1).tolist() for key, paths in world.items()}  # how far each draw ends from where the person ends
             item["end_stay_m"] = float(np.linalg.norm(start[:2] - truth[-1, :2]))
             each = np.array([check(layout, ground, path[::3]) for path in world["real"]])  # (K, 6)
             item["best_draw"] = float(each[:, 1].min())  # 0 if some draw goes through nothing
-            if guess is not None:
-                # how far each draw leaves the free distances the model predicts (the walked ones), summed over its points
-                step = drawn["real"][:, b, ::3, :] - pose[b, at, :3]  # (K, P, 3) ground frame
-                forward = -np.sin(yaw[b]) * step[..., 0] + np.cos(yaw[b]) * step[..., 2]
-                left = np.cos(yaw[b]) * step[..., 0] + np.sin(yaw[b]) * step[..., 2]
-                ray = np.round(np.arctan2(left, forward) / (2 * np.pi / 16)).astype(int) % 16
-                outside = np.clip(np.hypot(forward, left) - guess[b, :16][ray], 0, None).sum(1)  # (K,)
-                item["chosen_draw"] = float(each[int(outside.argmin()), 1])
-                item["chosen_goes"] = float(reach(world["real"][int(outside.argmin())]) >= GOES)
             for key, paths in world.items():
                 item[key] = np.nanmean([check(layout, ground, path[::3]) for path in paths], axis=0).tolist()
                 item[key + "_reach"] = [reach(path) for path in paths]
@@ -238,9 +213,6 @@ def main() -> None:
         print("  moves through something blocked within the first " + "; ".join(
             f"{label}: recorded {v['recorded']:.1%}, turned {v['turned']:.1%}, generated {v['generated']:.1%}" for label, v in soon.items()))
         choice = {"any draw": float(np.mean([r["real"][1] for r in part])), "best of 8 (needs the truth)": float(np.mean([r["best_draw"] for r in part]))}
-        if "chosen_draw" in part[0]:
-            choice["the draw that fits the model's own free distances"] = float(np.mean([r["chosen_draw"] for r in part]))
-            choice["... and it gets 1 m or further"] = float(np.mean([r["chosen_goes"] for r in part]))
         print("  moves through something blocked, by how the draw is chosen: " + ", ".join(f"{k} {v:.1%}" for k, v in choice.items()))
         table["first seconds"], table["choice"] = soon, choice
         cm = {"one draw": float(np.mean([r["real_cm"][0] for r in part])), "best draw": float(np.mean([r["real_cm"][1] for r in part])),
@@ -273,42 +245,10 @@ def main() -> None:
               f"generated with other text {destination['other_within']:.1%}")
         print(f"  median distance to the object at the end: start {destination['start_m']:.2f} m, generated {destination['real_m']:.2f} m, with other text {destination['other_m']:.2f} m")
         result["destination"] = destination
-    if args.recall is not None:
-        bins = (("in view at now", 0, 0), ("not now, within the 2 s given", 1, HISTORY - 1), ("2 to 10 s before", HISTORY, 150), ("10 to 30 s before", 151, 450),
-                ("longer ago or never", 451, 10**9))
-        place = lambda ago, low, high: (low <= ago <= high) or (high == 10**9 and ago == -1)  # noqa: E731
-        print("\nby when the place the person is after 5 s was last in view (moments that go 1 m or further)")
-        print(f"  {'':32s} moments   ends within 1 m of it   with other text   median distance at the end   standing still   through something   one draw from the recorded path")
-        by_end = {}
-        for label, low, high in bins:
-            part = [r for r in rows if r["going"] and r["ago"] > -2 and place(r["ago"], low, high)]
-            if not part:
-                continue
-            by_end[label] = {"moments": len(part), "within": float(np.mean([np.mean(np.array(r["end_m"]["real"]) <= NEAR) for r in part])),
-                             "other_within": float(np.mean([np.mean(np.array(r["end_m"]["other"]) <= NEAR) for r in part])),
-                             "best_within": float(np.mean([min(r["end_m"]["real"]) <= NEAR for r in part])),
-                             "end_m": float(np.median([np.median(r["end_m"]["real"]) for r in part])), "stay_m": float(np.median([r["end_stay_m"] for r in part])),
-                             "blocked": float(np.mean([r["real"][1] for r in part])), "cm": float(np.mean([r["real_cm"][0] for r in part])),
-                             "recorded_blocked": float(np.mean([r["recorded"][1] for r in part]))}
-            v = by_end[label]
-            print(f"  {label:32s} {v['moments']:7,d} {v['within']:22.1%} {v['other_within']:17.1%} {v['end_m']:26.2f} m {v['stay_m']:14.2f} m {v['blocked']:19.1%} {v['cm']:32.1f} cm")
-        by_object = {}
-        print("  the named object (starts 1.5 m or further from it, ends within 1 m): paths ending within 1 m of it")
-        for label, low, high in (("in view at now or within the 2 s given", 0, HISTORY - 1), ("seen only before that, or never", HISTORY, 10**9)):
-            part = [r["target"] for r in rows if "target" in r and r["target"]["recorded"] <= NEAR and r["target"]["start"] >= AWAY and r["object_ago"] > -2 and place(r["object_ago"], low, high)]
-            if part:
-                by_object[label] = {"moments": len(part), "within": float(np.mean([np.mean(np.array(t["real"]) <= NEAR) for t in part])),
-                                    "other_within": float(np.mean([np.mean(np.array(t["other"]) <= NEAR) for t in part]))}
-                print(f"    {label:40s} {len(part):4d} moments: generated {by_object[label]['within']:.1%}, with other text {by_object[label]['other_within']:.1%}")
-        result["by last seen"] = {"where the head is after 5 s": by_end, "the named object": by_object}
-    usual = 1 if config.get("one_step") else 20
-    plain = args.guidance == 1.0 and args.steps == usual and args.temperature == 1.0
-    target = args.run / ("score.json" if plain else f"score-guidance-{args.guidance:g}-steps-{args.steps}-temperature-{args.temperature:g}.json")
-    given = args.seen if unified else args.history
-    if given != (1 if unified else HISTORY):
-        target = target.with_name(target.stem + f"-given-{given}.json")
-    if args.recall is not None:
-        target = target.with_name(target.stem + "-recall.json")
+    plain = args.steps == 20 and args.temperature == 1.0
+    target = args.run / ("score.json" if plain else f"score-steps-{args.steps}-temperature-{args.temperature:g}.json")
+    if args.seen != 1:
+        target = target.with_name(target.stem + f"-given-{args.seen}.json")
     target.write_text(json.dumps(result, indent=1))
     print(f"\nwrote {target}", flush=True)
 

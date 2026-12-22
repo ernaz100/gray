@@ -1,4 +1,4 @@
-"""Walks whose sentence was chosen along the way (blind_steer.py --sentences ...), scored as the sentence tests were (torch env, CPU).
+"""Walks whose sentence was chosen along the way (walk.py --sentences ...), scored as the sentence tests were (torch env, CPU).
 
     env/bin/python agent_score.py --out runs/agent [--base runs/blind/steer_every15_seen30.npz] [<label>=<walk file> ...]
 
@@ -7,7 +7,7 @@ on the 216 starts of runs/blind, and so is the base (steerv1 with the one senten
 
     arrives           the pelvis comes within 1 m of the object the task names, at any time
     still there       and is within 1 m at the end
-    into something    blind_score.py's rule (the pelvis in a blocked cell for 0.3 s while moving)
+    into something    walk_score.py's rule (the pelvis in a blocked cell for 0.3 s while moving)
 
 for all starts, for those with the object behind the walker at the start (bearing over 90 degrees) and for the others.
 A walk longer than 8 s is also scored on its first 8 s, to be held against the stored walks. With the walk's choices

@@ -1,4 +1,4 @@
-"""Who says the sentence at each new plan of a walk in Replica (blind_steer.py --sentences ...).
+"""Who says the sentence at each new plan of a walk in Replica (walk.py --sentences ...).
 
 steerv1 follows a handful of sentences (prompt_score.py: left and right in 153 and 167 of 216 walks, "stops" in 185, "turns
 around" in a third). A chooser is asked every ``--sentence-every`` frames, when a new plan is made, and answers with one of
@@ -193,7 +193,7 @@ class Astra:
 
 
 def make(args):
-    """The chooser blind_steer.py asked for (``--sentences``)."""
+    """The chooser walk.py asked for (``--sentences``)."""
     if args.sentences.startswith("oracle"):
         return Oracle({"oracle": "always", "oracle-once": "once", "oracle-sides": "never"}[args.sentences])
     if args.sentences == "astra":

@@ -35,8 +35,7 @@ from torch import nn
 from torch.utils.data import DataLoader, Subset
 
 from gray import frames, steer
-from gray.features import RATE, time_embedding
-from gray.joint import level_embedding, to_device
+from gray.common import RATE, level_embedding, time_embedding, to_device
 from gray.moments import collate
 
 VIEW = 384
@@ -44,7 +43,7 @@ FLOOR = [row * 7 + column for row in (4, 5, 6) for column in (2, 3, 4)]  # of th
 
 
 def floor_of(grid: torch.Tensor) -> torch.Tensor:
-    """An image grid (..., 49, 384) -> the mean of its lower-middle cells (..., 384): the view of steerv2-floor (gray/floor_views.py)."""
+    """An image grid (..., 49, 384) -> the mean of its lower-middle cells (..., 384): the view of steerv2-floor (floor views, parked)."""
     return grid[..., FLOOR, :].mean(-2)
 
 
@@ -191,7 +190,7 @@ def load(folder: Path, device: str) -> tuple[Steer2, dict, dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--like", type=Path, required=True, help="a steerv1 run folder: its config.json names the data")
-    parser.add_argument("--images", type=Path, default=None, help="another folder of per-frame views in place of the class tokens (gray/floor_views.py: steerv2-floor)")
+    parser.add_argument("--images", type=Path, default=None, help="another folder of per-frame views in place of the class tokens (floor views, parked: steerv2-floor)")
     parser.add_argument("--tiny", type=int, default=None, help="a fit test: train on this many training moments (window at the sentence start) and score on the same")
     parser.add_argument("--save-dir", type=Path, default=None)
     parser.add_argument("--resume", action="store_true")

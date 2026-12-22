@@ -1,4 +1,4 @@
-"""What steerv2's expected view is good for in Replica: read off the records of blind_steer.py (after blind_score.py).
+"""What steerv2's expected view is good for in Replica: read off the records of walk.py (after walk_score.py).
 
     env/bin/python view_tests.py --out runs/blind --run steerv2-expect80 [--base every45_seen30]
 
@@ -22,7 +22,7 @@ import numpy as np
 from scipy.stats import rankdata, spearmanr
 
 from free_probe import free_of_pose
-from loop import Scene
+from scene import Scene
 
 
 def told(value: np.ndarray, bad: np.ndarray) -> float:

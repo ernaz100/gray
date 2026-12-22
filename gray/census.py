@@ -26,7 +26,7 @@ import numpy as np
 import torch
 
 from gray import frames
-from gray.features import CACHE, split
+from gray.common import CACHE, split
 from gray.rectify import SEQUENCES
 
 REACH = (0.0, 0.25, 0.5, 1.0, 2.0, 4.0, math.inf)  # metres

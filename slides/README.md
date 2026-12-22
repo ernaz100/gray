@@ -12,3 +12,5 @@ One folder per meeting.
 | `build.py` | makes `index.html` from a deck folder: `python3 slides/build.py slides/2026-12-17` |
 
 The PDF is made from screenshots of `index.html#1` to `#14` at 1920 × 1080.
+
+`2026-12-17/tables_slides.py` reads `tables/`, which is parked: run it from the tag `full-2026-12-17` (see `archive/README.md`).
