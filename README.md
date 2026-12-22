@@ -33,6 +33,13 @@ map picks one: 24 collisions for 36 (choosing by the real map gives 19). This is
 run, and its training data is improvised (steerv2's own plans in the 9 other Replica scenes and in held-out Nymeria homes,
 labelled by whether a head could be there).
 
+**4. The head path can be steered by a point ahead, with no new input** (22 Dec, one run, on recordings only). `steerv3` is
+`steerv1` trained with a noise level of its own on every head pose it has to produce. Given one head pose 2 s ahead, turned 60
+degrees away from where the person went, its path goes through it: 4 cm from it one frame before and after (`steerv1` 52,
+recorded walking 4), largest step 5 cm (`steerv1` 54, recorded 5). Without a point it is as good as `steerv1` (head path 62.3
+for 62.2 cm from 1 frame, 35.9 for 36.8 from 30). Not tested yet: in the closed loop, points in or behind furniture, and points
+that only say where and which way (here head height and tilt were given too).
+
 What was tried and parked (comparisons with published models, other image and text encoders, HumanML3D, earlier models) is one
 page: [`archive/README.md`](archive/README.md).
 
@@ -44,6 +51,7 @@ Read in this order: `gray/steer.py` (its first 45 lines explain the model), `rep
 |---|---|
 | **The models** | |
 | `gray/steer.py` | `steerv1`: model, training, sampling |
+| `gray/steer.py --head-levels frames` | `steerv3`: follows a head pose given ahead; `gray/waypoints.py` tests it |
 | `gray/steer2.py` | `steerv2`: the same with the expected view; `steer2_views.py` and `steer2_error.py` measure that view |
 | `replica/critic.py` | the critic: collects its data, trains, scores |
 | **The closed loop** | [`replica/README.md`](replica/README.md) |

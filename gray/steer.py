@@ -22,6 +22,8 @@ A training sample trains one part, so that the head path can never be read off a
 
     head step   the head poses that were not seen are noised, all at one level; the body is pure noise on every frame;
                 the loss is on those head poses
+                (--head-levels frames, steerv3: each of those head poses at its own level, as the body in the body step, so
+                that a head pose given somewhere ahead, a waypoint, is something the model has been near; gray/waypoints.py)
     body step   every head pose is clean; the body is noised on every frame, each frame at its own level; the loss is on
                 the body of all frames
 
@@ -46,6 +48,7 @@ Saved in the run folder: config.json, log.jsonl, last.pt (also every 1,000 steps
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import resource
@@ -236,15 +239,18 @@ def values(batch: dict, stats: dict) -> tuple[torch.Tensor, torch.Tensor, torch.
 
 
 def flow_loss(model: Steer, batch: dict, stats: dict, levels: FrameLevels, text_drop: float = 0.0, generator: torch.Generator | None = None,
-              amp: bool = False) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """The loss of a batch, and its two parts: the head steps' and the body steps' (nan if the batch has none)."""
+              amp: bool = False, head_levels: str = "shared") -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """The loss of a batch, and its two parts: the head steps' and the body steps' (nan if the batch has none).
+
+    ``head_levels``: in a head step the head poses not seen are noised all at one level ("shared") or each at its own ("frames")."""
     head, body, shown = values(batch, stats)
     size, device = head.shape[0], head.device
     draw = lambda *shape: torch.rand(*shape, generator=generator, device=device)  # noqa: E731
     known = batch["body_known"]
     head_step = (batch["seen"] < head.shape[1]) & ((draw(size) < HEAD_SHARE) | ~known)
     body_step = ~head_step & known
-    head_level = torch.where(shown | ~head_step[:, None], 1.0, draw(size, 1))
+    ahead = levels.draw(size, device) if head_levels == "frames" else draw(size, 1)
+    head_level = torch.where(shown | ~head_step[:, None], 1.0, ahead)
     body_level = torch.where(head_step[:, None], 0.0, levels.draw(size, device))
     noise = lambda x: torch.randn(x.shape, generator=generator, device=device)  # noqa: E731
     mixed_head = (1 - head_level[..., None]) * noise(head) + head_level[..., None] * head
@@ -253,7 +259,8 @@ def flow_loss(model: Steer, batch: dict, stats: dict, levels: FrameLevels, text_
     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
         guess_head, guess_body = model(mixed_head, head_level, mixed_body, body_level, batch["image"], shown, batch["text"], text_valid, batch["patches"])
     made = (head_step[:, None] & ~shown).float()
-    head_loss = (((guess_head.float() - head) ** 2).mean(-1) * made).sum() / made.sum().clamp_min(1)
+    even = levels.weights(ahead) if head_levels == "frames" else 1.0  # every level counts equally, as for the body
+    head_loss = (((guess_head.float() - head) ** 2).mean(-1) * made * even).sum() / made.sum().clamp_min(1)
     weight = levels.weights(body_level) * body_step[:, None]
     body_loss = (((guess_body.float() - body) ** 2).mean(-1) * weight).sum() / (body_step.sum() * body.shape[1]).clamp_min(1)
     nan = torch.full((), float("nan"), device=device)
@@ -263,12 +270,18 @@ def flow_loss(model: Steer, batch: dict, stats: dict, levels: FrameLevels, text_
 @torch.no_grad()
 def sample(model: Steer, batch: dict, stats: dict, head_steps: int = 20, body_steps: int = 20, head_noise: float = 1.0, body_noise: float = 1.0,
            generator: torch.Generator | None = None, amp: bool = False, text: tuple[torch.Tensor, torch.Tensor] | None = None,
-           known_body: tuple[torch.Tensor, torch.Tensor] | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+           known_body: tuple[torch.Tensor, torch.Tensor] | None = None, known_head: tuple[torch.Tensor, torch.Tensor] | None = None,
+           known_as: str = "clean") -> tuple[torch.Tensor, torch.Tensor]:
     """One generated sample each: the head poses (B, L, 9) and the body (B, L, 36), anchored at the last seen frame, in metres.
 
     ``known_body``: a body (B, L, 36) in the track's ground frame, as ``batch["body"]``, and the frames (B, L) on which it is
     kept: those stay clean at level 1 while the others are generated (training noises every frame at a level of its own, so
     clean frames among noisy ones are nothing new to the model). For handing a body over from the window before.
+
+    ``known_head``: waypoints: head poses (B, L, 9) in the track's ground frame and the frames (B, L) on which they are given; the
+    rest of the path is generated around them. ``known_as`` "clean": they stay as given, at level 1, while the others are
+    generated. "shared": they are noised to the level the others are at in each step, for a model trained with one level for
+    all; such a path need not go through them.
 
     The frames that were seen (``batch["seen"]``) keep their head poses; with every frame seen only the body is generated.
     ``head_noise``, ``body_noise``: the starting noise of each part is multiplied by this. ``text``: other text features and
@@ -277,17 +290,30 @@ def sample(model: Steer, batch: dict, stats: dict, head_steps: int = 20, body_st
     if hasattr(model, "view_out"):  # steerv2: the same call, its views left out
         from gray import steer2
 
+        if known_head is not None:
+            raise NotImplementedError("waypoints are for gray/steer.py's models")
         return steer2.sample(model, batch, stats, head_steps, body_steps, head_noise, body_noise, generator, amp, text, known_body)[:2]
     head, body, shown = values(batch, stats)
     words, valid = (batch["text"], batch["text_valid"]) if text is None else text
     noise = lambda x: torch.randn(x.shape, generator=generator, device=x.device)  # noqa: E731
     run = lambda *given: model(*given, batch["image"], shown, words, valid, batch["patches"])  # noqa: E731
     x, blank, nothing = torch.where(shown[..., None], head, noise(head) * head_noise), noise(body), torch.zeros_like(shown, dtype=torch.float32)
+    fixed, way = shown, torch.zeros_like(shown)
+    if known_head is not None:
+        way = known_head[1] & ~shown
+        point = (frames.anchor(torch.cat([batch["pose"], known_head[0]], dim=1), batch["seen"] - 1)[:, head.shape[1]:] - stats["head_mean"]) / stats["head_std"]
+        if known_as == "clean":
+            head, fixed = torch.where(way[..., None], point, head), shown | way
+            x, way = torch.where(fixed[..., None], head, x), torch.zeros_like(shown)
+    start = x
     if not shown.all():
         for step in range(head_steps):  # the head path, with the body at pure noise
+            level = step / head_steps
+            if way.any():
+                x = torch.where(way[..., None], (1 - level) * start + level * point, x)
             with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
-                guess = run(x, torch.where(shown, 1.0, step / head_steps), blank, nothing)[0].float()
-            x = torch.where(shown[..., None], head, x + (guess - x) / (1 - step / head_steps) / head_steps)  # the last step lands on the prediction
+                guess = run(x, torch.where(fixed, 1.0, level), blank, nothing)[0].float()
+            x = torch.where(fixed[..., None], head, x + (guess - x) / (1 - level) / head_steps)  # the last step lands on the prediction
     y, clean = noise(body) * body_noise, torch.ones_like(nothing)
     kept = torch.zeros_like(shown) if known_body is None else known_body[1]
     if known_body is not None:
@@ -399,6 +425,7 @@ def main() -> None:
     parser.add_argument("--layers", type=int, default=8)
     parser.add_argument("--heads", type=int, default=8)
     parser.add_argument("--text-drop", type=float, default=0.1)
+    parser.add_argument("--head-levels", choices=("shared", "frames"), default="shared", help="the noise on the head poses to be produced: one level for all of them, or one per frame as on the body (steerv3)")
     parser.add_argument("--eval-every", type=int, default=5000)
     parser.add_argument("--save-every", type=int, default=1000)
     parser.add_argument("--val-moments", type=int, default=1024)
@@ -443,6 +470,7 @@ def main() -> None:
         stats = {"head_mean": head.mean((0, 1)), "head_std": head.std((0, 1)).clamp_min(1e-2), "body_mean": body.mean((0, 1)), "body_std": body.std((0, 1)).clamp_min(1e-2)}
         stats = {key: value.to(device) for key, value in stats.items()}
 
+    loss_of = functools.partial(flow_loss, head_levels=args.head_levels)
     model = build(vars(args)).to(device)
     print(f"{sum(p.numel() for p in model.parameters()) / 1e6:.1f} M parameters", flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
@@ -470,7 +498,7 @@ def main() -> None:
     model.train()
     while step < args.steps:
         for batch in loader:
-            loss, head_loss, body_loss = flow_loss(model, to_device(batch, device), stats, levels, args.text_drop, amp=amp)
+            loss, head_loss, body_loss = loss_of(model, to_device(batch, device), stats, levels, args.text_drop, amp=amp)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -482,7 +510,7 @@ def main() -> None:
             if step % args.eval_every == 0 or step == args.steps:
                 mean = {name: float(np.nanmean(values)) for name, values in running.items()}
                 running = {name: [] for name in running}
-                result = evaluate(model, held, stats, levels, going, device, args.sample_steps, amp)
+                result = evaluate(model, held, stats, levels, going, device, args.sample_steps, amp, flow_loss=loss_of)
                 print(f"step {step} | loss {mean['loss']:.4f} (head {mean['head']:.4f}, body {mean['body']:.4f}) | held-out, 30 frames seen: {result['loss']:.4f} "
                       f"(head {result.get('head_loss', float('nan')):.4f}, body {result.get('body_loss', float('nan')):.4f}) | {time.time() - started:.0f} s\n{report(result)}", flush=True)
                 if args.save_dir:

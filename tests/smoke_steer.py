@@ -1,6 +1,6 @@
 """Run gray/steer.py end to end on tiny made-up data (CPU, a few minutes).
 
-    python tests/smoke_steer.py
+    python tests/smoke_steer.py [arguments of gray/steer.py, e.g. --head-levels frames]
 
 The made-up world (``make``; after a "go" sentence the head walks straight ahead for the 5 s, after a "stay"
 sentence it stands; only the text tells which), with a body whose pelvis is 0.3 m behind the camera. Checked after a short
@@ -79,7 +79,7 @@ def main() -> None:
         base = [sys.executable, "-m", "gray.steer", "--moments", str(folder / "moments.npz"), "--tracks", str(paths["tracks"]), "--images", str(paths["images"]),
                 "--cache", str(paths["cache"]), "--body", str(folder / "body"), "--patches", str(folder / "grids"), "--save-dir", str(out), "--resume",
                 "--eval-every", "800", "--save-every", "100", "--val-moments", "64", "--batch-size", "32", "--width", "96", "--layers", "2", "--heads", "4",
-                "--warmup", "100", "--lr", "1e-3", "--sample-steps", "8", "--workers", "0"]
+                "--warmup", "100", "--lr", "1e-3", "--sample-steps", "8", "--workers", "0", *sys.argv[1:]]
         for steps in ("800", "1600"):
             subprocess.run(base + ["--steps", steps], check=True, cwd=ROOT)
         log = [json.loads(line) for line in (out / "log.jsonl").read_text().splitlines()]
