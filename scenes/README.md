@@ -4,18 +4,23 @@
 |---|---|
 | `hssd.py` | which HSSD houses may be loaded (**never HSSD's validation split: 41 of its 43 houses are the HumanCLAW benchmark**), and fetching them |
 | `hssd_check.py` | one house: walkable maps for a robot-size and a human-size body, possible walks to HumanCLAW's six goal kinds, pictures with its camera |
+| `hssd_summary.py` | all houses together; writes `hssd_houses.json`: 108 to train on, 15 held back for choosing models |
 
-First check, 22 Dec 2026: six training houses at random (seed 0), 40 starts each, 139 goal objects inside rooms, 5,560 walks asked.
+Check of 22 Dec 2026: 123 of the 124 allowed houses (108736611_177263226 crashes our Habitat build), 40 starts each, 3,270 goal
+objects inside rooms, 130,800 walks asked.
 
 | Body (radius, height) | starts it can stand on | path to within 0.5 m of the object | to within 1 m |
 |---|---:|---:|---:|
-| robot, 0.18 m, 0.88 m | 240 | 4,421 (80 %) | 4,743 (85 %) |
-| human, 0.25 m, 1.75 m | 230 | 4,254 (77 %) | 4,666 (84 %) |
-| human, 0.30 m, 1.75 m | 226 | 3,858 (69 %) | 4,197 (75 %) |
+| robot, 0.18 m, 0.88 m | 4,920 | 70.5 % | 76.6 % |
+| human, 0.25 m, 1.75 m | 4,640 | 62.3 % | 69.5 % |
+| human, 0.30 m, 1.75 m | 4,488 | 55.3 % | 63.7 % |
 
 - Distances are from the hips to the object's box, on the map only: nobody has walked these houses yet.
-- Most of what fails also fails for the robot. 495 of the robot's 1,139 failures within 0.5 m are in one house on
-  several levels that our map does not connect (108294870_176710551).
+- 563 of the 3,270 objects are never reached within 0.5 m by the 0.25 m body. Leave out single walks that are impossible, not
+  whole houses: the worst house still has 121 possible ones of those asked.
+- In the 31 houses where fewer than half of the walks are possible the furniture stands close: 34 % as they are, 73 % without any
+  furniture, 44 % without doors and door frames, 41 % for a body that climbs 0.45 m. No single kind of object explains it.
+- Houses that share a first number may be one home, so none of them is held back.
 - Gardens, terraces and garages lie behind closed doors, so starts and objects are taken inside the annotated rooms only.
 - The house light is Habitat's default, which is dark (mean brightness 58 to 80 of 255 in three houses); HumanCLAW's code sets
   no other light for the house either.

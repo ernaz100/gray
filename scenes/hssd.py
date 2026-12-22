@@ -10,6 +10,7 @@ import argparse
 import json
 import random
 import re
+import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -43,8 +44,15 @@ def fetch(root, name):
     if not to.exists():
         to.parent.mkdir(parents=True, exist_ok=True)
         part = to.with_name(to.name + ".part")
-        with urllib.request.urlopen(SITE + name, timeout=60) as r:
-            part.write_bytes(r.read())
+        for again in range(6):
+            try:
+                with urllib.request.urlopen(SITE + name, timeout=60) as r:
+                    part.write_bytes(r.read())
+                break
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if getattr(e, "code", None) == 404 or again == 5:
+                    raise
+                time.sleep(5 * 2 ** again)      # the site asks for patience when many files are fetched
         part.rename(to)
     return to
 
@@ -60,7 +68,7 @@ def get(root, houses):
     names = [f"{a}/{h}{b}" for h in houses for a, b in
              (("scenes", ".scene_instance.json"), ("stages", ".glb"), ("stages", ".stage_config.json"),
               ("semantics/scenes", ".semantic_config.json"))]
-    with ThreadPoolExecutor(12) as pool:
+    with ThreadPoolExecutor(6) as pool:
         list(pool.map(lambda n: fetch(root, n), names))
         ids = sorted({o for h in houses for o in objects_of(root, h)})
         missing = []
@@ -92,3 +100,5 @@ if __name__ == "__main__":
     ids, missing = get(a.out, houses)
     size = sum(f.stat().st_size for f in Path(a.out).rglob("*") if f.is_file()) / 1e9
     print(len(allowed(a.out)), "allowed; fetched", houses, f"{len(ids)} object models, {size:.2f} GB; missing:", missing[:5], len(missing))
+    if any(code != 404 for _, code in missing):
+        raise SystemExit("not everything arrived (the site limits requests): run it again")
