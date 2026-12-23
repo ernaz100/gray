@@ -45,7 +45,7 @@ def turned(track: np.ndarray) -> np.ndarray:
 
 
 def measures(data, starts, scenes: dict, depths: dict) -> dict[str, np.ndarray]:
-    rows = {k: [] for k in ("into", "there", "stays", "passes", "stops", "travel", "nearest", "turn2", "turn8", "round")}
+    rows = {k: [] for k in ("into", "there", "stays", "passes", "stops", "travel", "nearest", "turn2", "turn8", "round", "beside", "stays_beside")}
     for i, name in enumerate(starts["scene"]):
         name = str(name)
         if name not in scenes:
@@ -60,6 +60,9 @@ def measures(data, starts, scenes: dict, depths: dict) -> dict[str, np.ndarray]:
         rows["into"].append(first_hit(scene, depths[name], pelvis, 30) is not None)
         rows["there"].append(far.min() <= 1.0)
         rows["stays"].append(far[-1] <= 1.0)
+        beside = np.array([scene.at(scene.beside(str(starts["object"][i])), at) for at in pelvis[:, :2]])  # within 1 m and no wall between
+        rows["beside"].append(beside.any())
+        rows["stays_beside"].append(beside[-1])
         rows["passes"].append(far.min() <= 1.5 and far[nearest:].max() >= far.min() + 1.0)
         rows["stops"].append(step[-30:].sum() < 0.2)
         rows["travel"].append(step.sum())
@@ -72,7 +75,7 @@ def measures(data, starts, scenes: dict, depths: dict) -> dict[str, np.ndarray]:
 
 def summary(m: dict[str, np.ndarray], keep: np.ndarray) -> dict:
     count = lambda key: int(m[key][keep].sum())  # noqa: E731
-    return {"starts": int(keep.sum()), "into_something": count("into"), "within_1m": count("there"), "stays_within_1m": count("stays"), "passes": count("passes"),
+    return {"starts": int(keep.sum()), "into_something": count("into"), "within_1m": count("there"), "stays_within_1m": count("stays"), "beside": count("beside"), "stays_beside": count("stays_beside"), "passes": count("passes"),
             "stops": count("stops"), "travel_m": round(float(m["travel"][keep].mean()), 2), "nearest_m_median": round(float(np.median(m["nearest"][keep])), 2),
             "turn_2s_median": round(float(np.median(m["turn2"][keep])), 1), "turn_8s_median": round(float(np.median(m["turn8"][keep])), 1),
             "left_2s": int((m["turn2"][keep] >= 30).sum()), "right_2s": int((m["turn2"][keep] <= -30).sum()),

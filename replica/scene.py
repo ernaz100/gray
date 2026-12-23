@@ -27,7 +27,8 @@ EXPOSURE = 0.014
 NEAR = 1.0  # metres from the object's box that count as there
 INSIDE = 0.6  # metres from walkable floor beyond which a head is outside the rooms
 PHRASE = {"sofa": "sofa", "refrigerator": "refrigerator", "sink": "sink", "table": "table", "door": "door", "chair": "chair", "bed": "bed",
-          "countertop": "kitchen counter", "bin": "trash bin", "tv-screen": "television", "stair": "stairs", "cabinet": "cabinet"}
+          "countertop": "kitchen counter", "bin": "trash bin", "tv-screen": "television", "stair": "stairs", "cabinet": "cabinet",
+          "potted_plant": "potted plant", "wc": "toilet"}  # the last two only in HSSD houses (scenes/hssd_export.py)
 
 
 class Scene:
@@ -88,6 +89,45 @@ class Scene:
         rows, cols = np.indices(self.main.shape)
         centres = self.origin + (np.stack([cols, rows], axis=-1) + 0.5) * self.cell
         return self.main & (self.to_object(centres, kind) <= NEAR)
+
+    def wall(self) -> np.ndarray:
+        """Cells with something both at 0.3 to 1.5 m and at about 2 m above the floor: walls, and cupboards as high as a door."""
+        if not hasattr(self, "_wall"):
+            from penetration import vertices
+
+            p = vertices(self.name)
+            p = p[(p[:, 2] > self.floor + 1.85) & (p[:, 2] < self.floor + 2.15)]
+            cell = np.floor((p[:, :2] - self.origin) / self.cell).astype(int)
+            cell = cell[((cell >= 0) & (cell < self.blocked.shape[::-1])).all(1)]
+            high = np.zeros_like(self.blocked)
+            high[cell[:, 1], cell[:, 0]] = True
+            self._wall = high & self.blocked
+        return self._wall
+
+    def beside(self, kind: str) -> np.ndarray:
+        """The cells within NEAR of an object of that class with no wall between: ``near`` and ``to_object`` also count an object in the next room."""
+        self._beside = getattr(self, "_beside", {})
+        if kind not in self._beside:
+            wall, out = self.wall(), np.zeros_like(self.blocked)
+            rows, cols = np.indices(out.shape)
+            centres = self.origin + (np.stack([cols, rows], axis=-1) + 0.5) * self.cell
+            for centre, size, turn in zip(self.centres[self.names == kind], self.sizes[self.names == kind], self.turns[self.names == kind]):
+                angle = 2 * math.atan2(turn[2], turn[3])
+                R = np.array([[math.cos(angle), -math.sin(angle)], [math.sin(angle), math.cos(angle)]])  # the box's frame -> the scan's
+                local = centres @ R
+                edge = np.clip(local, centre[:2] - size[:2] / 2, centre[:2] + size[:2] / 2)
+                here = np.nonzero(np.linalg.norm(local - edge, axis=-1) <= NEAR)
+                at = centres[here]
+                for inward in (0.0, 0.25, 0.5):  # the nearest point of the box, and points further in: one of them in sight is enough
+                    to = (edge[here] * (1 - inward) + centre[:2] * inward) @ R.T
+                    far = np.linalg.norm(to - at, axis=1, keepdims=True)
+                    share = np.maximum(far - 0.1, 0) / np.maximum(far, 1e-6)  # the last 10 cm are the object's own
+                    line = at[:, None] + np.linspace(0, 1, 40)[None, :, None] * ((to - at) * share)[:, None]
+                    cell = np.floor((line - self.origin) / self.cell).astype(int)
+                    clear = ~wall[cell[..., 1].clip(0, wall.shape[0] - 1), cell[..., 0].clip(0, wall.shape[1] - 1)].any(1)
+                    out[here[0][clear], here[1][clear]] = True
+            self._beside[kind] = out
+        return self._beside[kind]
 
     def walking_distance(self, goal: np.ndarray) -> np.ndarray:
         """Metres over walkable floor from every cell of the main floor to the nearest goal cell (inf where there is no way)."""

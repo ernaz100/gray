@@ -36,10 +36,12 @@ world.node_tree.nodes["Background"].inputs[1].default_value = spec.get("sky", 1.
 
 bpy.ops.wm.ply_import(filepath=spec["mesh"])
 room = bpy.context.object
+only = spec.get("only_body", False)  # the room only hides what is behind it and is left out of the picture (its own picture is made elsewhere)
+scene.render.film_transparent = only
 bm = bmesh.new()
 bm.from_mesh(room.data)
 lo, hi = Vector(spec["keep_lo"]), Vector(spec["keep_hi"])
-gone = [v for v in bm.verts if v.co.z > spec["cut"] or v.co.x < lo.x or v.co.x > hi.x or v.co.y < lo.y or v.co.y > hi.y]
+gone = [] if only else [v for v in bm.verts if v.co.z > spec["cut"] or v.co.x < lo.x or v.co.x > hi.x or v.co.y < lo.y or v.co.y > hi.y]
 bmesh.ops.delete(bm, geom=gone, context="VERTS")
 bm.to_mesh(room.data)
 bm.free()
@@ -58,6 +60,8 @@ if colour:
     links.new(gamma.outputs["Color"], bsdf.inputs["Base Color"])
     links.new(gamma.outputs["Color"], bsdf.inputs["Emission Color"])
     bsdf.inputs["Emission Strength"].default_value = spec.get("shine", 0.55)
+if only:
+    links.new(nodes.new("ShaderNodeHoldout").outputs[0], nodes["Material Output"].inputs["Surface"])
 room.data.materials.clear()
 room.data.materials.append(shown)
 
@@ -125,6 +129,7 @@ camera = bpy.data.objects.new("camera", camera_data)
 scene.collection.objects.link(camera)
 scene.camera = camera
 camera_data.lens = spec.get("lens", 28)
+camera_data.clip_start = spec.get("near", 0.1)
 camera.location = Vector(spec["eye"])
 camera.rotation_euler = (Vector(spec["centre"]) - camera.location).to_track_quat("-Z", "Y").to_euler()
 

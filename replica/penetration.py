@@ -133,7 +133,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("walks", nargs="*", type=Path)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--starts", type=Path, default=WORK / "runs/blind/starts.npz")
+    parser.add_argument("--starts", type=Path, default=WORK / "runs/blind/starts.npz", help="the starts the walks were made from (they name the scene of each walk)")
     parser.add_argument("--show", nargs="+", default=None, help="scenes whose solid space is drawn; no walks are scored")
     args = parser.parse_args()
     if args.show:

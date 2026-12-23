@@ -61,7 +61,8 @@ def main() -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model, stats, config = steer.load(args.run, device)
     d = args.data
-    data = steer.Clips(d / "moments/moments.npz", d / "tracks", d / "pinhole", d / "cache", held=True, patches=d / "grids", body=d / "body", text=config.get("text", "tokens"), seen=SEEN)
+    data = steer.Clips(d / "moments/moments.npz", d / "tracks", d / "pinhole", d / "cache", held=True, body=d / "body", text=config.get("text", "tokens"), seen=SEEN,
+                       **({"vjepa": d / "vjepa-seen"} if config.get("vjepa") not in (None, "None") else {"patches": d / "grids"}))
     going = np.flatnonzero(np.asarray(data.table["going"])[data.rows])
     picked = np.random.default_rng(0).permutation(going)[: args.moments]
     loader = DataLoader(Subset(data, picked.tolist()), batch_size=args.batch_size, num_workers=args.workers, collate_fn=collate)

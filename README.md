@@ -33,7 +33,7 @@ map picks one: 24 collisions for 36 (choosing by the real map gives 19). This is
 run, and its training data is improvised (steerv2's own plans in the 9 other Replica scenes and in held-out Nymeria homes,
 labelled by whether a head could be there).
 
-**4. The head path can be steered by a point ahead, with no new input** (22 Dec, one run, on recordings only). `steerv3` is
+**4. The head path can be steered by a point ahead, with no new input** (22 and 23 Dec, one run). `steerv3` is
 `steerv1` trained with a noise level of its own on every head pose it has to produce. Given one head pose 2 s ahead, turned 60
 degrees away from where the person went, its path goes through it: 4 cm from it one frame before and after (`steerv1` 52,
 recorded walking 4), largest step 5 cm (`steerv1` 54, recorded 5). Without a point it is as good as `steerv1` (head path 62.3
@@ -41,16 +41,18 @@ for 62.2 cm from 1 frame, 35.9 for 36.8 from 30).
 
 In the closed loop (16 s, 216 starts; what leads the walk is read off the map, so this shows steering, not navigation):
 
-| | within 1 m of the object | ... object behind (107) | walks into something |
+| | within 1 m of the object, no wall between | ... object behind (107) | walks into something |
 |---|---:|---:|---:|
-| `steerv3`, a waypoint every second (place and direction only) | 212 | 104 | 1 |
-| `steerv3`, a sentence every 2 s | 62 | 16 | 12 |
-| `steerv1`, a sentence every 2 s | 121 | 47 | 35 |
-| `steerv1`, one sentence | 90 | 17 | 65 |
+| `steerv3`, a waypoint every second (place and direction only) | 206 | 101 | 3 |
+| the same in 24 HSSD houses (behind: 102) | 205 | 96 | 3 |
+| `steerv3`, a sentence every 2 s | 63 | 17 | 12 |
+| `steerv1`, a sentence every 2 s | 119 | 47 | 35 |
+| `steerv1`, one sentence | 88 | 17 | 65 |
 
-"Into something" follows the hips; by the whole body 51 waypoint walks touch something (`steerv1` with sentences 51), as the
+"Into something" follows the hips; by the whole body 44 waypoint walks touch something, 84 in HSSD (`steerv1` with sentences 51), as the
 points pass nearer to furniture than a body is wide. Led by sentences alone `steerv3` is clearly worse than `steerv1`; why is
 open. Missing: an actor that sets the points from the camera view.
+Corrected on 23 Dec: before, an object behind a wall counted as reached and the points led there (212, of which 191 without a wall).
 
 What was tried and parked (comparisons with published models, other image and text encoders, HumanML3D, earlier models) is one
 page: [`archive/README.md`](archive/README.md).

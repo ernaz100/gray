@@ -160,7 +160,9 @@ class Waypoint(Oracle):
         if key not in self.fields:
             rows, cols = np.indices(scene.main.shape)
             centres = scene.origin + (np.stack([cols, rows], axis=-1) + 0.5) * scene.cell
-            gap = np.where(scene.main, scene.to_object(centres, kind), np.inf)
+            gap = np.where(scene.main & scene.beside(kind), scene.to_object(centres, kind), np.inf)  # on the object's side of the wall
+            if not np.isfinite(gap).any():  # no such place on this floor: as near as it gets
+                gap = np.where(scene.main, scene.to_object(centres, kind), np.inf)
             labels, count = ndimage.label(gap <= 1.0, structure=np.ones((3, 3)))  # one patch of floor per object, roughly
             nearest = ndimage.minimum(gap, labels, index=np.arange(count + 1))
             far = scene.walking_distance((labels > 0) & (gap <= np.maximum(0.6, nearest[labels] + 0.05)))
@@ -192,7 +194,7 @@ class Waypoint(Oracle):
         things = np.array([[math.cos(a) * c[0] - math.sin(a) * c[1], math.sin(a) * c[0] + math.cos(a) * c[1]] for c, a in zip(scene.centres[which], angles)])
         thing = things[np.linalg.norm(things - way[-1], axis=1).argmin()]
         gone = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))])
-        there = gap <= THERE
+        there = gap <= THERE and scene.at(scene.beside(kind), xy)
         if there:
             point, towards = xy, thing - xy
         else:

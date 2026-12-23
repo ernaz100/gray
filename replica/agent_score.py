@@ -6,6 +6,7 @@ Without files: every walk file in --out (steer*.npz and the like, not the record
 on the 216 starts of runs/blind, and so is the base (steerv1 with the one sentence "C walks towards the X." throughout):
 
     arrives           the pelvis comes within 1 m of the object the task names, at any time
+    arrives, no wall  the same with no wall between the pelvis and the object (scene.Scene.beside); without this an object in the next room counts
     still there       and is within 1 m at the end
     into something    walk_score.py's rule (the pelvis in a blocked cell for 0.3 s while moving)
 
@@ -45,8 +46,8 @@ def main() -> None:
         files |= {p.stem: p for p in sorted(args.out.glob("*.npz")) if p.name != "starts.npz" and not p.stem.endswith(("_record", "_plans", "_views", "_boxes"))}
     scenes, depths, result = {}, {}, {}
     parts = (("all", np.ones(len(behind), bool)), ("behind", behind), ("ahead", ~behind))
-    print(f"{'walk':<52}{'s':>4} | {'arrives':^20} | {'still there':^20} | {'into something':^20} | turns round in 3 s")
-    print(f"{'':<56} | " + " | ".join(f"{'all':>6} {'behind':>6} {'ahead':>6}" for _ in range(3)) + " | (object behind)")
+    print(f"{'walk':<52}{'s':>4} | {'arrives':^20} | {'still there':^20} | {'into something':^20} | {'arrives, no wall':^20} | turns round in 3 s")
+    print(f"{'':<56} | " + " | ".join(f"{'all':>6} {'behind':>6} {'ahead':>6}" for _ in range(4)) + " | (object behind)")
     for label, file in files.items():
         data = np.load(file)
         seconds = (data["track"].shape[1] - 1) // RATE
@@ -56,7 +57,7 @@ def main() -> None:
             row[f"{span}s"] = {name: summary(m, keep) for name, keep in parts}
             r = row[f"{span}s"]
             cells = lambda key: " ".join(f"{r[n][key]:>6}" for n, _ in parts)  # noqa: E731
-            print(f"{label:<52}{span:>4} | {cells('within_1m')} | {cells('stays_within_1m')} | {cells('into_something')} | {r['behind']['turns_round_3s']:>6}")
+            print(f"{label:<52}{span:>4} | {cells('within_1m')} | {cells('stays_within_1m')} | {cells('into_something')} | {cells('beside')} | {r['behind']['turns_round_3s']:>6}")
         said = file.with_name(file.stem + "_said.json")
         if said.is_file():
             choices = json.loads(said.read_text())

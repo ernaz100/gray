@@ -103,6 +103,22 @@ class Flat:
         os.rmdir(self.pipe.parent)
 
 
+def from_far(scene: str, camera: np.ndarray, height: int, width: int, view: float, near: float) -> np.ndarray:
+    """One picture (height, width, 3) of a house Habitat draws, from a camera outside it; nothing nearer than ``near`` is shown."""
+    folder = Path(tempfile.mkdtemp(prefix="gray-habitat-"))
+    os.mkfifo(folder / "frames")
+    process = subprocess.Popen([str(L / "env-habitat/bin/python"), str(Path(__file__).with_name("flat_server.py")), scene, str(folder / "frames"), f"{height}x{width}", str(view), str(near)],
+                               stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(Path(__file__).parent))
+    with open(folder / "frames", "rb") as frames:
+        process.stdin.write(np.ascontiguousarray(camera, dtype="<f8").tobytes())
+        process.stdin.close()
+        raw = frames.read(height * width * 3)
+    process.wait(timeout=30)
+    os.unlink(folder / "frames")
+    os.rmdir(folder)
+    return np.frombuffer(raw, np.uint8).reshape(height, width, 3)
+
+
 def noise(points: torch.Tensor, scale: float, seed: int) -> torch.Tensor:
     """Smooth noise in 0..1 at points (..., 3) of the room: random values on a grid of ``scale`` metres, blended between its corners."""
     p = points.double() / scale

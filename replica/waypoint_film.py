@@ -20,7 +20,8 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 from paths import LOCAL as L
-from scene import VIEW, Scene, camera_of
+from scan import Flat, from_far
+from scene import PHRASE, VIEW, Scene, camera_of
 from starts import SIZE, Wide
 from walk_film import BODY, body
 from walk_render import RATE, font, from_above, path_on
@@ -69,6 +70,27 @@ def into_view(picture: Image.Image, spot: np.ndarray, camera: np.ndarray, floor:
         ImageDraw.Draw(picture).ellipse([u - r, v - r, u + r, v + r], fill=colour, outline=(20, 20, 20), width=3)
 
 
+def room_from_above(name: str, spec: dict, above: np.ndarray, focal: float, work: Path) -> Image.Image:
+    """The house without its ceiling as Habitat draws it; leaves the triangles near the walk for Blender, which hide the body where they are in front of it."""
+    raw = (D / "replica_hab" / f"{name}.ply").read_bytes()
+    count = int(raw[: raw.index(b"end_header")].split(b"element vertex ")[1].split()[0])
+    tri = np.frombuffer(raw, "<f4", count * 3, raw.index(b"end_header") + 11).reshape(-1, 3, 3)
+    lo, hi = np.array(spec["keep_lo"][:2]) + 2, np.array(spec["keep_hi"][:2]) - 2
+    middle = tri.mean(1)
+    flat = tri[((middle[:, :2] > lo) & (middle[:, :2] < hi)).all(1) & (tri[..., 2].min(1) < spec["floor"] + 2.2) & (tri[..., 2].max(1) > spec["floor"] + 0.05)].reshape(-1, 3)
+    face = np.empty(len(flat) // 3, dtype=[("n", "u1"), ("i", "<i4", 3)])
+    face["n"], face["i"] = 3, np.arange(len(flat)).reshape(-1, 3)
+    spec["mesh"] = str(work / "room.ply")
+    with open(spec["mesh"], "wb") as out:
+        out.write(f"ply\nformat binary_little_endian 1.0\nelement vertex {len(flat)}\nproperty float x\nproperty float y\nproperty float z\nelement face {len(face)}\nproperty list uchar int vertex_indices\nend_header\n".encode())
+        out.write(flat.tobytes() + face.tobytes())
+    picture = from_far(name, above, H, LEFT, math.degrees(2 * math.atan(LEFT / 2 / focal)), spec["near"]).astype(np.float32)
+    shown = picture.sum(-1) > 0
+    picture[shown] = np.clip(picture[shown] / max(np.quantile(picture[shown], 0.97), 1) , 0, 1) ** 0.7 * 235
+    picture[~shown] = 226
+    return Image.fromarray(picture.astype(np.uint8)).convert("RGBA")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, required=True)
@@ -109,22 +131,29 @@ def main() -> None:
                 "keep_lo": (centre - reach - 5).tolist() + [0], "keep_hi": (centre + reach + 5).tolist() + [0],
                 "eye": [float(centre[0] - f[0] * away * 0.28), float(centre[1] - f[1] * away * 0.28), scene.floor + away * 0.96],
                 "centre": [float(centre[0]), float(centre[1]), scene.floor + 0.5], "colour": BODY, "colour_in": (0.85, 0.05, 0.05)}
+        house = name.startswith("hssd-")  # an HSSD house: drawn by Habitat from straight above, Blender adds the body and the waypoint
+        if house:
+            high = min(away * 0.96, 9.0)
+            spec |= {"eye": [float(centre[0] - f[0] * 0.02 * high), float(centre[1] - f[1] * 0.02 * high), scene.floor + high], "near": high - 1.9, "only_body": True}
         above, focal = from_above(spec)
         work = args.out / "videos" / f"waypoint-{args.walk}-{i}"
         pages = work / "pages"
         pages.mkdir(parents=True, exist_ok=True)
         for key, value in (("verts", verts.astype(np.float32)), ("faces", walk["faces"]), ("inside", inside), ("marker", spots)):
             np.save(work / f"{key}.npy", value)
+        if house:
+            behind = room_from_above(name, spec, above, focal, work)
         (work / "scene.json").write_text(json.dumps(spec))
         if not (args.keep and len(list((work / "frames").glob("*.png"))) >= count):
             subprocess.run(["blender", "-b", "-P", str(Path(__file__).with_name("walk_blender.py")), "--", str(work)], check=True, stdout=subprocess.DEVNULL)
         floor = lambda xy: np.concatenate([xy, np.full((len(xy), 1), scene.floor + 0.03)], axis=1)  # noqa: E731
         head = np.stack([track[:, 0], -track[:, 2]], axis=-1)
-        renderer = Wide(name)
+        renderer = Flat(name, lit=True) if house else Wide(name)
         for t in range(count):
             k = max(j for j, c in enumerate(said) if c["frame"] <= t)
             choice, stop = said[k], said[k]["kind"] == "stop"
-            clean = Image.open(work / "frames" / f"{t:04d}.png").convert("RGB")
+            clean = Image.open(work / "frames" / f"{t:04d}.png")
+            clean = Image.alpha_composite(behind, clean.convert("RGBA")).convert("RGB") if house else clean.convert("RGB")
             scan = clean.resize((LEFT * 2, H * 2), Image.LANCZOS)
             drawn = scan.copy()
             path_on(drawn, floor(thing), above, focal * 2, THING, 6)
@@ -140,9 +169,9 @@ def main() -> None:
             draw = ImageDraw.Draw(page)
             x, y = LEFT + 16, 60 + W - LEFT - 32 + 18
             draw.text((x, 18), "What it sees, and the waypoint", font=font(22, True), fill=(20, 20, 20))
-            draw.text((x, y), f"To the {kind.replace('-', ' ')}: {far[t]:.1f} m", font=font(28, True), fill=THING if far[t] <= 1.0 else (20, 20, 20))
+            draw.text((x, y), f"To the {PHRASE[kind]}: {far[t]:.1f} m", font=font(28, True), fill=THING if far[t] <= 1.0 else (20, 20, 20))
             y += 52
-            for colour, text in ((STOP if stop else POINT, "stop here" if stop else "waypoint: be here, look that way"), (WALKED, "where its head has been"), (THING, f"the {kind.replace('-', ' ')}")):
+            for colour, text in ((STOP if stop else POINT, "stop here" if stop else "waypoint: be here, look that way"), (WALKED, "where its head has been"), (THING, f"the {PHRASE[kind]}")):
                 draw.rounded_rectangle([x, y + 7, x + 26, y + 19], radius=5, fill=colour)
                 draw.text((x + 38, y), text, font=font(19), fill=(50, 50, 50))
                 y += 32
